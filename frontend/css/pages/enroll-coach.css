@@ -1,0 +1,38 @@
+/* ==========================================================================
+   frontend/css/pages/enroll-coach.css — Enrollment quality coach widget (.tm-qc-*)
+   Injected by js/quality-coach.js. Tokens only; Light + Dark via theme.css.
+   ========================================================================== */
+.tm-qc { display: flex; flex-direction: column; gap: 0.7rem; min-width: 0; color: var(--tm-text); }
+.tm-qc-head { display: flex; flex-direction: column; gap: 0.15rem; }
+.tm-qc-title { margin: 0; font-size: 0.98rem; font-weight: 800; color: var(--tm-text); }
+.tm-qc-sub { margin: 0; font-size: 0.82rem; color: var(--tm-text-2); }
+.tm-qc-controls { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+.tm-qc-canvas { width: 100%; height: 64px; display: block; border-radius: var(--tm-radius-sm); }
+.tm-qc-meters { display: flex; flex-direction: column; gap: 0.45rem; }
+.tm-qc-row { display: grid; grid-template-columns: minmax(84px, 7.5rem) minmax(0, 1fr) minmax(64px, 5.5rem); gap: 0.55rem; align-items: center; }
+.tm-qc-label { font-size: 0.78rem; font-weight: 700; color: var(--tm-text-2); }
+.tm-qc-meter { position: relative; height: 10px; border-radius: 999px; background: var(--tm-surface-3); overflow: hidden; border: 1px solid var(--tm-border); }
+.tm-qc-fill { display: block; height: 100%; width: 0; background: var(--tm-primary); border-radius: 999px; transition: width 0.1s linear; }
+.tm-qc-meter[data-state="bad"] .tm-qc-fill { background: var(--tm-danger); }
+.tm-qc-val { font-family: var(--tm-font-mono); font-size: 0.78rem; color: var(--tm-text); text-align: right; white-space: nowrap; }
+.tm-qc-tip {
+  margin: 0; padding: 0.5rem 0.7rem; border-radius: var(--tm-radius-sm); font-size: 0.86rem; font-weight: 600;
+  background: var(--tm-surface-2); color: var(--tm-text); border: 1px solid var(--tm-border);
+}
+.tm-qc-tip[data-kind="good"] { background: var(--tm-success-soft); color: var(--tm-success-text); border-color: var(--tm-success-border); }
+.tm-qc-tip[data-kind="loud"], .tm-qc-tip[data-kind="silent"], .tm-qc-tip[data-kind="denied"] { background: var(--tm-danger-soft); color: var(--tm-danger-text); border-color: var(--tm-danger-border); }
+.tm-qc-tip[data-kind="quiet"], .tm-qc-tip[data-kind="noisy"] { background: var(--tm-warning-soft); color: var(--tm-warning-text); border-color: var(--tm-warning-border); }
+.tm-qc-result { font-size: 0.86rem; color: var(--tm-text); }
+.tm-qc-card { border: 1px solid var(--tm-border); border-radius: var(--tm-radius); padding: 0.7rem 0.85rem; background: var(--tm-surface); display: flex; flex-direction: column; gap: 0.5rem; }
+.tm-qc-card-head { display: flex; flex-wrap: wrap; gap: 0.45rem; align-items: center; }
+.tm-qc-score { font-size: 0.8rem; color: var(--tm-text-2); font-weight: 700; }
+.tm-qc-dl { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr)); gap: 0.45rem; }
+.tm-qc-dl dt { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--tm-text-2); }
+.tm-qc-dl dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+.tm-qc-target { font-weight: 500; color: var(--tm-text-2); font-size: 0.75rem; }
+.tm-qc-tips { margin: 0; padding-left: 1.1rem; display: flex; flex-direction: column; gap: 0.2rem; }
+@media (max-width: 420px) {
+  .tm-qc-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .tm-qc-meter { grid-column: 1 / -1; grid-row: 2; }
+}
+@media (prefers-reduced-motion: reduce) { .tm-qc-fill { transition: none; } }

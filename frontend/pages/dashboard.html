@@ -1,0 +1,1061 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>TaskMeet — Employee Sprint Workspace</title>
+<script>try{document.documentElement.setAttribute("data-theme",localStorage.getItem("tm_theme")||"dark")}catch(_){}</script>
+<link rel="stylesheet" href="/css/theme.css?v=20261202v14"/>
+<style>
+.table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-md); }
+table.data-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+table.data-table th, table.data-table td { padding: 0.65rem 0.8rem; border-bottom: 1px solid var(--border); text-align: left; }
+table.data-table th { background: var(--bg-subtle); color: var(--ink-muted); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; }
+table.data-table tr:hover td { background: var(--bg-subtle); }
+.section-panel { display: none; }
+.section-panel.active { display: block; }
+</style>
+</head>
+<body>
+<div class="sidebar-overlay" id="sidebar-overlay" onclick="closeMobileSidebar()"></div>
+
+<div class="app-shell">
+  <!-- Persistent Employee Sidebar -->
+  <aside class="sidebar" id="app-sidebar">
+    <div class="sb-brand">
+      <div id="tm-sidebar-logo"></div>
+      <div class="sb-text">
+        <p class="sb-brand-title">TaskMeet</p>
+        <p class="sb-brand-sub">Employee Workspace</p>
+      </div>
+    </div>
+
+    <nav class="sb-nav">
+      <div class="sb-section-label">Workspace</div>
+      <button class="sb-link" id="nav-overview" onclick="switchSection('overview')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        <span class="sb-text">Overview &amp; Stand-Up</span>
+      </button>
+      <button class="sb-link" id="nav-tasks" onclick="switchSection('tasks')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+        <span class="sb-text">My Work Tasks</span>
+        <span class="sb-badge" id="sb-open-tasks">0</span>
+      </button>
+      <button class="sb-link" id="nav-summaries" onclick="switchSection('summaries')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+        <span class="sb-text">Daily Reports &amp; Feedback</span>
+      </button>
+      <button class="sb-link" id="nav-askai" onclick="switchSection('askai')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+        <span class="sb-text">Ask-AI Assistant</span>
+      </button>
+
+      <div class="sb-section-label">Meetings</div>
+      <a class="sb-link" href="/pages/meetings.html">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h10M4 18h14"/><circle cx="19" cy="12" r="2"/></svg>
+        <span class="sb-text">Meetings &amp; Review</span>
+      </a>
+
+      <div class="sb-section-label">Account</div>
+      <button class="sb-link" id="nav-profile" onclick="switchSection('profile')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        <span class="sb-text">My Profile &amp; Review</span>
+      </button>
+      <button class="sb-link" id="nav-settings" onclick="switchSection('settings')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+        <span class="sb-text">Settings &amp; Privacy</span>
+      </button>
+    </nav>
+
+    <div class="sb-footer">
+      <div class="sb-user-card" onclick="switchSection('profile')">
+        <div class="sb-avatar" id="sb-avatar">EM</div>
+        <div class="sb-user-meta">
+          <div class="sb-user-name" id="sb-user-name">Employee</div>
+          <div class="sb-user-role" id="sb-user-role">Loading…</div>
+        </div>
+      </div>
+      <button class="btn btn-danger btn-sm btn-block sb-logout-btn" onclick="logout()" title="Logout">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+        <span class="sb-text">Logout</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- Main Workspace Area -->
+  <div class="app-main">
+    <header class="shell-topbar">
+      <div class="shell-title-wrap">
+        <button class="sidebar-toggle-btn" onclick="toggleSidebar()" title="Collapse or Expand Sidebar">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
+        </button>
+        <div>
+          <h1 class="shell-page-title" id="hdr-page-title">TaskMeet Overview</h1>
+          <p class="shell-page-sub" id="hdr-meta">Loading profile &amp; stand-up status…</p>
+        </div>
+      </div>
+      <div class="nav-actions">
+        <div class="notif-wrap">
+          <button class="notif-btn" id="notif-btn" onclick="tmToggleNotifDrawer(this)">
+            Inbox
+            <span class="notif-count" id="notif-unread-count" style="display:none">0</span>
+          </button>
+          <div class="notif-drawer" id="notif-drawer">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.65rem">
+              <strong style="font-size:0.88rem">Notifications</strong>
+              <button class="btn btn-ghost btn-sm" onclick="tmMarkAllNotificationsRead()">Mark All Read</button>
+            </div>
+            <div id="notif-list"></div>
+          </div>
+        </div>
+        <button class="btn btn-ghost btn-sm" onclick="replayEmpTour()">? Guide</button>
+        <button class="btn btn-ghost btn-sm" onclick="refreshAll()">Refresh</button>
+      </div>
+    </header>
+
+    <div class="shell-content">
+      <!-- SECTION 1: OVERVIEW & 7 PM VOICE STAND-UP -->
+      <div id="section-overview" class="section-panel">
+        <!-- Personal Insights Banner -->
+        <section class="hero-banner">
+          <div>
+            <div style="display:flex;gap:0.45rem;flex-wrap:wrap;align-items:center;margin-bottom:0.35rem">
+              <span class="badge badge-amber" id="hero-meeting-status">7:00 PM Stand-Up: Upcoming</span>
+              <span class="badge badge-emerald" id="hero-streak">Streak: 0d</span>
+              <span class="badge badge-stone" id="hero-fair-score">Fair Score: —</span>
+            </div>
+            <h2 style="margin:0;font-size:1.15rem" id="hero-greeting">Welcome to TaskMeet</h2>
+            <p style="margin:0.2rem 0 0;font-size:0.84rem;color:var(--ink-muted)" id="hero-insight">Loading personal insights…</p>
+          </div>
+        </section>
+
+        <section class="kpi-grid">
+          <div class="kpi-card espresso" style="cursor:pointer" onclick="switchSection('tasks')"><div class="kpi-label">Today's Due</div><div class="kpi-val" id="kpi-today">0</div></div>
+          <div class="kpi-card amber" style="cursor:pointer" onclick="switchSection('tasks')"><div class="kpi-label">Pending Tasks</div><div class="kpi-val" id="kpi-pending">0</div></div>
+          <div class="kpi-card terra" style="cursor:pointer" onclick="switchSection('tasks')"><div class="kpi-label">In Progress</div><div class="kpi-val" id="kpi-progress">0</div></div>
+          <div class="kpi-card emerald" style="cursor:pointer" onclick="switchSection('tasks')"><div class="kpi-label">Completed</div><div class="kpi-val" id="kpi-done">0</div></div>
+        </section>
+
+        <!-- Send Daily Task / Work Update to Manager -->
+        <section class="voice-hub" id="emp-send-update-card">
+          <div class="card-header" style="margin-bottom:0.85rem">
+            <div>
+              <div style="display:flex;gap:0.45rem;align-items:center;flex-wrap:wrap;margin-bottom:0.25rem">
+                <h2 style="margin:0;font-size:1.14rem">Send Task &amp; Work Update to Manager</h2>
+                <span class="badge badge-terra">Direct to Manager</span>
+              </div>
+              <p class="muted" style="margin:0">
+                Couldn't attend the 7:00 PM stand-up or completed a task? Enter what you did and send a message directly to your Manager.
+              </p>
+            </div>
+            <div style="display:flex;gap:0.45rem;align-items:center;flex-wrap:wrap">
+              <button class="btn btn-dark btn-sm" onclick="switchSection('tasks')">My Work Tasks</button>
+              <button class="btn btn-amber btn-sm" onclick="switchSection('summaries')">Sent Reports</button>
+            </div>
+          </div>
+
+          <div class="grid-2" style="gap:0.65rem;margin-bottom:0.65rem">
+            <div style="grid-column:span 1">
+              <label class="field-label">Task Completed / Worked On</label>
+              <input class="input" id="emp-upd-task" placeholder="e.g. Fixed CSV export; Tested login page"/>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr 100px;gap:0.5rem">
+              <div>
+                <label class="field-label">Task Status</label>
+                <select class="input" id="emp-upd-status">
+                  <option value="Completed" selected>Completed</option>
+                  <option value="In Progress">In Progress</option>
+                  <option value="Pending">Pending</option>
+                </select>
+              </div>
+              <div>
+                <label class="field-label">Project</label>
+                <input class="input" id="emp-upd-project" value="General" placeholder="General"/>
+              </div>
+              <div>
+                <label class="field-label">Mins</label>
+                <input class="input" id="emp-upd-mins" type="number" min="0" max="720" placeholder="60"/>
+              </div>
+            </div>
+          </div>
+
+          <div style="margin-bottom:0.65rem">
+            <label class="field-label">Message / Update for Manager (e.g. Missed Meeting Update)</label>
+            <textarea class="input" id="emp-upd-msg" rows="2" placeholder="Write what task you did, progress details, or a missed-meeting message so your Manager sees it immediately…"></textarea>
+          </div>
+
+          <div class="grid-2" style="gap:0.65rem;margin-bottom:0.85rem">
+            <div>
+              <label class="field-label">Pending / Tomorrow's Plan (Optional)</label>
+              <input class="input" id="emp-upd-pending" placeholder="e.g. Deploying staging build tomorrow"/>
+            </div>
+            <div>
+              <label class="field-label">Blockers / Help Needed (Optional)</label>
+              <input class="input" id="emp-upd-blockers" placeholder="e.g. Waiting for API staging key"/>
+            </div>
+          </div>
+
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:0.6rem;flex-wrap:wrap">
+            <span style="font-size:0.78rem;color:var(--ink-muted)">Creates a task entry and notifies your Manager &amp; shows on their Daily Reports board.</span>
+            <button class="btn btn-primary" id="btn-emp-upd-send" onclick="submitEmployeeWorkUpdate('emp-upd')">Send Task &amp; Update to Manager →</button>
+          </div>
+        </section>
+
+        <!-- Employee Read-Only Review & Approval Card (Summary Editing Restricted to Manager) -->
+        <section class="card" id="latest-summary-card" style="display:none;border-top:4px solid var(--coral)">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">Review &amp; Approve Your Daily Report</h3>
+              <p style="margin:0.15rem 0 0;font-size:0.8rem;color:var(--ink-muted)">
+                Read-only summary (only your Manager can edit summary wording). Review, answer any follow-up question, and confirm below.
+              </p>
+            </div>
+            <span class="badge badge-emerald" id="latest-lang-badge">English</span>
+          </div>
+          <label class="field-label">Summary Preview (Read-Only)</label>
+          <div id="latest-summary-view" style="background:var(--bg-subtle);border:1px solid var(--border);border-radius:10px;padding:0.75rem 0.9rem;font-size:0.9rem;line-height:1.5;margin-bottom:0.7rem"></div>
+          <div class="summary-grid" id="latest-summary-grid"></div>
+          <div id="followup-box" style="display:none;margin-top:0.85rem;background:var(--amber-soft);border-radius:10px;padding:0.8rem">
+            <div style="font-size:0.78rem;font-weight:800;color:var(--amber-ink);margin-bottom:0.35rem" id="followup-questions-list"></div>
+            <input class="input" id="followup-answer-inp" placeholder="Type any missing detail or blocker answer here…"/>
+          </div>
+          <div style="margin-top:0.9rem;display:flex;justify-content:flex-end;gap:0.6rem;flex-wrap:wrap">
+            <span class="badge badge-stone" id="approval-status-badge">Pending Your Approval</span>
+            <button class="btn btn-primary btn-sm" id="btn-approve-report" onclick="approveCurrentReport()">Confirm &amp; Approve Report</button>
+          </div>
+        </section>
+
+        <div class="grid-2">
+          <!-- Today's Priority Focus -->
+          <section class="card" style="margin-bottom:0">
+            <div class="card-header">
+              <h3 class="card-title">Today's Priority Focus</h3>
+              <button class="btn btn-ghost btn-sm" onclick="switchSection('tasks')">Full Task Board →</button>
+            </div>
+            <div id="overview-tasks-preview"></div>
+          </section>
+
+          <!-- 28-Day Activity Heatmap -->
+          <section class="card" style="margin-bottom:0">
+            <div class="card-header">
+              <h3 class="card-title">28-Day Activity Heatmap</h3>
+              <span class="badge badge-stone" id="hm-rate">Completion: 0%</span>
+            </div>
+            <p style="margin:0;font-size:0.81rem;color:var(--ink-muted)">Daily updates and task completions across the last 4 weeks.</p>
+            <div class="heatmap-grid" id="emp-heatmap"></div>
+          </section>
+        </div>
+      </div>
+
+      <!-- SECTION 2: MY WORK TASKS -->
+      <div id="section-tasks" class="section-panel">
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">My Assigned Work Tasks</h3>
+              <p style="margin:0.15rem 0 0;font-size:0.82rem;color:var(--ink-muted)">Accept tasks, update status, attach Proof of Work, or raise issues to supervisors.</p>
+            </div>
+            <div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap">
+              <button class="btn btn-primary btn-sm" onclick="openEmployeeUpdateModal()">+ Send Task / Update</button>
+              <div style="display:flex;gap:0.3rem">
+                <button class="tab-pill active" id="emp-mode-board" style="padding:0.28rem 0.65rem;font-size:0.78rem" onclick="setEmpBoardMode('board')">Board</button>
+                <button class="tab-pill" id="emp-mode-list" style="padding:0.28rem 0.65rem;font-size:0.78rem" onclick="setEmpBoardMode('list')">List View</button>
+              </div>
+              <button class="btn btn-danger btn-sm" id="btn-emp-cleanup-7d" onclick="cleanupMyCompleted7d()" title="Delete completed tasks older than 7 days">Delete Completed (7+ Days)</button>
+              <input class="input" id="task-search" placeholder="Search tasks or project…" style="max-width:220px" oninput="renderTasks()"/>
+            </div>
+          </div>
+          <div class="tabs" id="emp-list-tabs" style="display:none">
+            <button class="tab-pill" onclick="setTaskTab('all', this)">All Tasks</button>
+            <button class="tab-pill active" onclick="setTaskTab('today', this)">Today</button>
+            <button class="tab-pill" onclick="setTaskTab('tomorrow', this)">Tomorrow's Plan</button>
+            <button class="tab-pill" onclick="setTaskTab('pending', this)">All Pending</button>
+            <button class="tab-pill" onclick="setTaskTab('completed', this)">Completed</button>
+            <button class="tab-pill" onclick="setTaskTab('edits', this)">Supervisor Changes</button>
+          </div>
+          <div id="tasks-container"></div>
+        </section>
+      </div>
+
+      <!-- SECTION 3: ENGLISH SUMMARIES -->
+      <div id="section-summaries" class="section-panel">
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">My Daily Reports &amp; Supervisor Feedback</h3>
+              <p style="margin:0.15rem 0 0;font-size:0.82rem;color:var(--ink-muted)">Stand-up summaries, your self-submitted updates, and manager feedback (summary editing is restricted to Managers).</p>
+            </div>
+            <button class="btn btn-primary btn-sm" onclick="openEmployeeUpdateModal()">+ Send Work Update to Manager</button>
+          </div>
+          <div id="summaries-container"></div>
+        </section>
+      </div>
+
+      <!-- SECTION 5: ASK-AI PERSONAL ASSISTANT -->
+      <div id="section-askai" class="section-panel">
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">Personal Ask-AI Assistant (Local · Role-Scoped)</h3>
+              <p style="margin:0.15rem 0 0;font-size:0.82rem;color:var(--ink-muted)">Ask in text or voice — strictly scoped to your own tasks and reports.</p>
+            </div>
+            <span class="badge badge-stone">Zero Cloud · Private</span>
+          </div>
+          <div style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-bottom:0.85rem">
+            <input class="input" id="emp-ask-input" placeholder="e.g. What is due today? What did I complete this week?" style="flex:1;min-width:220px" onkeydown="if(event.key==='Enter'){event.preventDefault();askPersonalAI();}"/>
+            <button class="btn btn-primary" onclick="askPersonalAI()">Ask AI</button>
+            <button class="btn btn-orange" id="btn-emp-ask-voice" onclick="startEmpAskVoice()">Speak Question</button>
+            <button class="btn btn-amber" id="btn-emp-ask-stop" style="display:none" onclick="stopEmpAskVoice()">Stop Voice</button>
+          </div>
+          <div style="display:flex;gap:0.4rem;flex-wrap:wrap;margin-bottom:1rem">
+            <button class="btn btn-ghost btn-sm" onclick="quickEmpAsk('What are my pending tasks?')">Pending tasks?</button>
+            <button class="btn btn-ghost btn-sm" onclick="quickEmpAsk('What are my blockers?')">Any blockers?</button>
+            <button class="btn btn-ghost btn-sm" onclick="quickEmpAsk('What did I complete?')">Completed work?</button>
+          </div>
+          <div id="emp-ask-out" style="display:none;background:var(--bg);border:1px solid var(--border-strong);border-left:4px solid var(--emerald);border-radius:10px;padding:1rem;font-size:0.9rem;white-space:pre-wrap"></div>
+        </section>
+      </div>
+
+      <!-- SECTION 6: PROFILE -->
+      <div id="section-profile" class="section-panel"></div>
+
+      <!-- SECTION 7: SETTINGS & PRIVACY -->
+      <div id="section-settings" class="section-panel"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Send Task / Missed-Meeting Update Modal -->
+<div class="modal-backdrop" id="emp-update-modal">
+  <div class="modal-card" style="max-width:540px">
+    <h3 style="margin:0 0 0.3rem">Send Task &amp; Update to Manager</h3>
+    <p style="margin:0 0 0.85rem;font-size:0.8rem;color:var(--ink-muted)">Log the task you worked on or send a missed-meeting message directly to your Manager.</p>
+    <div style="margin-bottom:0.65rem">
+      <label class="field-label">Task Completed / Worked On</label>
+      <input class="input" id="emp-m-task" placeholder="e.g. Completed invoice bugfix"/>
+    </div>
+    <div class="grid-2" style="gap:0.55rem;margin-bottom:0.65rem">
+      <div>
+        <label class="field-label">Task Status</label>
+        <select class="input" id="emp-m-status">
+          <option value="Completed" selected>Completed</option>
+          <option value="In Progress">In Progress</option>
+          <option value="Pending">Pending</option>
+        </select>
+      </div>
+      <div>
+        <label class="field-label">Project / Time (mins)</label>
+        <div style="display:flex;gap:0.4rem">
+          <input class="input" id="emp-m-project" value="General" placeholder="Project"/>
+          <input class="input" id="emp-m-mins" type="number" min="0" max="720" placeholder="Mins" style="max-width:85px"/>
+        </div>
+      </div>
+    </div>
+    <div style="margin-bottom:0.65rem">
+      <label class="field-label">Message for Manager</label>
+      <textarea class="input" id="emp-m-msg" rows="3" placeholder="Write your update or missed-meeting message for your manager…"></textarea>
+    </div>
+    <div class="grid-2" style="gap:0.55rem;margin-bottom:1rem">
+      <div><label class="field-label">Pending / Tomorrow Plan</label><input class="input" id="emp-m-pending" placeholder="Optional"/></div>
+      <div><label class="field-label">Blockers (Optional)</label><input class="input" id="emp-m-blockers" placeholder="Optional"/></div>
+    </div>
+    <div style="display:flex;gap:0.6rem;justify-content:flex-end">
+      <button class="btn btn-ghost" onclick="closeModal('emp-update-modal')">Cancel</button>
+      <button class="btn btn-primary" id="btn-emp-m-send" onclick="submitEmployeeWorkUpdate('emp-m')">Send to Manager</button>
+    </div>
+  </div>
+</div>
+
+<!-- Attach Proof of Work Modal -->
+<div class="modal-backdrop" id="proof-modal">
+  <div class="modal-card">
+    <h3 style="margin:0 0 0.65rem">Attach Proof of Work</h3>
+    <input type="hidden" id="proof-task-id"/>
+    <div style="margin-bottom:0.75rem">
+      <label class="field-label">Commit Hash / PR Link / Screenshot Reference</label>
+      <textarea class="input" id="proof-text" rows="2" placeholder="e.g. https://github.com/org/repo/pull/42 — Login page responsiveness fixed"></textarea>
+    </div>
+    <div style="margin-bottom:1rem">
+      <label class="field-label">Logged Minutes (Optional auto-timesheet override)</label>
+      <input class="input" type="number" id="proof-mins" placeholder="e.g. 90"/>
+    </div>
+    <div style="display:flex;gap:0.6rem;justify-content:flex-end">
+      <button class="btn btn-ghost" onclick="closeModal('proof-modal')">Cancel</button>
+      <button class="btn btn-primary" onclick="submitProofOfWork()">Verify &amp; Save Proof</button>
+    </div>
+  </div>
+</div>
+
+<!-- Raise Issue Modal -->
+<div class="modal-backdrop" id="issue-modal">
+  <div class="modal-card">
+    <h3 style="margin:0 0 0.65rem">Raise Issue to Supervisor</h3>
+    <input type="hidden" id="issue-task-id"/>
+    <label class="field-label">Issue / Blocker Description</label>
+    <textarea class="input" id="issue-text" rows="3" style="margin-bottom:1rem" placeholder="Describe missing requirement, dependency, or unrealistic deadline…"></textarea>
+    <div style="display:flex;gap:0.6rem;justify-content:flex-end">
+      <button class="btn btn-ghost" onclick="closeModal('issue-modal')">Cancel</button>
+      <button class="btn btn-danger" onclick="submitTaskIssue()">Escalate Issue</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add Multi-Condition Sample Modal -->
+<div class="modal-backdrop" id="add-sample-modal">
+  <div class="modal-card">
+    <h3 style="margin:0 0 0.5rem">Add Extra Voice Sample (Multi-Condition)</h3>
+    <p style="font-size:0.85rem;color:var(--ink-muted);margin:0 0 0.9rem">Upload a clear 6–12s audio clip from a new room or headset to improve identification accuracy.</p>
+    <input class="input" type="file" id="extra-sample-file" accept="audio/*" style="margin-bottom:1rem"/>
+    <div style="display:flex;gap:0.6rem;justify-content:flex-end">
+      <button class="btn btn-ghost" onclick="closeModal('add-sample-modal')">Cancel</button>
+      <button class="btn btn-primary" onclick="uploadExtraSample()">Upload &amp; Update Centroid</button>
+    </div>
+  </div>
+</div>
+
+<!-- Re-record Voice Modal -->
+<div class="modal-backdrop" id="rerecord-modal">
+  <div class="modal-card">
+    <h3 style="margin:0 0 0.5rem">Re-record Voice Profile</h3>
+    <p style="font-size:0.86rem;color:var(--ink-muted);margin:0 0 1rem">Confirm your password to clear your old template and record fresh samples.</p>
+    <label class="field-label">Password</label>
+    <input class="input" type="password" id="rerecord-pw" style="margin-bottom:1rem"/>
+    <div style="display:flex;gap:0.6rem;justify-content:flex-end">
+      <button class="btn btn-ghost" onclick="closeModal('rerecord-modal')">Cancel</button>
+      <button class="btn btn-danger" onclick="doReRecord()">Reset &amp; Re-enroll</button>
+    </div>
+  </div>
+</div>
+
+<script src="/js/api.js?v=20261202v14"></script>
+<script src="/js/profile_settings.js?v=20261202v14"></script>
+<script>
+const SECTION_TITLES = {
+  overview:   ["TaskMeet Employee Workspace", "Send tasks & updates to Manager, personal insights & live tasks"],
+  tasks:      ["My Work Tasks", "Send completed tasks to Manager, manage priorities & Proof of Work"],
+  summaries:  ["Daily Reports & Feedback", "Stand-up reports, sent updates & manager feedback"],
+  askai:      ["Personal Ask-AI Assistant", "Search your own work history by text or spoken question"],
+  profile:    ["My Profile & Weekly Self-Review", "Account details, Teams ID, voice template & PIN"],
+  settings:   ["Settings & Privacy Controls", "Audio input device, language defaults, DPDP privacy & policy"],
+};
+
+let user = null, driftHealth = null, sysSettings = null, insights = null, fairInfo = null;
+let tasks = [], summaries = [], activeTab = "all", empBoardMode = "board", currentSummaryId = null;
+
+function _renderTimedList(items, details, kind) {
+  const dets = Array.isArray(details) ? details : [];
+  if (dets.length) {
+    return dets.map(d => {
+      let sub = "";
+      if (kind === "completed") {
+        sub = `<div class="tm-sub-time" style="color:var(--emerald-dark)">Done: ${escapeHtml(d.completed_label || "Logged")} · Expected: ${escapeHtml(d.expected_label || "—")} · Actual: ${escapeHtml(d.actual_label || "—")} (${escapeHtml(d.variance_label || "On time")})</div>`;
+      } else if (kind === "pending") {
+        sub = `<div class="tm-sub-time" style="color:var(--amber-ink)">${escapeHtml(d.target_label || "Pending")} · Expected: ${escapeHtml(d.expected_label || "—")}</div>`;
+      } else {
+        sub = `<div class="tm-sub-time" style="color:var(--coral)">Scheduled: ${escapeHtml(d.target_label || "Tomorrow")} · Expected: ${escapeHtml(d.expected_label || "—")}</div>`;
+      }
+      return `<li style="margin-bottom:0.4rem"><div>${escapeHtml(d.text || "")}</div>${sub}</li>`;
+    }).join("");
+  }
+  if (Array.isArray(items) && items.length) {
+    return items.map(x => `<li>${escapeHtml(x)}</li>`).join("");
+  }
+  return "<li>—</li>";
+}
+let empAskRec = null, empAskChunks = [], empAskMic = null;
+
+function openModal(id)  { document.getElementById(id).classList.add("open"); }
+function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+
+let currentEmpSection = "overview";
+function replayEmpTour() {
+  if (typeof tmStartPageTour === "function") tmStartPageTour("emp_" + currentEmpSection, true);
+  else tmOpenGuideModal();
+}
+
+function switchSection(name, updateHash = true) {
+  const safeName = Object.prototype.hasOwnProperty.call(SECTION_TITLES, name) ? name : "overview";
+  const sbNav = document.querySelector(".sb-nav");
+  const prevNavScroll = sbNav ? sbNav.scrollTop : 0;
+  currentEmpSection = safeName;
+  if (typeof tmCloseTour === "function") tmCloseTour(false);
+  document.querySelectorAll(".section-panel").forEach(p => p.classList.remove("active"));
+  document.querySelectorAll(".sb-link").forEach(b => b.classList.remove("active"));
+  document.getElementById(`section-${safeName}`)?.classList.add("active");
+  document.getElementById(`nav-${safeName}`)?.classList.add("active");
+  const meta = SECTION_TITLES[safeName] || ["Employee Workspace", ""];
+  document.getElementById("hdr-page-title").textContent = meta[0];
+  document.getElementById("hdr-meta").textContent = `${user?.full_name || "Employee"} · ${meta[1]}`;
+  if (updateHash) {
+    try {
+      const nextHash = "#" + safeName;
+      if (location.hash !== nextHash) history.replaceState(null, "", nextHash);
+    } catch (_) {}
+  }
+  if (typeof closeMobileSidebar === "function") closeMobileSidebar();
+  window.scrollTo({ top: 0, behavior: "auto" });
+  if (sbNav) sbNav.scrollTop = prevNavScroll;
+}
+
+async function refreshAll() {
+  const [rMe, rTasks, rSums, rDrift, rSet, rIns, rFair] = await Promise.all([
+    apiFetch("/auth/me"),
+    apiFetch("/tasks/my"),
+    apiFetch("/tasks/my-summaries"),
+    apiFetch("/users/me/drift-health"),
+    apiFetch("/settings"),
+    apiFetch("/analytics/personal-insights"),
+    apiFetch("/analytics/fair-scores"),
+  ]);
+  if (rMe.ok) user = await rMe.json();
+  tasks       = rTasks.ok ? await rTasks.json() : [];
+  summaries   = rSums.ok ? await rSums.json() : [];
+  driftHealth = rDrift.ok ? await rDrift.json() : null;
+  sysSettings = rSet.ok ? await rSet.json() : null;
+  insights    = rIns.ok ? await rIns.json() : null;
+  fairInfo    = rFair.ok ? (await rFair.json()).scores?.[0] : null;
+
+  updateChromeIdentity();
+  renderHeroAndInsights();
+  renderKPIs();
+  renderOverviewTasks();
+  renderTasks();
+  renderSummaries();
+  await refreshNotificationsWidget(switchSection);
+  renderProfileView("section-profile", user, driftHealth, {
+    onUserUpdated: async () => { await refreshAll(); },
+    onOpenAddSample: () => openModal("add-sample-modal"),
+    onOpenReRecord: () => openModal("rerecord-modal"),
+  });
+  await renderSettingsView("section-settings", user, sysSettings, {});
+}
+
+function updateChromeIdentity() {
+  if (!user) return;
+  const parts = String(user.full_name || "E").trim().split(/\s+/);
+  const init = parts.length >= 2 ? (parts[0][0] + parts[parts.length - 1][0]).toUpperCase() : parts[0].slice(0, 2).toUpperCase();
+  const openCnt = tasks.filter(t => t.status !== "Completed").length;
+  const roleLabel = `${user.department || "Team"} · Template v${driftHealth?.current_version || 1}`;
+  document.getElementById("sb-avatar").textContent = init;
+  document.getElementById("sb-user-name").textContent = user.full_name;
+  document.getElementById("sb-user-role").textContent = roleLabel;
+  document.getElementById("sb-open-tasks").textContent = openCnt;
+  if (typeof tmSaveNavMeta === "function") {
+    tmSaveNavMeta({ role: user.role, full_name: user.full_name, sub_label: "Employee Workspace", role_label: roleLabel, emp_open_tasks: openCnt });
+  }
+}
+
+function renderHeroAndInsights() {
+  if (!user) return;
+  document.getElementById("hero-greeting").textContent = `Good Day, ${user.full_name} (${user.department || "General"})`;
+  if (insights) {
+    document.getElementById("hero-meeting-status").textContent = `7:00 PM Stand-Up: ${insights.meeting_status}`;
+    document.getElementById("hero-streak").textContent = user.streak_opt_in ? `Stand-Up Streak: ${insights.streak_count}d` : "Streak Opted Out";
+    document.getElementById("hero-insight").textContent = insights.insight_headline;
+    document.getElementById("hm-rate").textContent = `Completion: ${insights.completion_rate_pct}%`;
+
+    const hmEl = document.getElementById("emp-heatmap");
+    hmEl.innerHTML = (insights.heatmap || []).map(c => {
+      const lv = c.count >= 3 ? "lv3" : (c.count === 2 ? "lv2" : (c.count === 1 ? "lv1" : ""));
+      return `<div class="hm-cell ${lv}" title="${c.date} (${c.weekday}): ${c.count} updates/completions"></div>`;
+    }).join("");
+  }
+  if (fairInfo) {
+    document.getElementById("hero-fair-score").textContent = `Fair Score: ${fairInfo.overall_score}/100`;
+    document.getElementById("hero-fair-score").title = fairInfo.explain;
+  }
+}
+
+function renderKPIs() {
+  const today = new Date().toISOString().slice(0, 10);
+  document.getElementById("kpi-today").textContent    = tasks.filter(t => t.deadline <= today && t.status !== "Completed").length;
+  document.getElementById("kpi-pending").textContent  = tasks.filter(t => t.status === "Pending").length;
+  document.getElementById("kpi-progress").textContent = tasks.filter(t => t.status === "In Progress").length;
+  document.getElementById("kpi-done").textContent     = tasks.filter(t => t.status === "Completed").length;
+}
+
+function renderEmpBoardCardHtml(t) {
+  const prioClass = t.priority === "High" ? "badge-crimson" : (t.priority === "Medium" ? "badge-amber" : "badge-emerald");
+  const tKey = t.task_code || `TM-${(t.id || "0000").slice(0, 4).toUpperCase()}`;
+  const timeStrip = t.status === "Completed"
+    ? `<div class="sprint-time-strip done">
+         <div><b>Completed:</b> ${escapeHtml(t.completed_label || t.deadline)}</div>
+         <div>Expected: <b>${escapeHtml(t.expected_label || (t.estimated_hours + "h"))}</b> · Actual: <b>${escapeHtml(t.actual_label || t.expected_label || "—")}</b></div>
+         <div style="opacity:0.88">${escapeHtml(t.time_variance_label || "Done")}</div>
+       </div>`
+    : `<div class="sprint-time-strip">
+         <div>Due: <b>${escapeHtml(t.deadline)}</b> · Expected: <b>${escapeHtml(t.expected_label || (t.estimated_hours + "h"))}</b></div>
+         <div>${escapeHtml(t.project || "General")} · ${escapeHtml(t.complexity || "Medium")}</div>
+       </div>`;
+  return `
+    <div class="sprint-card prio-${escapeHtml(t.priority)}" draggable="true"
+         ondragstart="event.dataTransfer.setData('text/plain', '${t.id}'); event.dataTransfer.effectAllowed = 'move';">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:0.35rem;flex-wrap:wrap">
+        <span class="task-id-key">${escapeHtml(tKey)}</span>
+        <div style="display:flex;gap:0.25rem;flex-wrap:wrap">
+          <span class="badge ${prioClass}">${escapeHtml(t.priority)}</span>
+          ${t.is_overdue && t.status !== "Completed" ? `<span class="badge badge-crimson">Overdue</span>` : ""}
+          ${t.accepted ? `<span class="badge badge-emerald">Accepted</span>` : ""}
+          ${t.workflow_state === "Issue Raised" ? `<span class="badge badge-crimson">Issue</span>` : ""}
+        </div>
+      </div>
+      <p class="sprint-card-title-btn" style="cursor:default;text-decoration:none">${escapeHtml(t.title)}</p>
+      ${timeStrip}
+      ${t.proof_of_work ? `<div style="margin-top:0.35rem;font-size:0.74rem;color:var(--proof-ink);background:var(--proof-bg);padding:0.28rem 0.48rem;border-radius:6px"><b>Proof:</b> ${escapeHtml(t.proof_of_work)}</div>` : ""}
+      <div style="display:flex;gap:0.3rem;align-items:center;flex-wrap:wrap;margin-top:0.5rem;padding-top:0.45rem;border-top:1px solid var(--border)">
+        <select class="input" style="flex:1 1 100%;padding:0.22rem 0.4rem;font-size:0.75rem" aria-label="Task status" onchange="changeStatus('${t.id}', this.value)">
+          ${["Pending", "In Progress", "Completed"].map(s => `<option ${t.status === s ? "selected" : ""}>${s}</option>`).join("")}
+        </select>
+        ${!t.accepted ? `<button class="btn btn-primary btn-sm" style="padding:0.22rem 0.5rem;font-size:0.72rem" onclick="acceptTask('${t.id}')">Accept</button>` : ""}
+        <button class="btn btn-ghost btn-sm" style="padding:0.22rem 0.5rem;font-size:0.72rem" onclick="openProofModal('${t.id}')">Proof</button>
+        <button class="btn btn-ghost btn-sm" style="padding:0.22rem 0.5rem;font-size:0.72rem" onclick="openIssueModal('${t.id}')">Issue</button>
+        ${t.status === "Completed" ? `<button class="btn btn-danger btn-sm" style="padding:0.22rem 0.5rem;font-size:0.72rem" onclick="deleteMyCompletedTask('${t.id}')">Del</button>` : ""}
+      </div>
+    </div>`;
+}
+
+function taskCardHtml(t) {
+  const prioClass = t.priority === "High" ? "badge-crimson" : (t.priority === "Medium" ? "badge-amber" : "badge-emerald");
+  const statusClass = t.status === "Completed" ? "badge-emerald" : (t.status === "In Progress" ? "badge-amber" : "badge-stone");
+  const timeInfo = t.status === "Completed"
+    ? `Completed: <b>${escapeHtml(t.completed_label || t.deadline)}</b> · Expected: <b>${escapeHtml(t.expected_label || (t.estimated_hours + "h"))}</b> · Actual: <b>${escapeHtml(t.actual_label || "—")}</b>`
+    : `Due: ${escapeHtml(t.deadline)} · Expected: <b>${escapeHtml(t.expected_label || (t.estimated_hours + "h"))}</b>`;
+  return `
+    <div class="task-item prio-${escapeHtml(t.priority)}">
+      <div style="flex:1;min-width:220px">
+        <div style="display:flex;gap:0.4rem;flex-wrap:wrap;margin-bottom:0.35rem">
+          <span class="task-id-key">${escapeHtml(t.task_code || `TM-${(t.id || "0000").slice(0, 4).toUpperCase()}`)}</span>
+          <span class="badge ${prioClass}">${escapeHtml(t.priority)}</span>
+          <span class="badge ${statusClass}">${t.is_overdue ? "Overdue" : escapeHtml(t.status)}</span>
+          ${t.carry_forward_count > 0 ? `<span class="badge badge-crimson">Carried x${t.carry_forward_count}</span>` : ""}
+          ${t.edited_by_name ? `<span class="badge badge-terra">Edited by ${escapeHtml(t.edited_by_name)}</span>` : ""}
+          ${t.accepted ? `<span class="badge badge-emerald">Accepted</span>` : ""}
+          ${t.workflow_state === "Issue Raised" ? `<span class="badge badge-crimson">Issue Raised</span>` : ""}
+        </div>
+        <p style="margin:0;font-weight:800;font-size:0.96rem">${escapeHtml(t.title)}</p>
+        <p style="margin:0.2rem 0 0;font-size:0.79rem;color:var(--ink-muted)">Project: ${escapeHtml(t.project)} · ${timeInfo}</p>
+        ${t.proof_of_work ? `<p style="margin:0.35rem 0 0;font-size:0.79rem;color:var(--proof-ink);background:var(--proof-bg);padding:0.3rem 0.6rem;border-radius:6px"><b>Proof:</b> ${escapeHtml(t.proof_of_work)} (${escapeHtml(t.proof_verified_note)})</p>` : ""}
+      </div>
+      <div style="display:flex;gap:0.4rem;align-items:center;flex-wrap:wrap">
+        <select class="input" style="width:auto;padding:0.35rem 0.6rem;font-size:0.82rem" onchange="changeStatus('${t.id}', this.value)">
+          ${["Pending", "In Progress", "Completed"].map(s => `<option ${t.status === s ? "selected" : ""}>${s}</option>`).join("")}
+        </select>
+        ${!t.accepted ? `<button class="btn btn-primary btn-sm" onclick="acceptTask('${t.id}')">Accept</button>` : ""}
+        <button class="btn btn-ghost btn-sm" onclick="openProofModal('${t.id}')">Proof</button>
+        <button class="btn btn-ghost btn-sm" onclick="openIssueModal('${t.id}')">Issue</button>
+        ${t.status === "Completed" ? `<button class="btn btn-danger btn-sm" onclick="deleteMyCompletedTask('${t.id}')">Delete</button>` : ""}
+      </div>
+    </div>`;
+}
+
+function setEmpBoardMode(m) {
+  empBoardMode = m;
+  document.getElementById("emp-mode-board")?.classList.toggle("active", m === "board");
+  document.getElementById("emp-mode-list")?.classList.toggle("active", m === "list");
+  const listTabs = document.getElementById("emp-list-tabs");
+  if (listTabs) listTabs.style.display = m === "list" ? "flex" : "none";
+  renderTasks();
+}
+
+function renderOverviewTasks() {
+  const open = tasks.filter(t => t.status !== "Completed").slice(0, 4);
+  document.getElementById("overview-tasks-preview").innerHTML = open.length
+    ? open.map(taskCardHtml).join("")
+    : `<div class="empty-state">All caught up! No open tasks pending right now.</div>`;
+}
+
+function setTaskTab(tab, el) {
+  activeTab = tab;
+  document.querySelectorAll("#section-tasks .tabs .tab-pill").forEach(b => b.classList.remove("active"));
+  if (el) el.classList.add("active");
+  renderTasks();
+}
+
+function renderTasks() {
+  const today = new Date().toISOString().slice(0, 10);
+  const tomorrow = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
+  const query = (document.getElementById("task-search")?.value || "").trim().toLowerCase();
+
+  let filtered = tasks;
+  if (empBoardMode === "list") {
+    if (activeTab === "today")     filtered = tasks.filter(t => t.deadline <= today && t.status !== "Completed");
+    if (activeTab === "tomorrow")  filtered = tasks.filter(t => t.deadline === tomorrow);
+    if (activeTab === "pending")   filtered = tasks.filter(t => t.status !== "Completed");
+    if (activeTab === "completed") filtered = tasks.filter(t => t.status === "Completed");
+    if (activeTab === "edits")     filtered = tasks.filter(t => t.edited_by_name);
+  }
+  if (query) {
+    filtered = filtered.filter(t => (t.title || "").toLowerCase().includes(query) || (t.project || "").toLowerCase().includes(query));
+  }
+
+  const box = document.getElementById("tasks-container");
+  if (empBoardMode === "list") {
+    box.innerHTML = filtered.length
+      ? filtered.map(taskCardHtml).join("")
+      : `<div class="empty-state">No tasks match this filter right now.</div>`;
+    return;
+  }
+
+  // Issues column = tasks with a raised issue only. Overdue tasks stay in their own column
+  // (with an "Overdue" badge) so they can be moved freely.
+  const isIssue = t => t.status !== "Completed" && t.workflow_state === "Issue Raised";
+  const colTodo = filtered.filter(t => t.status === "Pending" && !isIssue(t));
+  const colProg = filtered.filter(t => t.status === "In Progress" && !isIssue(t));
+  const colIssue = filtered.filter(isIssue);
+  const colDone = filtered.filter(t => t.status === "Completed");
+  const cols = [
+    { key: "todo", title: "To Do", dot: "todo", items: colTodo },
+    { key: "prog", title: "In Progress", dot: "prog", items: colProg },
+    { key: "issue", title: "Issues", dot: "issue", items: colIssue },
+    { key: "done", title: "Done", dot: "done", items: colDone },
+  ];
+  box.innerHTML = `
+    <div class="sprint-board">
+      ${cols.map(c => `
+        <div class="sprint-col"
+             ondragover="event.preventDefault(); this.classList.add('drag-over')"
+             ondragleave="this.classList.remove('drag-over')"
+             ondrop="event.preventDefault(); this.classList.remove('drag-over'); empDropTask(event.dataTransfer.getData('text/plain'), '${c.key}');">
+          <div class="sprint-col-head">
+            <div class="sprint-col-title"><span class="sprint-dot ${c.dot}"></span>${c.title}</div>
+            <span class="badge badge-stone">${c.items.length}</span>
+          </div>
+          <div class="sprint-col-list">
+            ${c.items.length ? c.items.map(renderEmpBoardCardHtml).join("") : `<div style="text-align:center;padding:1.4rem 0.5rem;font-size:0.78rem;color:var(--ink-light)">Drop tasks here</div>`}
+          </div>
+        </div>
+      `).join("")}
+    </div>`;
+}
+
+async function cleanupMyCompleted7d() {
+  const r = await apiFetch("/tasks/my/completed?older_than_days=7", { method: "DELETE" });
+  const d = await r.json();
+  if (!r.ok) return showToast(d.detail || "Cleanup failed", true);
+  if (d.deleted_count > 0) {
+    showToast(`Deleted ${d.deleted_count} completed task(s) older than 7 days`);
+    await refreshAll();
+  } else {
+    showToast(`No completed tasks older than 7 days (${d.remaining_completed} recent completed kept)`);
+  }
+}
+
+async function deleteMyCompletedTask(id) {
+  const r = await apiFetch(`/tasks/my/${id}`, { method: "DELETE" });
+  if (r.ok) { showToast("Completed task deleted"); await refreshAll(); }
+  else showToast("Could not delete task", true);
+}
+
+function openProofModal(id) {
+  document.getElementById("proof-task-id").value = id;
+  document.getElementById("proof-text").value = "";
+  document.getElementById("proof-mins").value = "";
+  openModal("proof-modal");
+}
+
+async function submitProofOfWork() {
+  const id = document.getElementById("proof-task-id").value;
+  const proof = document.getElementById("proof-text").value.trim();
+  const minsVal = document.getElementById("proof-mins").value;
+  if (!proof) return showToast("Enter commit link or proof note", true);
+  const r = await apiFetch(`/tasks/${id}/proof`, {
+    method: "PATCH", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ proof_of_work: proof, logged_minutes: minsVal ? parseFloat(minsVal) : null }),
+  });
+  const d = await r.json();
+  if (r.ok) { closeModal("proof-modal"); showToast(d.proof_verified_note || "Proof saved"); await refreshAll(); }
+  else showToast(d.detail || "Could not save proof", true);
+}
+
+function openIssueModal(id) {
+  document.getElementById("issue-task-id").value = id;
+  document.getElementById("issue-text").value = "";
+  openModal("issue-modal");
+}
+
+async function submitTaskIssue() {
+  const id = document.getElementById("issue-task-id").value;
+  const note = document.getElementById("issue-text").value.trim();
+  if (!note) return showToast("Describe the issue first", true);
+  const r = await apiFetch(`/tasks/${id}/raise-issue`, {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ issue_note: note }),
+  });
+  if (r.ok) { closeModal("issue-modal"); showToast("Issue escalated to your supervisor"); await refreshAll(); }
+}
+
+function renderSummaries() {
+  const latestCard = document.getElementById("latest-summary-card");
+  const unapproved = summaries.find(s => !s.approved_by_employee);
+  if (unapproved && latestCard) {
+    currentSummaryId = unapproved.id;
+    latestCard.style.display = "block";
+    document.getElementById("latest-lang-badge").textContent =
+      unapproved.resolution_method === "manual_update" ? "Self-Submitted Update" : `Spoken: ${unapproved.source_language || "en"} → English`;
+    const sumView = document.getElementById("latest-summary-view");
+    if (sumView) sumView.textContent = unapproved.english_summary || unapproved.summary || "";
+    document.getElementById("latest-summary-grid").innerHTML = `
+      <div class="summary-box"><h4>Completed</h4><ul>${_renderTimedList(unapproved.completed_work, unapproved.completed_work_details, "completed")}</ul></div>
+      <div class="summary-box"><h4>Pending</h4><ul>${_renderTimedList(unapproved.pending_work, unapproved.pending_work_details, "pending")}</ul></div>
+      <div class="summary-box"><h4>Tomorrow</h4><ul>${_renderTimedList(unapproved.tomorrow_plan, unapproved.tomorrow_plan_details, "tomorrow")}</ul></div>
+    `;
+    const fqs = unapproved.follow_up_questions || [];
+    if (fqs.length) {
+      document.getElementById("followup-box").style.display = "block";
+      document.getElementById("followup-questions-list").textContent = "AI Follow-Up Question: " + fqs.join(" | ");
+    } else {
+      document.getElementById("followup-box").style.display = "none";
+    }
+    document.getElementById("approval-status-badge").textContent = "Pending Your Confirmation";
+  } else if (latestCard) {
+    currentSummaryId = null;
+    latestCard.style.display = "none";
+  }
+
+  const box = document.getElementById("summaries-container");
+  if (!summaries.length) {
+    box.innerHTML = `<div class="empty-state">No reports or updates sent yet. Use <b>Send Work Update to Manager</b> above!</div>`;
+    return;
+  }
+  box.innerHTML = summaries.map(s => {
+    if (s.resolution_method === "manager_feedback") {
+      return `
+    <div style="border:1px solid var(--border);border-left:4px solid var(--coral);border-radius:12px;padding:1rem;margin-bottom:0.8rem;background:var(--bg-subtle)">
+      <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:0.5rem;margin-bottom:0.45rem">
+        <strong>Feedback from your supervisor</strong>
+        <span style="font-size:0.78rem;color:var(--ink-muted)">${escapeHtml((s.meeting_date || "").slice(0, 16).replace("T", " "))}</span>
+      </div>
+      <div style="font-size:0.9rem"><b>${s.manager_rating ? `${s.manager_rating}/5 ★ · ` : ""}</b>${escapeHtml(s.manager_comment || "")}</div>
+    </div>`;
+    }
+    const isSelf = s.resolution_method === "manual_update";
+    const srcBadge = isSelf
+      ? `<span class="badge badge-terra">Sent to Manager (Self-Update)</span>`
+      : `<span class="badge badge-emerald">Spoken: ${escapeHtml(s.source_language)} → English</span>`;
+    return `
+    <div style="border:1px solid var(--border);border-radius:12px;padding:1rem;margin-bottom:0.8rem;background:var(--bg-subtle)">
+      <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:0.5rem;margin-bottom:0.45rem">
+        <strong>${escapeHtml((s.meeting_date || "").slice(0, 16).replace("T", " "))}</strong>
+        <div style="display:flex;gap:0.4rem;flex-wrap:wrap">
+          ${srcBadge}
+          <span class="badge ${s.approved_by_employee ? "badge-emerald" : "badge-amber"}">${s.approved_by_employee ? (isSelf ? "Delivered to Manager" : "Approved") : "Needs Review"}</span>
+          ${s.escalated_to_manager ? `<span class="badge badge-crimson">Escalated</span>` : ""}
+        </div>
+      </div>
+      <p style="margin:0 0 0.6rem;font-size:0.91rem">${escapeHtml(s.english_summary)}</p>
+      ${s.manager_comment ? `<div style="background:var(--amber-soft);padding:0.5rem 0.7rem;border-radius:8px;font-size:0.82rem;margin-bottom:0.6rem">
+        <b>Supervisor Feedback${s.manager_rating ? ` (${s.manager_rating}/5)` : ""}:</b> ${escapeHtml(s.manager_comment)}
+      </div>` : ""}
+      <div class="summary-grid">
+        <div class="summary-box"><h4>Completed</h4><ul>${_renderTimedList(s.completed_work, s.completed_work_details, "completed")}</ul></div>
+        <div class="summary-box"><h4>Pending</h4><ul>${_renderTimedList(s.pending_work, s.pending_work_details, "pending")}</ul></div>
+        <div class="summary-box"><h4>Tomorrow</h4><ul>${_renderTimedList(s.tomorrow_plan, s.tomorrow_plan_details, "tomorrow")}</ul></div>
+      </div>
+    </div>`;
+  }).join("");
+}
+
+async function changeStatus(id, status, opts = {}) {
+  const r = await apiFetch(`/tasks/${id}/status`, {
+    method: "PATCH", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ status, resolve_issue: Boolean(opts.resolveIssue) }),
+  });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) { showToast(d.detail || "Could not update task", true); await refreshAll(); return; }
+  showToast(d.issue_resolved ? `Issue resolved · moved to ${status === "Pending" ? "To Do" : status}` : "Task status updated");
+  await refreshAll();
+}
+
+// Drag & drop on the Board: To Do / In Progress / Issues / Done
+function empDropTask(tid, colKey) {
+  const t = tasks.find(x => x.id === tid);
+  if (!t) return;
+  const hasIssue = t.status !== "Completed" && t.workflow_state === "Issue Raised";
+  if (colKey === "issue") {
+    if (hasIssue) return;            // already in Issues
+    return openIssueModal(t.id);     // raising an issue needs a short note
+  }
+  const status = { todo: "Pending", prog: "In Progress", done: "Completed" }[colKey];
+  if (!status) return;
+  if (status === t.status && !hasIssue) return;   // dropped in the same column
+  changeStatus(t.id, status, { resolveIssue: hasIssue });
+}
+
+async function acceptTask(id) {
+  const r = await apiFetch(`/tasks/${id}/accept`, { method: "POST" });
+  if (r.ok) { showToast("Task accepted"); await refreshAll(); }
+}
+
+function quickEmpAsk(q) { document.getElementById("emp-ask-input").value = q; askPersonalAI(); }
+
+async function askPersonalAI() {
+  const q = document.getElementById("emp-ask-input").value.trim();
+  if (!q) return;
+  const box = document.getElementById("emp-ask-out");
+  box.style.display = "block";
+  box.textContent = "Thinking…";
+  try {
+    const r = await apiFetch("/analytics/ask-ai", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ question: q }),
+    });
+    const d = await r.json().catch(() => ({}));
+    box.textContent = r.ok ? (d.answer || "No answer.") : (d.detail || "Sorry, I could not answer that right now. Please try again.");
+  } catch (_) {
+    box.textContent = "Could not reach the server. Please try again.";
+  }
+}
+
+async function startEmpAskVoice() {
+  try { empAskMic = await getPreferredMicStream(); }
+  catch { return showToast("Audio input access denied", true); }
+  empAskChunks = [];
+  empAskRec = new MediaRecorder(empAskMic);
+  empAskRec.ondataavailable = e => { if (e.data.size) empAskChunks.push(e.data); };
+  empAskRec.onstop = async () => {
+    const form = new FormData();
+    form.append("file", new Blob(empAskChunks, { type: "audio/webm" }), "ask.webm");
+    form.append("language_hint", (getUserPrefs().default_language || "auto"));
+    const r = await apiFetch("/analytics/ask-ai-voice", { method: "POST", body: form });
+    if (r.ok) {
+      const d = await r.json();
+      const box = document.getElementById("emp-ask-out");
+      box.style.display = "block";
+      box.textContent = (d.transcribed_question ? `Heard: "${d.transcribed_question}"\n\n` : "") + d.answer;
+      speakPrompt(d.answer);
+    }
+  };
+  empAskRec.start(150);
+  document.getElementById("btn-emp-ask-voice").style.display = "none";
+  document.getElementById("btn-emp-ask-stop").style.display = "inline-flex";
+}
+
+function stopEmpAskVoice() {
+  if (empAskRec && empAskRec.state !== "inactive") empAskRec.stop();
+  if (empAskMic) empAskMic.getTracks().forEach(t => t.stop());
+  document.getElementById("btn-emp-ask-stop").style.display = "none";
+  document.getElementById("btn-emp-ask-voice").style.display = "inline-flex";
+}
+
+function openEmployeeUpdateModal() {
+  ["emp-m-task", "emp-m-mins", "emp-m-msg", "emp-m-pending", "emp-m-blockers"].forEach(id => {
+    const el = document.getElementById(id); if (el) el.value = "";
+  });
+  const st = document.getElementById("emp-m-status"); if (st) st.value = "Completed";
+  const pr = document.getElementById("emp-m-project"); if (pr) pr.value = "General";
+  openModal("emp-update-modal");
+}
+
+async function submitEmployeeWorkUpdate(prefix) {
+  const taskTitle = (document.getElementById(`${prefix}-task`)?.value || "").trim();
+  const taskStatus = document.getElementById(`${prefix}-status`)?.value || "Completed";
+  const project = (document.getElementById(`${prefix}-project`)?.value || "").trim() || "General";
+  const minsRaw = (document.getElementById(`${prefix}-mins`)?.value || "").trim();
+  const msg = (document.getElementById(`${prefix}-msg`)?.value || "").trim();
+  const pending = (document.getElementById(`${prefix}-pending`)?.value || "").trim();
+  const blockers = (document.getElementById(`${prefix}-blockers`)?.value || "").trim();
+
+  if (!taskTitle && !msg) {
+    return showToast("Enter a task or a message for your Manager first", true);
+  }
+  const btn = document.getElementById(`btn-${prefix}-send`);
+  if (btn) btn.disabled = true;
+  try {
+    const r = await apiFetch("/tasks/my-update", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        task_title: taskTitle || null,
+        task_status: taskStatus,
+        project,
+        message: msg || null,
+        pending_work: pending || null,
+        blockers: blockers || null,
+        logged_minutes: minsRaw ? parseFloat(minsRaw) : null,
+      }),
+    });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) {
+      const err = typeof tmFormatApiError === "function"
+        ? tmFormatApiError(d.detail, "Could not send update")
+        : (d.detail || "Could not send update");
+      return showToast(err, true);
+    }
+    ["task", "mins", "msg", "pending", "blockers"].forEach(suf => {
+      const el = document.getElementById(`${prefix}-${suf}`); if (el) el.value = "";
+    });
+    if (prefix === "emp-m") closeModal("emp-update-modal");
+    showToast(d.detail || "Task & work update sent to Manager!");
+    await refreshAll();
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+async function approveCurrentReport() {
+  if (!currentSummaryId) return;
+  const r = await apiFetch(`/voice/approve-report/${currentSummaryId}`, {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      follow_up_answer: document.getElementById("followup-answer-inp").value.trim() || null,
+    }),
+  });
+  if (r.ok) {
+    document.getElementById("approval-status-badge").textContent = "Approved & Shared";
+    showToast("Report confirmed and shared with supervisors!");
+    await refreshAll();
+  }
+}
+
+async function uploadExtraSample() {
+  const f = document.getElementById("extra-sample-file").files[0];
+  if (!f) return showToast("Choose an audio file", true);
+  const form = new FormData(); form.append("file", f, f.name);
+  const r = await apiFetch("/me/add-samples", { method: "POST", body: form });
+  const d = await r.json();
+  if (r.ok) { closeModal("add-sample-modal"); showToast("Extra sample added & centroid updated"); refreshAll(); }
+  else showToast(d.detail || "Rejected", true);
+}
+
+async function doReRecord() {
+  const pw = document.getElementById("rerecord-pw").value;
+  const form = new FormData(); form.append("password", pw);
+  const r = await apiFetch("/me/re-record", { method: "POST", body: form });
+  if (r.ok) window.location.href = "/pages/enroll.html";
+  else showToast("Incorrect password", true);
+}
+
+(async () => {
+  setupSidebarControls();
+  const _initHashSec = (location.hash || "").replace(/^#/, "").trim();
+  const _startSec = Object.prototype.hasOwnProperty.call(SECTION_TITLES, _initHashSec) ? _initHashSec : "overview";
+  switchSection(_startSec, false);
+  const _m = typeof tmGetNavMeta === "function" ? tmGetNavMeta() : {};
+  if (_m.full_name) {
+    const parts = String(_m.full_name).trim().split(/\s+/);
+    const av = document.getElementById("sb-avatar");
+    const un = document.getElementById("sb-user-name");
+    const ur = document.getElementById("sb-user-role");
+    const ot = document.getElementById("sb-open-tasks");
+    if (av) av.textContent = (parts.length >= 2 ? parts[0][0] + parts[parts.length - 1][0] : parts[0].slice(0, 2)).toUpperCase();
+    if (un) un.textContent = _m.full_name;
+    if (ur && _m.role_label) ur.textContent = _m.role_label;
+    if (ot && _m.emp_open_tasks !== undefined) ot.textContent = String(_m.emp_open_tasks);
+  }
+  window.addEventListener("hashchange", () => {
+    const h = (location.hash || "").replace(/^#/, "").trim();
+    if (Object.prototype.hasOwnProperty.call(SECTION_TITLES, h)) switchSection(h, false);
+  });
+
+  user = await requireAuthUser(["employee"]);
+  if (!user) return;
+  await refreshAll();
+  const postHash = (location.hash || "").replace(/^#/, "").trim();
+  if (Object.prototype.hasOwnProperty.call(SECTION_TITLES, postHash) && postHash !== currentEmpSection) {
+    switchSection(postHash, false);
+  }
+  tmMaybeShowFirstTimeGuide();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>TaskMeet — First-Login Voice Enrollment</title>
+<script>try{document.documentElement.setAttribute("data-theme",localStorage.getItem("tm_theme")||"dark")}catch(_){}</script>
+<link rel="stylesheet" href="/css/theme.css?v=20261202v14"/>
+<style>
+body {
+  min-height: 100vh;
+  background: radial-gradient(ellipse at top right, rgba(163, 73, 47, 0.22) 0%, rgba(83, 63, 77, 0.24) 48%, #141416 100%);
+  display: flex; align-items: center; justify-content: center; padding: 1.25rem;
+}
+[data-theme="light"] body {
+  background: radial-gradient(ellipse at top right, rgba(238, 124, 83, 0.14) 0%, rgba(83, 63, 77, 0.07) 48%, #FFFFFF 100%);
+}
+.enroll-card {
+  background: var(--bg-solid);
+  color: var(--ink);
+  border: 1px solid var(--border-strong);
+  border-radius: 22px;
+  padding: 2rem 1.85rem;
+  width: 100%; max-width: 580px;
+  box-shadow: var(--shadow-lg);
+  border-top: 5px solid #EE7C53;
+}
+.steps { display: flex; gap: 0.45rem; justify-content: center; margin: 1.1rem 0 1.4rem; }
+.step-dot {
+  width: 36px; height: 36px; border-radius: 50%;
+  border: 2px solid var(--border-strong); color: var(--ink-light);
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 800; font-size: 0.82rem; transition: all 0.25s;
+}
+.step-dot.done { background: var(--emerald); border-color: var(--emerald); color: #FFF; }
+.step-dot.active { background: #EE7C53; border-color: #EE7C53; color: #141416; box-shadow: 0 0 0 4px rgba(238,124,83,0.24); }
+.consent-box {
+  background: var(--bg-subtle); border: 1.5px solid var(--border-strong);
+  border-radius: 12px; padding: 1rem; font-size: 0.84rem;
+  color: var(--ink-muted); line-height: 1.6; max-height: 165px; overflow-y: auto; margin-bottom: 1rem;
+}
+.sentence-box {
+  background: var(--bg-subtle); border: 1.5px solid var(--border-strong); border-left: 4px solid #EE7C53;
+  border-radius: 12px; padding: 1rem 1.1rem; font-size: 0.96rem;
+  font-weight: 600; color: var(--ink); line-height: 1.6; margin-bottom: 1rem;
+}
+.q-badge { display: inline-flex; padding: 0.35rem 0.78rem; border-radius: 999px; font-size: 0.8rem; font-weight: 700; margin-bottom: 0.75rem; }
+.q-ok { background: var(--emerald-soft); color: var(--emerald-dark); }
+.q-fail { background: var(--crimson-soft); color: var(--crimson-ink); }
+</style>
+</head>
+<body>
+<div class="enroll-card">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;flex-wrap:wrap">
+    <div style="display:flex;align-items:center;gap:0.55rem">
+      <div id="tm-logo-host"></div>
+      <span class="badge badge-stone" id="user-pill">User</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:0.45rem">
+      <button type="button" class="tm-theme-btn" data-tm-theme-toggle="1" onclick="tmToggleTheme()">Dark</button>
+      <button class="btn btn-ghost btn-sm" onclick="logout()">Logout</button>
+    </div>
+  </div>
+  <h1 style="text-align:center;font-size:1.45rem;margin:0.75rem 0 0.2rem">Please Record Your Voice to Continue</h1>
+  <p style="text-align:center;color:var(--ink-muted);font-size:0.86rem;margin:0">TaskMeet mandatory one-time voiceprint enrollment (6 clear samples · ~45s total speech)</p>
+
+  <div style="background:var(--bg-subtle);border:1px solid var(--border-strong);border-radius:12px;padding:0.75rem 0.95rem;margin-top:0.9rem;font-size:0.8rem;color:var(--ink-muted)">
+    <strong style="display:block;margin-bottom:0.25rem">How Voice Storage Works (First-Time Login Guide):</strong>
+    1. Read &amp; check the privacy notice below. &nbsp;
+    2. Choose your preferred reading language (<b>English / हिंदी / ગુજરાતી</b>) and record <b>5 natural samples + 1 challenge phrase</b> (quiet room, 6–12s each). &nbsp;
+    3. Raw audio is immediately deleted — only your <b>encrypted voiceprint vector</b> is stored, and your dashboard unlocks right away.
+  </div>
+
+  <div class="steps" id="steps-row">
+    <div class="step-dot active" id="step-0">1</div>
+    <div class="step-dot" id="step-1">2</div>
+    <div class="step-dot" id="step-2">3</div>
+    <div class="step-dot" id="step-3">4</div>
+    <div class="step-dot" id="step-4">5</div>
+    <div class="step-dot" id="step-5">6</div>
+  </div>
+
+  <!-- Consent Phase -->
+  <div id="phase-consent">
+    <div class="consent-box">
+      <strong>Voice Data Processing Notice (v1.0 — DPDP Act 2023)</strong><br/><br/>
+      By agreeing, you consent to recording and processing your voice solely for
+      <b>employee identity verification, attendance tracking, and daily work summaries</b>.<br/>
+      ✔ Only an encrypted mathematical embedding is stored — <b>raw audio is never kept</b>.<br/>
+      ✔ Retained up to 3 years. Only an administrator can change or remove an enrolled voice profile.<br/>
+      ✔ Prefer not to use voice? You can choose a security PIN below at any time.
+    </div>
+    <div style="margin-bottom:0.85rem">
+      <label class="field-label">Your Microsoft Teams ID / Email (Free Direct Notifications)</label>
+      <input class="input" id="enroll-teams-id" type="email" placeholder="e.g. yourname@company.com — allows Manager to message you on Teams"/>
+    </div>
+    <label style="display:flex;align-items:flex-start;gap:0.6rem;font-size:0.86rem;margin-bottom:1rem;cursor:pointer">
+      <input type="checkbox" id="consent-chk" style="width:18px;height:18px;accent-color:#EE7C53;margin-top:2px"/>
+      <span>I have read and agree to the Voice Data Processing Notice (v1.0)</span>
+    </label>
+    <button class="btn btn-primary btn-block" id="consent-btn" disabled onclick="submitConsent()">Continue to Voice Samples →</button>
+    <p style="text-align:center;margin:0.9rem 0 0;font-size:0.82rem">
+      <a href="#" onclick="showNonVoice();return false;" style="color:#EE7C53;font-weight:700">Decline voice? Set up Security PIN instead →</a>
+    </p>
+  </div>
+
+  <!-- Recording Phase -->
+  <div id="phase-record" style="display:none">
+    <div class="tabs">
+      <button type="button" class="tab-pill active" id="tab-mic" onclick="switchTab('mic')">Record Live Audio</button>
+      <button type="button" class="tab-pill" id="tab-upload" onclick="switchTab('upload')">Upload Audio File</button>
+    </div>
+
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;flex-wrap:wrap;margin-bottom:0.65rem;background:var(--bg-subtle);border:1px solid var(--border);border-radius:10px;padding:0.45rem 0.7rem">
+      <span style="font-size:0.76rem;font-weight:800;color:var(--coral)">Reading Script Language:</span>
+      <div style="display:flex;gap:0.35rem;flex-wrap:wrap" id="enroll-lang-bar">
+        <button type="button" class="tab-pill active" style="padding:0.28rem 0.7rem;font-size:0.78rem" id="lang-btn-en" onclick="setEnrollLang('en')">English</button>
+        <button type="button" class="tab-pill" style="padding:0.28rem 0.7rem;font-size:0.78rem" id="lang-btn-hi" onclick="setEnrollLang('hi')">हिंदी (Hindi)</button>
+        <button type="button" class="tab-pill" style="padding:0.28rem 0.7rem;font-size:0.78rem" id="lang-btn-gu" onclick="setEnrollLang('gu')">ગુજરાતી (Gujarati)</button>
+      </div>
+    </div>
+
+    <p style="font-size:0.82rem;color:var(--ink-muted);margin:0 0 0.5rem">
+      Sample <strong id="sample-num">1</strong> of <strong>6</strong> · Tips: quiet room, same input device, speak 6–12 seconds naturally.
+    </p>
+    <div class="sentence-box" id="sentence-display">Loading sentence…</div>
+
+    <div id="tab-mic-panel">
+      <div style="display:flex;align-items:center;gap:0.7rem;margin-bottom:0.6rem">
+        <span style="font-size:0.76rem;color:var(--ink-muted);font-weight:700">LEVEL</span>
+        <div class="meter-track"><div class="meter-fill" id="level-fill"></div></div>
+        <span style="font-size:0.82rem;font-weight:700;width:36px;text-align:right" id="rec-timer">0s</span>
+      </div>
+      <canvas class="waveform-canvas" id="waveform" width="520" height="54" style="margin-bottom:0.85rem"></canvas>
+      <div id="quality-badge-wrap"></div>
+      <button class="btn btn-danger btn-block" id="btn-start" onclick="startRecording()">Start Recording Sample</button>
+      <button class="btn btn-dark btn-block" id="btn-stop" style="display:none" onclick="stopRecording()">Stop &amp; Analyse Sample</button>
+    </div>
+
+    <div id="tab-upload-panel" style="display:none">
+      <input class="input" type="file" id="upload-file" accept="audio/*" style="margin-bottom:0.8rem"/>
+      <div id="upload-badge-wrap"></div>
+      <button class="btn btn-amber btn-block" id="btn-up" onclick="submitUpload()">Upload &amp; Verify Sample</button>
+    </div>
+
+    <details style="margin-top:0.9rem;border:1px solid var(--border);border-radius:12px;padding:0.65rem 0.85rem;background:var(--bg-subtle)">
+      <summary style="cursor:pointer;font-size:0.82rem;font-weight:700;color:var(--coral)">Microphone &amp; Room Quality Coach (Check Before Recording)</summary>
+      <div style="margin-top:0.65rem" data-tm-quality-coach></div>
+    </details>
+  </div>
+
+  <!-- Complete Phase -->
+  <div id="phase-complete" style="display:none;text-align:center;padding:1.2rem 0">
+    <div style="font-size:3.5rem">✅</div>
+    <h2 style="margin:0.5rem 0">Voice Enrollment Complete!</h2>
+    <p style="color:var(--ink-muted)">Your encrypted voiceprint centroid has been created. Opening your dashboard…</p>
+  </div>
+
+  <!-- Non-voice Alternative Phase -->
+  <div id="phase-nonvoice" style="display:none">
+    <h3 style="margin:0 0 0.8rem">Non-Voice Verification Setup</h3>
+    <div style="margin-bottom:0.8rem">
+      <label class="field-label">Method</label>
+      <select class="input" id="nv-method" onchange="document.getElementById('pin-wrap').style.display=this.value==='pin'?'block':'none'">
+        <option value="pin">6-Digit Security PIN</option>
+      </select>
+    </div>
+    <div id="pin-wrap" style="margin-bottom:0.9rem">
+      <label class="field-label">PIN (6+ digits)</label>
+      <div class="tm-pw-wrap">
+        <input class="input" id="nv-pin" type="password" placeholder="Enter 6+ digit PIN"/>
+        <button type="button" class="tm-eye-btn" onclick="const p=document.getElementById('nv-pin');p.type=p.type==='password'?'text':'password';" title="Show / Hide PIN" aria-label="Show or hide PIN">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+        </button>
+      </div>
+    </div>
+    <button class="btn btn-primary btn-block" onclick="submitNonVoice()">Save Non-Voice Method</button>
+    <p style="text-align:center;margin-top:0.8rem;font-size:0.82rem">
+      <a href="#" onclick="showConsent();return false;" style="color:#15803D;font-weight:700">← Back to Voice Enrollment</a>
+    </p>
+  </div>
+</div>
+
+<script src="/js/api.js?v=20261202v14"></script>
+<script src="/js/quality-coach.js?v=20261202v14"></script>
+<script>
+const SENTENCES_BY_LANG = {
+  en: [
+    "The quick brown fox jumps over the lazy dog near the river bank, and the clear morning air helps me speak every word distinctly for my voice profile.",
+    "My voice is my password. I am recording this clear sample today so the employee management system can verify my identity accurately and securely.",
+    "Voice identification helps keep our workplace organized, safe, and efficient during our daily team stand-ups and project updates.",
+    "I am speaking naturally into my microphone in a quiet room so my acoustic features are captured cleanly across different vowels and consonants.",
+    "Good morning team! Today I completed my assigned work, reviewed pending deliverables, and confirmed my plans for tomorrow through voice enrollment.",
+    "LIVENESS CHALLENGE: Please say clearly: 'Seven four two green morning task verified.'"
+  ],
+  hi: [
+    "मेरी आवाज़ ही मेरी सुरक्षित पहचान है। आज मैं शांत कमरे में स्पष्ट रूप से बोल रहा हूँ ताकि टास्कमीट सिस्टम मेरी आवाज़ को सही तरीके से पहचान सके।",
+    "सुप्रभात टीम! आज मैंने अपना मुख्य प्रोजेक्ट कार्य पूरा किया, बाकी कार्यों की समीक्षा की और कल की योजना स्पष्ट रूप से साझा की है।",
+    "दैनिक शाम की मीटिंग में हिंदी, अंग्रेजी या गुजराती में बोला गया अपडेट अपने आप अंग्रेज़ी सारांश और कार्य सूची में बदल जाता है।",
+    "मैं माइक के सामने सामान्य गति और स्पष्ट उच्चारण के साथ बोल रहा हूँ ताकि मेरी आवाज़ का एन्क्रिप्टेड प्रोफ़ाइल सटीक रूप से बन सके।",
+    "प्रोजेक्ट डिलीवरी, कोड परीक्षण और टीम समन्वय को समय पर पूरा करने के लिए मैं अपने सभी असाइन किए गए कार्यों को ध्यान से अपडेट रखता हूँ।",
+    "सत्यापन वाक्य (LIVENESS CHALLENGE): कृपया स्पष्ट बोलें — 'सात चार दो हरी सुबह कार्य सत्यापित हुआ।'"
+  ],
+  gu: [
+    "મારો અવાજ જ મારી સુરક્ષિત ઓળખ છે. આજે હું શાંત રૂમમાં સ્પષ્ટ રીતે બોલી રહ્યો છું જેથી ટાસ્કમીટ સિસ્ટમ મારા અવાજને ચોકસાઈથી ઓળખી શકે.",
+    "સુપ્રભાત ટીમ! આજે મેં મારું મુખ્ય પ્રોજેક્ટ કામ પૂર્ણ કર્યું છે, બાકીના કાર્યોની સમીક્ષા કરી છે અને આવતીકાલની યોજના સ્પષ્ટ કરી છે.",
+    "દરરોજની મીટિંગમાં ગુજરાતી, હિન્દી કે અંગ્રેજીમાં બોલાયેલ અપડેટ આપમેળે અંગ્રેજી સારાંશ અને કાર્ય સોંપણીમાં રૂપાંતરિત થાય છે.",
+    "હું માઇક્રોફોન સામે સ્વાભાવિક ગતિ અને સ્પષ્ટ ઉચ્ચારણ સાથે બોલી રહ્યો છું જેથી મારા અવાજની એન્ક્રિપ્ટેડ પ્રોફાઇલ સારી રીતે બને.",
+    "પ્રોજેક્ટ ડિલિવરી, ટેસ્ટિંગ અને ટીમ સહયોગ સમયસર પૂર્ણ થાય તે માટે હું મારા દરેક સોંપાયેલા કાર્યની સમયસર નોંધ રાખું છું.",
+    "ચકાસણી વાક્ય (LIVENESS CHALLENGE): કૃપા કરીને સ્પષ્ટ બોલો — 'સાત ચાર બે લીલી સવાર કાર્ય ચકાસાયું.'"
+  ]
+};
+const TOTAL = 6;
+let enrollLang = "en";
+let currentSample = 0;
+let currentUser = null;
+let mediaRecorder = null, audioChunks = [], recInterval = null, recSec = 0, audioCtx = null, analyser = null, animFrame = null, stream = null;
+
+function setEnrollLang(lang) {
+  if (!SENTENCES_BY_LANG[lang]) return;
+  enrollLang = lang;
+  ["en", "hi", "gu"].forEach(l => document.getElementById(`lang-btn-${l}`)?.classList.toggle("active", l === lang));
+  updateStepUI();
+}
+
+document.getElementById("consent-chk").addEventListener("change", e => {
+  document.getElementById("consent-btn").disabled = !e.target.checked;
+});
+
+function updateStepUI() {
+  for (let i = 0; i < TOTAL; i++) {
+    const el = document.getElementById(`step-${i}`);
+    el.className = "step-dot" + (i < currentSample ? " done" : (i === currentSample ? " active" : ""));
+  }
+  document.getElementById("sample-num").textContent = currentSample + 1;
+  const list = SENTENCES_BY_LANG[enrollLang] || SENTENCES_BY_LANG.en;
+  document.getElementById("sentence-display").textContent = list[Math.min(currentSample, TOTAL - 1)];
+}
+
+async function submitConsent() {
+  const tid = (document.getElementById("enroll-teams-id")?.value || "").trim();
+  if (tid) {
+    await apiFetch("/auth/me", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ teams_id: tid }),
+    });
+  }
+  const res = await apiFetch("/enroll/consent", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ agreed: true, version: "1.0", user_agent: navigator.userAgent })
+  });
+  if (res.ok) {
+    document.getElementById("phase-consent").style.display = "none";
+    document.getElementById("phase-record").style.display = "block";
+    updateStepUI();
+  } else {
+    showToast("Failed to save consent", true);
+  }
+}
+
+function switchTab(tab) {
+  document.getElementById("tab-mic-panel").style.display = tab === "mic" ? "block" : "none";
+  document.getElementById("tab-upload-panel").style.display = tab === "upload" ? "block" : "none";
+  document.getElementById("tab-mic").classList.toggle("active", tab === "mic");
+  document.getElementById("tab-upload").classList.toggle("active", tab === "upload");
+}
+
+async function startRecording() {
+  document.getElementById("quality-badge-wrap").innerHTML = "";
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+  } catch {
+    return showToast("Microphone access denied. Please allow mic permission.", true);
+  }
+  audioCtx = new AudioContext();
+  analyser = audioCtx.createAnalyser();
+  analyser.fftSize = 256;
+  audioCtx.createMediaStreamSource(stream).connect(analyser);
+  drawWaveform();
+
+  audioChunks = [];
+  mediaRecorder = new MediaRecorder(stream);
+  mediaRecorder.ondataavailable = e => { if (e.data.size) audioChunks.push(e.data); };
+  mediaRecorder.onstop = async () => {
+    const blob = new Blob(audioChunks, { type: "audio/webm" });
+    await sendSample(blob, "sample.webm");
+  };
+  mediaRecorder.start(150);
+
+  recSec = 0;
+  document.getElementById("rec-timer").textContent = "0s";
+  recInterval = setInterval(() => {
+    recSec++;
+    document.getElementById("rec-timer").textContent = recSec + "s";
+    if (recSec >= 15) stopRecording();
+  }, 1000);
+
+  document.getElementById("btn-start").style.display = "none";
+  document.getElementById("btn-stop").style.display = "flex";
+}
+
+function stopRecording() {
+  clearInterval(recInterval);
+  cancelAnimationFrame(animFrame);
+  if (mediaRecorder && mediaRecorder.state !== "inactive") mediaRecorder.stop();
+  if (stream) stream.getTracks().forEach(t => t.stop());
+  document.getElementById("btn-stop").style.display = "none";
+  document.getElementById("btn-start").style.display = "flex";
+}
+
+async function submitUpload() {
+  const f = document.getElementById("upload-file").files[0];
+  if (!f) return showToast("Choose an audio file first.", true);
+  await sendSample(f, f.name);
+}
+
+async function sendSample(blob, fname) {
+  const btn = document.getElementById("btn-start");
+  btn.disabled = true; btn.textContent = "Analysing audio & extracting voiceprint…";
+  const form = new FormData();
+  form.append("file", blob, fname);
+  form.append("sample_index", currentSample);
+  form.append("device_info", JSON.stringify({
+    device_id: navigator.platform || "web",
+    browser: navigator.userAgent.slice(0, 80),
+    sample_rate: audioCtx?.sampleRate || 16000,
+    spoken_language: enrollLang,
+  }));
+
+  try {
+    const res = await apiFetch("/enroll/sample", { method: "POST", body: form });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || "Upload failed");
+
+    const wrap = document.getElementById("quality-badge-wrap");
+    if (data.quality_ok) {
+      wrap.innerHTML = `<span class="q-badge q-ok">✓ Sample ${currentSample+1} OK · Quality ${data.quality_score}/100 · Speech ${data.speech_seconds}s · SNR ${data.snr_db} dB</span>`;
+      currentSample++;
+      if (currentSample >= TOTAL) {
+        await completeEnrollment();
+      } else {
+        updateStepUI();
+      }
+    } else {
+      wrap.innerHTML = `<span class="q-badge q-fail">✗ ${escapeHtml(data.reason || "Low quality")} — Please re-record</span>`;
+      showToast(data.reason || "Sample rejected", true);
+    }
+  } catch (err) {
+    showToast(err.message, true);
+  } finally {
+    btn.disabled = false; btn.textContent = "Start Recording Sample";
+  }
+}
+
+function _destByRole(role) {
+  if (role === "admin" || role === "auditor") return "/pages/admin.html";
+  if (role === "sub_manager" || role === "manager") return "/pages/manager.html";
+  return "/pages/dashboard.html";
+}
+
+async function completeEnrollment() {
+  const r = await apiFetch("/enroll/complete", { method: "POST" });
+  const d = await r.json();
+  if (!r.ok) return showToast(d.detail || "Could not complete enrollment", true);
+  document.getElementById("phase-record").style.display = "none";
+  document.getElementById("phase-complete").style.display = "block";
+  setTimeout(() => { window.location.replace(_destByRole(currentUser.role)); }, 1800);
+}
+
+function drawWaveform() {
+  const canvas = document.getElementById("waveform");
+  const ctx = canvas.getContext("2d");
+  const data = new Uint8Array(analyser.frequencyBinCount);
+  function loop() {
+    animFrame = requestAnimationFrame(loop);
+    analyser.getByteTimeDomainData(data);
+    let sum = 0;
+    for (let v of data) sum += Math.abs(v - 128);
+    const pct = Math.min(100, (sum / data.length) * 3.2);
+    const fill = document.getElementById("level-fill");
+    fill.style.width = pct + "%";
+    fill.style.background = pct > 78 ? "#E11D48" : (pct > 30 ? "#EE7C53" : "#A3492F");
+
+    ctx.fillStyle = "#141416"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.lineWidth = 2; ctx.strokeStyle = "#EE7C53"; ctx.beginPath();
+    const sw = canvas.width / data.length;
+    let x = 0;
+    for (let i = 0; i < data.length; i++) {
+      const y = (data[i] / 128) * (canvas.height / 2);
+      i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+      x += sw;
+    }
+    ctx.stroke();
+  }
+  loop();
+}
+
+function showNonVoice() {
+  document.getElementById("phase-consent").style.display = "none";
+  document.getElementById("phase-nonvoice").style.display = "block";
+}
+function showConsent() {
+  document.getElementById("phase-nonvoice").style.display = "none";
+  document.getElementById("phase-consent").style.display = "block";
+}
+async function submitNonVoice() {
+  const method = document.getElementById("nv-method").value;
+  const pin = document.getElementById("nv-pin").value;
+  const r = await apiFetch("/enroll/non-voice", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ method, pin: method === "pin" ? pin : null })
+  });
+  const d = await r.json();
+  if (!r.ok) return showToast(d.detail || "Error", true);
+  window.location.replace(_destByRole(currentUser.role));
+}
+
+(async () => {
+  const logoEl = document.getElementById("tm-logo-host");
+  if (logoEl && typeof TASKMEET_LOGO_SVG !== "undefined") logoEl.innerHTML = TASKMEET_LOGO_SVG;
+  if (!getToken()) { window.location.href = "/"; return; }
+  const r = await apiFetch("/auth/me");
+  if (!r.ok) { clearAuth(); window.location.href = "/"; return; }
+  currentUser = await r.json();
+  document.getElementById("user-pill").textContent = `${currentUser.full_name} · ${currentUser.role}`;
+  if (currentUser.voice_registered || currentUser.non_voice_method) {
+    window.location.replace(_destByRole(currentUser.role));
+    return;
+  }
+  currentSample = Math.min(currentUser.enrollment_step || 0, TOTAL - 1);
+  if ((currentUser.enrollment_step || 0) > 0) {
+    document.getElementById("phase-consent").style.display = "none";
+    document.getElementById("phase-record").style.display = "block";
+    updateStepUI();
+  }
+})();
+</script>
+</body>
+</html>

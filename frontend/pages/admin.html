@@ -1,0 +1,1302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>TaskMeet — Admin Control Center</title>
+<script>try{document.documentElement.setAttribute("data-theme",localStorage.getItem("tm_theme")||"dark")}catch(_){}</script>
+<link rel="stylesheet" href="/css/theme.css?v=20261202v14"/>
+<style>
+.section-panel { display: none; }
+.section-panel.active { display: block; }
+.table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-md); }
+table.data-table { width: 100%; border-collapse: collapse; font-size: 0.83rem; }
+table.data-table th, table.data-table td { padding: 0.65rem 0.78rem; border-bottom: 1px solid var(--border); text-align: left; vertical-align: middle; }
+table.data-table th { background: var(--bg-subtle); color: var(--ink-muted); font-size: 0.71rem; text-transform: uppercase; letter-spacing: 0.05em; }
+table.data-table tr:hover td { background: var(--bg-subtle); }
+.health-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 0.9rem; }
+.health-box {
+  background: var(--bg-subtle); border: 1px solid var(--border);
+  border-top: 3px solid var(--coral); border-radius: 13px; padding: 1rem 1.1rem;
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.16s, border-color 0.16s, box-shadow 0.16s;
+}
+.health-box:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); border-color: var(--coral); }
+.health-box.amber { border-top-color: var(--terracotta); }
+.health-box.emerald { border-top-color: var(--emerald); }
+.health-box.terra { border-top-color: var(--plum); }
+.admin-cov-row { margin-bottom: 0.75rem; }
+.admin-cov-head { display: flex; justify-content: space-between; font-size: 0.81rem; font-weight: 700; margin-bottom: 0.35rem; color: var(--ink); }
+.admin-live-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--emerald); margin-right: 0.35rem; }
+.stack-tag-row { display: flex; flex-wrap: wrap; gap: 0.42rem; margin-top: 0.55rem; }
+</style>
+</head>
+<body>
+<div class="sidebar-overlay" id="sidebar-overlay" onclick="closeMobileSidebar()"></div>
+
+<div class="app-shell">
+  <!-- Persistent Admin Sidebar -->
+  <aside class="sidebar" id="app-sidebar">
+    <div class="sb-brand">
+      <div id="tm-sidebar-logo"></div>
+      <div class="sb-text">
+        <p class="sb-brand-title">TaskMeet</p>
+        <p class="sb-brand-sub">Admin Control Center</p>
+      </div>
+    </div>
+
+    <nav class="sb-nav">
+      <div class="sb-section-label">Governance &amp; Overview</div>
+      <button class="sb-link" id="nav-health" onclick="switchAdminView('health')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        <span class="sb-text">Health &amp; Overview</span>
+      </button>
+      <button class="sb-link" id="nav-users" onclick="switchAdminView('users')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>
+        <span class="sb-text">Managers &amp; Users</span>
+        <span class="sb-badge" id="sb-user-count">0</span>
+      </button>
+      <button class="sb-link" id="nav-feedback" onclick="switchAdminView('feedback')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+        <span class="sb-text">Feedback Dashboard</span>
+        <span class="sb-badge" id="sb-fb-count">0</span>
+      </button>
+      <button class="sb-link" id="nav-audit" onclick="switchAdminView('audit')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        <span class="sb-text">Security &amp; Audit Chain</span>
+      </button>
+
+      <div class="sb-section-label">Operations &amp; Policy</div>
+      <button class="sb-link" id="nav-ops" onclick="switchAdminView('ops')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        <span class="sb-text">Backups &amp; Snapshots</span>
+      </button>
+      <button class="sb-link" id="nav-techstack" onclick="switchAdminView('techstack')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+        <span class="sb-text">Tech Stack &amp; Engine</span>
+      </button>
+      <button class="sb-link" id="nav-settings" onclick="switchAdminView('settings')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+        <span class="sb-text">System Policy &amp; Thresholds</span>
+      </button>
+      <button class="sb-link" id="nav-profile" onclick="switchAdminView('profile')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        <span class="sb-text">My Profile</span>
+      </button>
+
+      <div class="sb-section-label">Sprint &amp; Consoles</div>
+      <a class="sb-link" href="/pages/workspace.html">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="18" rx="1"/><rect x="14" y="3" width="7" height="11" rx="1"/></svg>
+        <span class="sb-text">Projects &amp; Sprints</span>
+      </a>
+      <a class="sb-link" href="/pages/meetings.html">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h10M4 18h14"/><circle cx="19" cy="12" r="2"/></svg>
+        <span class="sb-text">Meetings &amp; Review</span>
+      </a>
+      <a class="sb-link" href="/pages/security.html">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        <span class="sb-text">Security Center</span>
+      </a>
+      <a class="sb-link" href="/pages/voice-lab.html">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12h3l3-8 4 16 3-8h7"/></svg>
+        <span class="sb-text">Voice Lab &amp; Calibration</span>
+      </a>
+    </nav>
+
+    <div class="sb-footer">
+      <div class="sb-user-card" onclick="switchAdminView('profile')">
+        <div class="sb-avatar" id="sb-avatar">AD</div>
+        <div class="sb-user-meta">
+          <div class="sb-user-name" id="sb-user-name">Administrator</div>
+          <div class="sb-user-role" id="sb-user-role">SYSTEM ADMIN</div>
+        </div>
+      </div>
+      <button class="btn btn-danger btn-sm btn-block sb-logout-btn" onclick="logout()" title="Logout">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+        <span class="sb-text">Logout</span>
+      </button>
+    </div>
+  </aside>
+
+  <div class="app-main">
+    <header class="shell-topbar">
+      <div class="shell-title-wrap">
+        <button class="sidebar-toggle-btn" onclick="toggleSidebar()" title="Collapse or Expand Sidebar">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
+        </button>
+        <div>
+          <h1 class="shell-page-title" id="hdr-name">Admin Control Center</h1>
+          <p class="shell-page-sub" id="hdr-meta">Loading system diagnostics…</p>
+        </div>
+      </div>
+      <div class="nav-actions">
+        <div class="notif-wrap">
+          <button class="notif-btn" id="notif-btn" onclick="tmToggleNotifDrawer(this)">
+            Inbox
+            <span class="notif-count" id="notif-unread-count" style="display:none">0</span>
+          </button>
+          <div class="notif-drawer" id="notif-drawer">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.65rem">
+              <strong style="font-size:0.88rem">System Notifications</strong>
+              <button class="btn btn-ghost btn-sm" onclick="tmMarkAllNotificationsRead()">Mark All Read</button>
+            </div>
+            <div id="notif-list"></div>
+          </div>
+        </div>
+        <button class="btn btn-ghost btn-sm" onclick="replayAdminTour()">? Guide</button>
+        <button class="btn btn-primary btn-sm" onclick="openAddUserModal()">+ Add Manager</button>
+        <button class="btn btn-ghost btn-sm" onclick="refreshAll()">Refresh</button>
+      </div>
+    </header>
+
+    <div class="shell-content">
+      <!-- VIEW 1: HEALTH & GOVERNANCE OVERVIEW -->
+      <section id="view-health" class="section-panel">
+        <section class="hero-banner">
+          <div>
+            <div style="display:flex;gap:0.45rem;flex-wrap:wrap;align-items:center;margin-bottom:0.35rem">
+              <span class="badge badge-emerald" id="adm-hero-chain">Audit Chain: Checking…</span>
+              <span class="badge badge-amber" id="adm-hero-asr">Whisper ASR: Ready</span>
+              <span class="badge badge-terra" id="adm-hero-sessions">0 Active Sessions</span>
+            </div>
+            <h2 style="margin:0;font-size:1.12rem" id="adm-welcome-title">Welcome, System Administrator</h2>
+            <p style="margin:0.2rem 0 0;font-size:0.83rem;color:var(--ink-muted)" id="adm-welcome-note">
+              Monitor ECAPA speaker profiles, edit manager or employee credentials, review stand-up feedback, and manage local encrypted backups.
+            </p>
+          </div>
+          <div style="display:flex;gap:0.45rem;flex-wrap:wrap">
+            <button class="btn btn-orange btn-sm" onclick="openAddUserModal()">+ New Manager</button>
+            <button class="btn btn-ghost btn-sm" onclick="downloadAuditExport('csv')">Export Audit CSV</button>
+          </div>
+        </section>
+
+        <section class="kpi-grid">
+          <div class="kpi-card emerald" style="cursor:pointer" onclick="switchAdminView('health')"><div class="kpi-label">Server Status</div><div class="kpi-val" id="kpi-status">OK</div></div>
+          <div class="kpi-card espresso" style="cursor:pointer" onclick="switchAdminView('users')"><div class="kpi-label">Active Accounts</div><div class="kpi-val" id="kpi-users">0</div></div>
+          <div class="kpi-card" style="cursor:pointer" onclick="switchAdminView('users')"><div class="kpi-label">Enrolled Voices</div><div class="kpi-val" id="kpi-enrolled">0</div></div>
+          <div class="kpi-card crimson" style="cursor:pointer" onclick="switchAdminView('audit')"><div class="kpi-label">Security Alerts</div><div class="kpi-val" id="kpi-spoof">0</div></div>
+          <div class="kpi-card amber" style="cursor:pointer" onclick="switchAdminView('audit')"><div class="kpi-label">Audit Chain</div><div class="kpi-val" id="kpi-chain">OK</div></div>
+        </section>
+
+        <!-- Obsidian & Terracotta Platform Studio Banner (Matching Employee & Manager Dashboards) -->
+        <section class="voice-hub" id="adm-studio-hub">
+          <div class="card-header" style="margin-bottom:0.55rem">
+            <div>
+              <span class="badge badge-amber" style="margin-bottom:0.45rem">LOCAL-FIRST ARCHITECTURE · ZERO EXTERNAL APIS</span>
+              <h2 style="margin:0;font-size:1.18rem">TaskMeet Local AI, Security &amp; Governance Console</h2>
+              <p class="muted" id="adm-studio-sub" style="margin:0.25rem 0 0">
+                FastAPI + SQLite Async · Argon2id / Bcrypt Auth · SpeechBrain ECAPA-TDNN · Faster-Whisper Careful Listening · Fernet Encrypted Snapshots
+              </p>
+            </div>
+            <div style="display:flex;gap:0.5rem;flex-wrap:wrap">
+              <button class="btn btn-primary btn-sm" onclick="switchAdminView('techstack')">Full Tech Stack</button>
+              <button class="btn btn-dark btn-sm" onclick="switchAdminView('ops')">Backups &amp; Snapshots</button>
+            </div>
+          </div>
+          <div id="adm-studio-metrics" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));gap:0.65rem;margin-top:0.9rem"></div>
+        </section>
+
+        <div class="grid-2" style="margin-bottom:1.25rem">
+          <div class="card" style="margin-bottom:0">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Runtime Health &amp; Local ML Engines</h3>
+                <p style="margin:0.15rem 0 0;font-size:0.81rem;color:var(--ink-muted)">Strict offline CPU inference — Whisper Careful Listening &amp; ECAPA-TDNN</p>
+              </div>
+              <button class="btn btn-ghost btn-sm" onclick="refreshAll()">Re-check</button>
+            </div>
+            <div class="health-grid" id="health-details-grid"></div>
+          </div>
+
+          <div class="card" style="margin-bottom:0">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Organization Coverage &amp; Quick Ops</h3>
+                <p style="margin:0.15rem 0 0;font-size:0.81rem;color:var(--ink-muted)">Role breakdown, active sessions &amp; encrypted backups</p>
+              </div>
+              <button class="btn btn-ghost btn-sm" onclick="switchAdminView('ops')">Backups &amp; Snapshots →</button>
+            </div>
+            <div id="org-coverage-box"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 2: MANAGERS, USERS & VOICE GOVERNANCE -->
+      <section id="view-users" class="section-panel">
+        <section class="hero-banner">
+          <div>
+            <span class="badge badge-terra" style="margin-bottom:0.35rem">Identity &amp; Voice Governance</span>
+            <h2 style="margin:0;font-size:1.12rem">Managers, Sub-Managers &amp; Employee Accounts</h2>
+            <p style="margin:0.2rem 0 0;font-size:0.83rem;color:var(--ink-muted)">
+              Click <b>Edit Details</b> on any Manager or team member to update name, username, email, Microsoft Teams ID, department, role, leave state, or password.
+            </p>
+          </div>
+          <button class="btn btn-primary btn-sm" onclick="openAddUserModal()">+ Add Manager / Member</button>
+        </section>
+
+        <div class="card">
+          <div class="sprint-toolbar">
+            <div class="sprint-search-wrap" style="max-width:360px">
+              <svg class="sprint-search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              <input class="input" id="adm-user-search" placeholder="Search name, @username, email, dept…" oninput="renderUsers()" aria-label="Search users"/>
+            </div>
+            <div style="display:flex;gap:0.35rem;flex-wrap:wrap" id="adm-user-filters">
+              <button type="button" class="sprint-qpill active" onclick="setAdminUserFilter('all', this)">All Active</button>
+              <button type="button" class="sprint-qpill" onclick="setAdminUserFilter('managers', this)">Managers</button>
+              <button type="button" class="sprint-qpill" onclick="setAdminUserFilter('employees', this)">Employees</button>
+              <button type="button" class="sprint-qpill" onclick="setAdminUserFilter('pending', this)">Pending Voice</button>
+              <button type="button" class="sprint-qpill" onclick="setAdminUserFilter('inactive', this)">Removed / Inactive</button>
+            </div>
+          </div>
+          <div id="users-list"></div>
+        </div>
+      </section>
+
+      <!-- VIEW 3: FEEDBACK DASHBOARD (SUPERVISOR REPORT FEEDBACK + MISIDENTIFICATION LOG WITH DELETE) -->
+      <section id="view-feedback" class="section-panel">
+        <section class="hero-banner">
+          <div>
+            <span class="badge badge-amber" style="margin-bottom:0.35rem">Quality &amp; Calibration Review</span>
+            <h2 style="margin:0;font-size:1.12rem">Supervisor Feedback &amp; Voice Calibration Dashboard</h2>
+            <p style="margin:0.2rem 0 0;font-size:0.83rem;color:var(--ink-muted)">
+              Review daily report comments, ratings, and speaker misidentification feedback — with instant delete controls.
+            </p>
+          </div>
+          <button class="btn btn-primary btn-sm" onclick="openModal('misid-modal')">+ Log Misidentification</button>
+        </section>
+
+        <div class="kpi-grid" style="margin-bottom:1.1rem">
+          <div class="kpi-card"><div class="kpi-label">Report Feedbacks</div><div class="kpi-val" id="fb-kpi-rep">0</div></div>
+          <div class="kpi-card emerald"><div class="kpi-label">Avg Supervisor Rating</div><div class="kpi-val" id="fb-kpi-rating">—</div></div>
+          <div class="kpi-card amber"><div class="kpi-label">Misid Calibration Logs</div><div class="kpi-val" id="fb-kpi-mis">0</div></div>
+          <div class="kpi-card terra"><div class="kpi-label">Total Daily Reports</div><div class="kpi-val" id="fb-kpi-total">0</div></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">Daily Stand-Up Supervisor Feedback Dashboard</h3>
+              <p style="margin:0.15rem 0 0;font-size:0.82rem;color:var(--ink-muted)">
+                Inspect supervisor comments &amp; ratings across reports, and delete individual feedback entries or reports cleanly.
+              </p>
+            </div>
+            <div style="display:flex;gap:0.45rem;flex-wrap:wrap;align-items:center">
+              <input class="input" id="adm-fb-search" placeholder="Filter by employee or feedback…" oninput="renderFeedbackDashboard()" style="width:220px;padding:0.38rem 0.7rem;font-size:0.82rem"/>
+              <button class="btn btn-ghost btn-sm" id="adm-fb-toggle-btn" onclick="toggleShowAllReportsInFeedback()">Show All Reports</button>
+            </div>
+          </div>
+          <div id="adm-report-feedback-list"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">Speaker Misidentification Feedback Log</h3>
+              <p style="margin:0.15rem 0 0;font-size:0.82rem;color:var(--ink-muted)">Logged recognition edge-cases &amp; acoustic notes (click Delete to remove stale feedback).</p>
+            </div>
+            <button class="btn btn-primary btn-sm" onclick="openModal('misid-modal')">+ Log Misidentification</button>
+          </div>
+          <div id="adm-misid-feedback-list"></div>
+        </div>
+      </section>
+
+      <!-- VIEW 4: SECURITY, SESSIONS & AUDIT CHAIN -->
+      <section id="view-audit" class="section-panel">
+        <div id="view-audit-body"></div>
+      </section>
+
+      <!-- VIEW 5: ENCRYPTED LOCAL BACKUPS & SNAPSHOTS -->
+      <section id="view-ops" class="section-panel">
+        <section class="hero-banner">
+          <div>
+            <span class="badge badge-emerald" style="margin-bottom:0.35rem">Local Data Resilience</span>
+            <h2 style="margin:0;font-size:1.12rem">Encrypted Local Backups &amp; Snapshots</h2>
+            <p style="margin:0.2rem 0 0;font-size:0.83rem;color:var(--ink-muted)">
+              Create, verify, and download Fernet-encrypted database &amp; config snapshots stored strictly locally.
+            </p>
+          </div>
+          <button class="btn btn-primary btn-sm" onclick="createSnapshotBackup()">+ Create Snapshot Backup</button>
+        </section>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">Encrypted Local Backups</h3>
+              <p style="margin:0.15rem 0 0;font-size:0.81rem;color:var(--ink-muted)">Fernet-encrypted database &amp; config snapshots stored strictly locally.</p>
+            </div>
+            <button class="btn btn-primary btn-sm" onclick="createSnapshotBackup()">+ Create Backup</button>
+          </div>
+          <div id="ops-backups-list"></div>
+        </div>
+      </section>
+
+      <!-- VIEW 6: COPY_APP TECH STACK & ARCHITECTURE -->
+      <section id="view-techstack" class="section-panel">
+        <div id="view-techstack-body"></div>
+      </section>
+
+      <!-- VIEW 7: SYSTEM POLICY & THRESHOLDS -->
+      <section id="view-settings" class="section-panel"></section>
+
+      <!-- VIEW 8: ADMIN PROFILE -->
+      <section id="view-profile" class="section-panel"></section>
+    </div>
+  </div>
+</div>
+
+<!-- Create User Modal -->
+<div class="modal-backdrop" id="add-user-modal">
+  <div class="modal-card">
+    <h3 style="margin:0 0 0.7rem">Add Manager / Team Member</h3>
+    <label class="field-label">Full Name</label>
+    <input class="input" id="nu-name" placeholder="e.g. Rohan Mehta" style="margin-bottom:0.55rem"/>
+    <label class="field-label">Username (lowercase)</label>
+    <input class="input" id="nu-user" placeholder="e.g. rohan" style="margin-bottom:0.55rem"/>
+    <label class="field-label">Work Email</label>
+    <input class="input" id="nu-email" type="email" placeholder="rohan@company.com" style="margin-bottom:0.55rem"/>
+    <label class="field-label">Microsoft Teams ID / Email</label>
+    <input class="input" id="nu-teams" placeholder="rohan@company.com (optional)" style="margin-bottom:0.55rem"/>
+    <label class="field-label">Department</label>
+    <input class="input" id="nu-dept" value="Engineering" style="margin-bottom:0.55rem"/>
+    <label class="field-label">Role</label>
+    <select class="input" id="nu-role" style="margin-bottom:0.55rem">
+      <option value="manager">Manager</option>
+      <option value="sub_manager">Sub-Manager</option>
+      <option value="employee">Employee</option>
+    </select>
+    <label class="field-label">Initial Password (8+ chars, upper + digit + special)</label>
+    <input class="input" id="nu-pw" type="password" value="User@1234!" autocomplete="new-password" style="margin-bottom:1rem"/>
+    <div style="display:flex;gap:0.6rem;justify-content:flex-end">
+      <button class="btn btn-ghost" onclick="closeModal('add-user-modal')">Cancel</button>
+      <button class="btn btn-primary" id="nu-save-btn" onclick="submitNewUser()">Create Account</button>
+    </div>
+  </div>
+</div>
+
+<!-- Edit Manager / User Details Modal -->
+<div class="modal-backdrop" id="edit-user-modal">
+  <div class="modal-card" style="max-width:540px">
+    <h3 style="margin:0 0 0.25rem">Edit Account Details</h3>
+    <p id="eu-sub" style="margin:0 0 0.85rem;font-size:0.8rem;color:var(--ink-muted)">Update profile, role, Teams ID, or password</p>
+    <input type="hidden" id="eu-id"/>
+    <div class="grid-2" style="gap:0.6rem;margin-bottom:0.6rem">
+      <div><label class="field-label">Full Name</label><input class="input" id="eu-name"/></div>
+      <div><label class="field-label">Username</label><input class="input" id="eu-user"/></div>
+      <div><label class="field-label">Work Email</label><input class="input" id="eu-email" type="email"/></div>
+      <div><label class="field-label">Microsoft Teams ID</label><input class="input" id="eu-teams" placeholder="Optional"/></div>
+      <div><label class="field-label">Department</label><input class="input" id="eu-dept"/></div>
+      <div>
+        <label class="field-label">Role</label>
+        <select class="input" id="eu-role">
+          <option value="manager">Manager</option>
+          <option value="sub_manager">Sub-Manager</option>
+          <option value="employee">Employee</option>
+          <option value="auditor">Auditor</option>
+        </select>
+      </div>
+    </div>
+    <label class="field-label">Reset Password (leave blank to keep unchanged)</label>
+    <input class="input" id="eu-pw" type="password" autocomplete="new-password" placeholder="Optional new strong password" style="margin-bottom:0.75rem"/>
+    <div style="display:flex;gap:1.25rem;flex-wrap:wrap;margin-bottom:1rem">
+      <label style="display:flex;align-items:center;gap:0.45rem;font-size:0.85rem;font-weight:700;cursor:pointer">
+        <input type="checkbox" id="eu-active" style="width:17px;height:17px;accent-color:var(--coral)"/> Account Active
+      </label>
+      <label style="display:flex;align-items:center;gap:0.45rem;font-size:0.85rem;font-weight:700;cursor:pointer">
+        <input type="checkbox" id="eu-leave" style="width:17px;height:17px;accent-color:var(--coral)"/> Currently On Leave
+      </label>
+    </div>
+    <div style="display:flex;gap:0.6rem;justify-content:flex-end">
+      <button class="btn btn-ghost" onclick="closeModal('edit-user-modal')">Cancel</button>
+      <button class="btn btn-primary" id="eu-save-btn" onclick="submitEditUser()">Save Changes</button>
+    </div>
+  </div>
+</div>
+
+<!-- Misidentification Modal -->
+<div class="modal-backdrop" id="misid-modal">
+  <div class="modal-card">
+    <h3 style="margin:0 0 0.65rem">Log Speaker Misidentification Feedback</h3>
+    <label class="field-label">Actual Speaker</label>
+    <select class="input" id="mis-true" style="margin-bottom:0.6rem"></select>
+    <label class="field-label">System Predicted</label>
+    <select class="input" id="mis-pred" style="margin-bottom:0.6rem"></select>
+    <label class="field-label">Feedback Notes</label>
+    <input class="input" id="mis-fb" placeholder="e.g. Heavy background fan noise" style="margin-bottom:1rem"/>
+    <div style="display:flex;gap:0.6rem;justify-content:flex-end">
+      <button class="btn btn-ghost" onclick="closeModal('misid-modal')">Cancel</button>
+      <button class="btn btn-primary" onclick="submitMisid()">Save Feedback</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add Extra Voice Sample Modal (for Admin own Profile) -->
+<div class="modal-backdrop" id="add-sample-modal">
+  <div class="modal-card">
+    <h3 style="margin:0 0 0.5rem">Add Extra Mic Sample</h3>
+    <input class="input" type="file" id="extra-sample-file" accept="audio/*" style="margin-bottom:1rem"/>
+    <div style="display:flex;gap:0.6rem;justify-content:flex-end">
+      <button class="btn btn-ghost" onclick="closeModal('add-sample-modal')">Cancel</button>
+      <button class="btn btn-primary" onclick="uploadExtraSample()">Upload &amp; Update</button>
+    </div>
+  </div>
+</div>
+
+<!-- Re-record Modal -->
+<div class="modal-backdrop" id="rerecord-modal">
+  <div class="modal-card">
+    <h3 style="margin:0 0 0.5rem">Re-record Voice Profile</h3>
+    <label class="field-label">Password</label>
+    <input class="input" type="password" id="rerecord-pw" style="margin-bottom:1rem"/>
+    <div style="display:flex;gap:0.6rem;justify-content:flex-end">
+      <button class="btn btn-ghost" onclick="closeModal('rerecord-modal')">Cancel</button>
+      <button class="btn btn-danger" onclick="doReRecord()">Reset &amp; Re-enroll</button>
+    </div>
+  </div>
+</div>
+
+<script src="/js/api.js?v=20261202v14"></script>
+<script src="/js/profile_settings.js?v=20261202v14"></script>
+<script>
+const ADMIN_TITLES = {
+  health:    ["Health & Governance Overview", "Runtime health, ML status, role coverage & active sessions"],
+  users:     ["Managers & User Directory", "Edit Manager/Employee profiles, Teams IDs, roles & voice templates"],
+  feedback:  ["Feedback Dashboard", "Daily report supervisor comments & speaker misidentification logs"],
+  audit:     ["Security & Audit Chain", "Tamper-evident hash chain, sessions, spoof alerts & DPDP retention"],
+  ops:       ["Backups & Snapshots", "Encrypted local backups & snapshots"],
+  techstack: ["Tech Stack & Architecture", "Verified local AI, security, database & workspace architecture"],
+  settings:  ["System Policy & Thresholds", "Biometric cutoffs, liveness, retention & live voice toggles"],
+  profile:   ["My Profile & Security", "Administrator details, Teams ID & fallback PIN"],
+};
+
+let user = null, healthInfo = null, sysSettings = null, team = [], allUsers = [], analyticsData = null;
+let auditLogs = [], auditVerify = null, allSummaries = [], misidLogs = [], opsBackups = [], opsSessions = null, opsAsr = null;
+let currentAdminView = "health", adminUserFilter = "all", showAllReportsInFb = false;
+
+function openModal(id) { document.getElementById(id).classList.add("open"); }
+function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+function _admInitials(name) {
+  const p = String(name || "U").trim().split(/\s+/);
+  return ((p[0]?.[0] || "U") + (p[1]?.[0] || p[0]?.[1] || "")).toUpperCase();
+}
+
+function replayAdminTour() {
+  if (typeof tmStartPageTour === "function") tmStartPageTour("admin_" + currentAdminView, true);
+  else tmOpenGuideModal();
+}
+
+function switchAdminView(view, updateHash = true) {
+  const safeView = Object.prototype.hasOwnProperty.call(ADMIN_TITLES, view) ? view : "health";
+  const sbNav = document.querySelector(".sb-nav");
+  const prevNavScroll = sbNav ? sbNav.scrollTop : 0;
+  currentAdminView = safeView;
+  if (typeof tmCloseTour === "function") tmCloseTour(false);
+  document.querySelectorAll(".section-panel").forEach(p => p.classList.remove("active"));
+  document.querySelectorAll(".sb-link").forEach(b => b.classList.remove("active"));
+  document.getElementById(`view-${safeView}`)?.classList.add("active");
+  document.getElementById(`nav-${safeView}`)?.classList.add("active");
+  const meta = ADMIN_TITLES[safeView] || ["Admin Control Center", ""];
+  document.getElementById("hdr-name").textContent = meta[0];
+  document.getElementById("hdr-meta").textContent = `${user?.full_name || "Admin"} (${(user?.role || "admin").toUpperCase()}) · ${meta[1]}`;
+  if (updateHash) {
+    try {
+      const nextHash = "#" + safeView;
+      if (location.hash !== nextHash) history.replaceState(null, "", nextHash);
+    } catch (_) {}
+  }
+  if (typeof closeMobileSidebar === "function") closeMobileSidebar();
+  window.scrollTo({ top: 0, behavior: "auto" });
+  if (sbNav) sbNav.scrollTop = prevNavScroll;
+}
+
+async function refreshAll() {
+  const [rMe, rHealth, rMyDrift, rSet, rTeamAll, rAnal, rAudit, rAuditVer, rSums, rMis, rBak, rSes, rAsr] = await Promise.all([
+    apiFetch("/auth/me"),
+    fetch("/health"),
+    apiFetch("/users/me/drift-health"),
+    apiFetch("/settings"),
+    apiFetch("/users?include_inactive=true"),
+    apiFetch("/analytics/overview"),
+    apiFetch("/audit-log?limit=45"),
+    apiFetch("/audit-log/verify"),
+    apiFetch("/tasks/summaries"),
+    apiFetch("/analytics/misidentifications"),
+    apiFetch("/admin/ops/backups"),
+    apiFetch("/admin/ops/sessions"),
+    apiFetch("/admin/ops/asr"),
+  ]);
+  if (rMe.ok) user = await rMe.json();
+  healthInfo    = rHealth.ok ? await rHealth.json() : null;
+  const myDrift = rMyDrift.ok ? await rMyDrift.json() : null;
+  sysSettings   = rSet.ok ? await rSet.json() : null;
+  allUsers      = rTeamAll.ok ? await rTeamAll.json() : [];
+  team          = allUsers.filter(u => u.is_active !== false);
+  analyticsData = rAnal.ok ? await rAnal.json() : null;
+  auditLogs     = rAudit.ok ? (await rAudit.json()).items || [] : [];
+  auditVerify   = rAuditVer.ok ? await rAuditVer.json() : null;
+  allSummaries  = rSums.ok ? await rSums.json() : [];
+  misidLogs     = rMis.ok ? (await rMis.json()).items || [] : [];
+  opsBackups    = rBak.ok ? (await rBak.json()).items || [] : [];
+  opsSessions   = rSes.ok ? await rSes.json() : null;
+  opsAsr        = rAsr.ok ? await rAsr.json() : null;
+
+  updateChrome();
+  renderHealth();
+  renderUsers();
+  renderFeedbackDashboard();
+  renderAudit();
+  renderOps();
+  renderTechStack();
+  await refreshNotificationsWidget(switchAdminView);
+  renderProfileView("view-profile", user, myDrift, {
+    onUserUpdated: async () => { await refreshAll(); },
+    onOpenAddSample: () => openModal("add-sample-modal"),
+    onOpenReRecord: () => openModal("rerecord-modal"),
+  });
+  await renderSettingsView("view-settings", user, sysSettings, {
+    team,
+    onSettingsUpdated: async () => { await refreshAll(); },
+    onUserUpdated: async () => { await refreshAll(); },
+  });
+}
+
+function updateChrome() {
+  if (!user) return;
+  const roleLabel = `${user.role.toUpperCase()} · Governance`;
+  const fbCount = allSummaries.filter(s => s.manager_comment || s.manager_rating).length + misidLogs.length;
+  document.getElementById("sb-avatar").textContent = _admInitials(user.full_name);
+  document.getElementById("sb-user-name").textContent = user.full_name;
+  document.getElementById("sb-user-role").textContent = roleLabel;
+  document.getElementById("sb-user-count").textContent = team.length;
+  document.getElementById("sb-fb-count").textContent = fbCount;
+  if (typeof tmSaveNavMeta === "function") {
+    tmSaveNavMeta({ role: user.role, full_name: user.full_name, sub_label: "Admin Control Center", role_label: roleLabel, adm_user_count: team.length, adm_fb_count: fbCount });
+  }
+}
+
+function renderHealth() {
+  const h = healthInfo || {};
+  const m = h.models || {};
+  const activeCount = team.length;
+  const enrolledCount = team.filter(u => u.voice_registered).length;
+  const mgrCount = team.filter(u => ["manager", "sub_manager"].includes(u.role)).length;
+  const empCount = team.filter(u => u.role === "employee").length;
+  const pendingCount = team.filter(u => !u.voice_registered && u.role !== "auditor").length;
+  const inactiveCount = allUsers.filter(u => u.is_active === false).length;
+  const sessCount = opsSessions?.sessions?.length || 0;
+  const lockedCount = opsSessions?.locked_users?.length || 0;
+
+  document.getElementById("kpi-status").textContent = (h.status || "ok").toUpperCase();
+  document.getElementById("kpi-users").textContent = activeCount;
+  document.getElementById("kpi-enrolled").textContent = enrolledCount;
+  document.getElementById("kpi-spoof").textContent = analyticsData?.spoof_alerts?.length || 0;
+  document.getElementById("kpi-chain").textContent = auditVerify?.valid ? "VALID" : "WARN";
+
+  const asrTxt = opsAsr ? `${opsAsr.effective_model || "base"} (${(opsAsr.models || []).filter(x => x.installed).map(x => x.size).join(", ") || "ready"})` : "Lazy-Load Ready";
+  const heroChain = document.getElementById("adm-hero-chain");
+  if (heroChain) {
+    heroChain.textContent = `Audit Chain: ${auditVerify?.valid ? "VALID" : "CHECK"} (${auditVerify?.checked_entries || 0})`;
+    heroChain.className = `badge ${auditVerify?.valid ? "badge-emerald" : "badge-crimson"}`;
+  }
+  const heroAsr = document.getElementById("adm-hero-asr");
+  if (heroAsr) heroAsr.textContent = `Whisper ASR: ${asrTxt}`;
+  const heroSess = document.getElementById("adm-hero-sessions");
+  if (heroSess) heroSess.textContent = `${sessCount} Active Session(s)`;
+  const welcomeEl = document.getElementById("adm-welcome-title");
+  if (welcomeEl && user) welcomeEl.textContent = `Good Day, ${user.full_name} (Admin Control Center)`;
+
+  const studioMetrics = document.getElementById("adm-studio-metrics");
+  if (studioMetrics) {
+    studioMetrics.innerHTML = [
+      ["API & Server", `FastAPI v0.115 · Python ${escapeHtml((h.python || "3.11").split(" ")[0])}`, `${h.uptime_seconds || 0}s uptime`],
+      ["Voice Embeddings", `ECAPA-TDNN (192-d)`, m.ecapa_loaded ? "Warm in RAM" : "Lazy-Load Ready"],
+      ["Speech-to-Text", `Faster-Whisper (${escapeHtml(opsAsr?.effective_model || "base")})`, "Careful Listening ON"],
+      ["Auth & Cryptography", `Argon2id + Bcrypt · Fernet`, `${opsBackups.length} local backup(s)`],
+    ].map(([lbl, val, sub]) => `
+      <div style="background:rgba(255,255,255,0.06);border:1px solid rgba(238,124,83,0.30);border-radius:11px;padding:0.72rem 0.9rem">
+        <div style="font-size:0.69rem;font-weight:800;text-transform:uppercase;letter-spacing:0.06em;color:#EE7C53">${escapeHtml(lbl)}</div>
+        <div style="font-size:0.9rem;font-weight:800;color:#FFFFFF;margin-top:0.2rem">${val}</div>
+        <div style="font-size:0.74rem;color:#CDC2C9;margin-top:0.12rem">${escapeHtml(sub)}</div>
+      </div>`).join("");
+  }
+
+  document.getElementById("health-details-grid").innerHTML = `
+    <div class="health-box emerald"><div class="kpi-label">App Version</div><strong>v${escapeHtml(h.version || "1.0.0")} · Phase ${escapeHtml(String(h.phase || 5))}</strong></div>
+    <div class="health-box"><div class="kpi-label">Server Uptime</div><strong>${escapeHtml(String(h.uptime_seconds || 0))}s</strong></div>
+    <div class="health-box amber"><div class="kpi-label">Platform &amp; Python</div><strong>${escapeHtml((h.platform || "Local").split("-")[0])}</strong><div style="font-size:0.78rem;color:var(--ink-muted)">Python ${escapeHtml((h.python || "").split(" ")[0])}</div></div>
+    <div class="health-box terra"><div class="kpi-label">FFmpeg Decoder</div><strong>${h.ffmpeg_available ? "Available & Ready" : "Missing"}</strong></div>
+    <div class="health-box"><div class="kpi-label">ECAPA Voice Model</div><strong>${m.ecapa_loaded ? "Warm in RAM" : "Lazy-Load Ready"}</strong></div>
+    <div class="health-box emerald"><div class="kpi-label">Whisper Careful ASR</div><strong>${escapeHtml(asrTxt)}</strong></div>
+  `;
+
+  const pctEnr = activeCount ? Math.round((enrolledCount / activeCount) * 100) : 0;
+  const pctMgr = activeCount ? Math.round((mgrCount / activeCount) * 100) : 0;
+  const pctEmp = activeCount ? Math.round((empCount / activeCount) * 100) : 0;
+  document.getElementById("org-coverage-box").innerHTML = `
+    <div class="sprint-wl-row" onclick="switchAdminView('users')">
+      <div class="admin-cov-head"><span>Voice Enrollment Completion</span><span>${enrolledCount}/${activeCount} (${pctEnr}%)</span></div>
+      <div class="progress-track"><div class="progress-fill" style="width:${pctEnr}%"></div></div>
+    </div>
+    <div class="sprint-wl-row" onclick="setAdminUserFilter('managers');switchAdminView('users')">
+      <div class="admin-cov-head"><span>Managers &amp; Sub-Managers</span><span>${mgrCount} active</span></div>
+      <div class="progress-track"><div class="progress-fill" style="width:${pctMgr}%"></div></div>
+    </div>
+    <div class="sprint-wl-row" onclick="setAdminUserFilter('employees');switchAdminView('users')">
+      <div class="admin-cov-head"><span>Employees</span><span>${empCount} active (${pendingCount} pending voice)</span></div>
+      <div class="progress-track"><div class="progress-fill" style="width:${pctEmp}%"></div></div>
+    </div>
+    <div style="display:flex;gap:0.45rem;flex-wrap:wrap;margin-top:0.85rem">
+      <span class="badge badge-emerald">${sessCount} Active Session(s)</span>
+      <span class="badge ${lockedCount ? "badge-crimson" : "badge-stone"}">${lockedCount} Locked Account(s)</span>
+      <span class="badge badge-stone">${inactiveCount} Inactive</span>
+      <span class="badge badge-amber">${opsBackups.length} Encrypted Backup(s)</span>
+    </div>
+  `;
+}
+
+function renderTechStack() {
+  const h = healthInfo || {};
+  const m = h.models || {};
+  const asrModels = (opsAsr?.models || []).map(x => `${x.size}${x.installed ? " ✓" : ""}`).join(" · ") || "base ✓";
+  const hostEl = document.getElementById("view-techstack-body");
+  if (!hostEl) return;
+  hostEl.innerHTML = `
+    <section class="hero-banner">
+      <div>
+        <span class="badge badge-amber" style="margin-bottom:0.35rem">100% LOCAL · ZERO CLOUD · ZERO EXTERNAL ISSUE TRACKER</span>
+        <h2 style="margin:0;font-size:1.14rem">TaskMeet (Copy_app) — Verified Technology Stack</h2>
+        <p style="margin:0.2rem 0 0;font-size:0.83rem;color:var(--ink-muted)">
+          Obsidian &amp; Terracotta workspace running Python, FastAPI, SQLite Async, Faster-Whisper, SpeechBrain ECAPA-TDNN, and Silero VAD strictly on local hardware.
+        </p>
+      </div>
+      <span class="badge badge-emerald">v${escapeHtml(h.version || "1.0.0")} · Phase ${escapeHtml(String(h.phase || 5))}</span>
+    </section>
+
+    <section class="kpi-grid">
+      <div class="kpi-card emerald"><div class="kpi-label">API Runtime</div><div class="kpi-val" style="font-size:1.35rem">FastAPI 0.115</div></div>
+      <div class="kpi-card"><div class="kpi-label">Database</div><div class="kpi-val" style="font-size:1.35rem">SQLite Async</div></div>
+      <div class="kpi-card amber"><div class="kpi-label">Speaker ID</div><div class="kpi-val" style="font-size:1.35rem">ECAPA-TDNN</div></div>
+      <div class="kpi-card terra"><div class="kpi-label">Speech ASR</div><div class="kpi-val" style="font-size:1.35rem">Whisper ${escapeHtml(opsAsr?.effective_model || "base")}</div></div>
+      <div class="kpi-card espresso"><div class="kpi-label">Password Hash</div><div class="kpi-val" style="font-size:1.35rem">Argon2id + Bcrypt</div></div>
+    </section>
+
+    <section class="voice-hub">
+      <div class="card-header" style="margin-bottom:0.5rem">
+        <div>
+          <span class="badge badge-amber" style="margin-bottom:0.4rem">ARCHITECTURE BLUEPRINT</span>
+          <h3 style="margin:0;font-size:1.12rem;color:#FFFFFF">Live AI, Security &amp; Frontend Engine Stack</h3>
+          <p class="muted" style="margin:0.2rem 0 0">Documentation also saved in workspace file <code>TECH_STACK.md</code></p>
+        </div>
+        <span class="badge badge-emerald">${m.ecapa_loaded ? "ECAPA Warm in RAM" : "ECAPA Lazy-Ready"} · ${escapeHtml(asrModels)}</span>
+      </div>
+      <div class="stack-tag-row">
+        ${["Python 3.11", "FastAPI 0.115.0", "Uvicorn 0.30.6", "SQLAlchemy Async 2.1.9", "aiosqlite", "Alembic", "Argon2id + Bcrypt", "JWT + PyOTP 2FA", "Cryptography Fernet", "SpeechBrain ECAPA-TDNN", "Silero VAD 6.3", "Faster-Whisper 1.2.1 (Careful)", "AS-Norm + split_consistency", "OpenPyXL + Pure-Python PDF", "Chart.js 4.4.4 (Local)", "Obsidian/Terracotta Dark+Light UI"]
+          .map(t => `<span class="badge" style="background:rgba(255,255,255,0.1);color:#FFFFFF;border:1px solid rgba(238,124,83,0.38)">${escapeHtml(t)}</span>`).join("")}
+      </div>
+    </section>
+
+    <div class="card">
+      <div class="summary-grid" style="margin-top:0">
+        <div class="summary-box">
+          <h4>1. Backend &amp; API Layer</h4>
+          <ul>
+            <li><b>FastAPI 0.115.0 + Uvicorn 0.30.6</b> REST &amp; WebSocket (<code>/live</code>)</li>
+            <li><b>Pydantic v2 + Pydantic-Settings</b> schema &amp; config validation</li>
+            <li><b>SlowAPI</b> rate limiting + WebSocket size/rate guards</li>
+            <li><b>admin_ops.py</b> snapshots, sessions, ASR &amp; audit exports</li>
+          </ul>
+        </div>
+        <div class="summary-box">
+          <h4>2. Database &amp; Persistence</h4>
+          <ul>
+            <li><b>SQLite + aiosqlite</b> local storage (<code>data/voicemanager.db</code>)</li>
+            <li><b>SQLAlchemy 2.x Async</b> ORM + <b>Alembic</b> migrations</li>
+            <li>Stores users, encrypted embeddings, tasks &amp; stand-up reports</li>
+            <li>Raw stand-up &amp; enrollment audio never saved on disk</li>
+          </ul>
+        </div>
+        <div class="summary-box">
+          <h4>3. Voice AI &amp; Audio Pipeline</h4>
+          <ul>
+            <li><b>SpeechBrain ECAPA-TDNN</b> 192-d speaker embeddings + <code>split_consistency</code></li>
+            <li><b>AS-Norm cohort scoring</b> + strict consensus &amp; margin gates</li>
+            <li><b>Faster-Whisper Careful Listening</b> (EN/HI/GU → English)</li>
+            <li><b>Silero VAD + NoiseReduce + FFmpeg</b> decoding &amp; silence gate</li>
+          </ul>
+        </div>
+        <div class="summary-box">
+          <h4>4. Security, Privacy &amp; UI</h4>
+          <ul>
+            <li><b>Argon2id + Bcrypt</b> verification, JWT rotation, lockouts &amp; TOTP</li>
+            <li><b>Fernet AES</b> encrypted voice templates &amp; snapshot backups</li>
+            <li><b>SHA-256 Hash-Chained Audit Log</b> + DPDP retention cleanup</li>
+            <li><b>Vanilla HTML/CSS/JS</b> Zero-CDN Obsidian &amp; Terracotta UI</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function setAdminUserFilter(f, btn) {
+  adminUserFilter = f;
+  document.querySelectorAll("#adm-user-filters .sprint-qpill").forEach(b => b.classList.remove("active"));
+  if (btn) btn.classList.add("active");
+  renderUsers();
+}
+
+function _admCleanIdent(u) {
+  return {
+    username: String(u.username || "").replace(/^deleted_[0-9a-f]{8}_/i, ""),
+    email: String(u.email || "").replace(/^deleted\+[0-9a-f]{8}\./i, ""),
+  };
+}
+
+function renderUsers() {
+  const opts = team.map(u => `<option value="${u.id}">${escapeHtml(u.full_name)}</option>`).join("");
+  document.getElementById("mis-true").innerHTML = opts;
+  document.getElementById("mis-pred").innerHTML = opts;
+
+  const q = (document.getElementById("adm-user-search")?.value || "").trim().toLowerCase();
+  const filtered = allUsers.filter(u => {
+    if (adminUserFilter === "managers") {
+      if (!u.is_active || !["manager", "sub_manager"].includes(u.role)) return false;
+    } else if (adminUserFilter === "employees") {
+      if (!u.is_active || u.role !== "employee") return false;
+    } else if (adminUserFilter === "pending") {
+      if (!u.is_active || u.voice_registered) return false;
+    } else if (adminUserFilter === "inactive") {
+      if (u.is_active) return false;
+    } else {
+      if (!u.is_active) return false;
+    }
+    if (!q) return true;
+    const clean = _admCleanIdent(u);
+    return (u.full_name || "").toLowerCase().includes(q)
+      || clean.username.toLowerCase().includes(q)
+      || clean.email.toLowerCase().includes(q)
+      || (u.department || "").toLowerCase().includes(q)
+      || (u.teams_id || "").toLowerCase().includes(q)
+      || (u.role || "").toLowerCase().includes(q);
+  });
+
+  const isAdmin = user?.role === "admin";
+  document.getElementById("users-list").innerHTML = filtered.map(u => {
+    const cls = `admin-user-row role-${u.role} ${u.is_active ? "" : "is-inactive"}`;
+    const clean = _admCleanIdent(u);
+    const authBadge = u.voice_registered
+      ? (u.non_voice_method ? `Enrolled (${u.non_voice_method.toUpperCase()})` : "Voice Enrolled")
+      : "Pending Enrollment";
+    const safeName = escapeHtml(u.full_name).replace(/'/g, "&#39;");
+    return `
+      <div class="${cls}">
+        <div style="display:flex;align-items:center;gap:0.78rem;min-width:260px;flex:1">
+          <div class="admin-avatar-lg">${escapeHtml(_admInitials(u.full_name))}</div>
+          <div>
+            <div style="display:flex;align-items:center;gap:0.4rem;flex-wrap:wrap">
+              <strong>${escapeHtml(u.full_name)}</strong>
+              <span class="badge badge-terra">${escapeHtml(u.role.replace("_", " ").toUpperCase())}</span>
+              ${u.is_active ? "" : `<span class="badge badge-crimson">REMOVED</span>`}
+              ${u.on_leave ? `<span class="badge badge-amber">ON LEAVE</span>` : ""}
+              ${u.voice_frozen ? `<span class="badge badge-stone">FROZEN</span>` : ""}
+            </div>
+            <div style="font-size:0.79rem;color:var(--ink-muted);margin-top:0.2rem">
+              @${escapeHtml(clean.username)} · ${escapeHtml(clean.email)} · ${escapeHtml(u.department || "General")} · Teams: <b>${escapeHtml(u.teams_id || "Not set")}</b>
+              ${u.last_login_at ? ` · Last login: ${escapeHtml(u.last_login_at.slice(0, 16).replace("T", " "))}` : ""}
+            </div>
+          </div>
+        </div>
+        <div style="display:flex;gap:0.4rem;flex-wrap:wrap;align-items:center">
+          <span class="badge ${u.voice_registered ? "badge-emerald" : "badge-amber"}">${escapeHtml(authBadge)}</span>
+          ${isAdmin ? `<button class="btn btn-primary btn-sm" onclick="openEditUserModal('${u.id}')">Edit Details</button>` : ""}
+          ${isAdmin && u.is_active ? `<button class="btn btn-ghost btn-sm" onclick="toggleFreeze('${u.id}', ${!u.voice_frozen})">${u.voice_frozen ? "Unfreeze" : "Freeze Drift"}</button>` : ""}
+          ${isAdmin && u.is_active && u.voice_registered ? `<button class="btn btn-danger btn-sm" onclick="resetVoice('${u.id}')">Reset Voice</button>` : ""}
+          ${isAdmin && u.is_active && u.voice_registered ? `<button class="btn btn-ghost btn-sm" onclick="rollbackVoice('${u.id}', 1)">Rollback v1</button>` : ""}
+          ${isAdmin && u.is_active && u.role !== "admin" ? `<button class="btn btn-danger btn-sm" onclick="removeAdminUser('${u.id}', '${safeName}', false)">Remove</button>` : ""}
+          ${isAdmin && !u.is_active && u.role !== "admin" ? `<button class="btn btn-danger btn-sm" onclick="removeAdminUser('${u.id}', '${safeName}', true)">Delete Permanently</button>` : ""}
+        </div>
+      </div>`;
+  }).join("") || `<div class="empty-state">No matching accounts found.</div>`;
+}
+
+function toggleShowAllReportsInFeedback() {
+  showAllReportsInFb = !showAllReportsInFb;
+  const btn = document.getElementById("adm-fb-toggle-btn");
+  if (btn) btn.textContent = showAllReportsInFb ? "Show Feedbacks Only" : "Show All Reports";
+  renderFeedbackDashboard();
+}
+
+function renderFeedbackDashboard() {
+  const isAdmin = user?.role === "admin";
+  const withFb = allSummaries.filter(s => Boolean(s.manager_comment || s.manager_rating));
+  const rated = withFb.filter(s => s.manager_rating);
+  const avgRate = rated.length ? (rated.reduce((a, s) => a + Number(s.manager_rating || 0), 0) / rated.length).toFixed(1) + " ★" : "—";
+
+  document.getElementById("fb-kpi-rep").textContent = withFb.length;
+  document.getElementById("fb-kpi-rating").textContent = avgRate;
+  document.getElementById("fb-kpi-mis").textContent = misidLogs.length;
+  const totFbEl = document.getElementById("fb-kpi-total");
+  if (totFbEl) totFbEl.textContent = allSummaries.length;
+
+  const q = (document.getElementById("adm-fb-search")?.value || "").trim().toLowerCase();
+  const baseList = showAllReportsInFb ? allSummaries : withFb;
+  const filteredReps = baseList.filter(s => !q
+    || (s.employee_name || "").toLowerCase().includes(q)
+    || (s.manager_comment || "").toLowerCase().includes(q)
+    || (s.english_summary || "").toLowerCase().includes(q)
+  );
+
+  document.getElementById("adm-report-feedback-list").innerHTML = filteredReps.map(s => `
+    <div class="feedback-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;margin-bottom:0.45rem">
+        <div>
+          <strong>${escapeHtml(s.employee_name)}</strong>
+          <span style="font-size:0.79rem;color:var(--ink-muted);margin-left:0.45rem">${escapeHtml(s.department || "General")} · ${escapeHtml((s.meeting_date || "").slice(0, 16).replace("T", " "))}</span>
+        </div>
+        <div style="display:flex;gap:0.4rem;flex-wrap:wrap;align-items:center">
+          ${s.manager_rating ? `<span class="badge badge-emerald">${s.manager_rating}/5 ★</span>` : `<span class="badge badge-stone">No Rating</span>`}
+          ${isAdmin ? `<button class="btn btn-danger btn-sm" onclick="deleteSummaryReport('${s.id}')">Delete Report</button>` : ""}
+        </div>
+      </div>
+      <div style="font-size:0.86rem;color:var(--ink-muted);margin-bottom:0.45rem">${escapeHtml(s.english_summary || "")}</div>
+      ${(s.manager_comment || s.manager_rating) ? `
+        <div class="feedback-quote">
+          <div><b>Supervisor Feedback${s.manager_rating ? ` (${s.manager_rating}/5)` : ""}:</b> ${escapeHtml(s.manager_comment || "Rating only")}</div>
+          <button class="btn btn-danger btn-sm" onclick="deleteSummaryFeedback('${s.id}')">Delete Feedback</button>
+        </div>` : `<div style="font-size:0.8rem;color:var(--ink-light)">No supervisor feedback written yet.</div>`}
+    </div>
+  `).join("") || `<div class="empty-state">No daily report supervisor feedback entries found.</div>`;
+
+  const filteredMis = misidLogs.filter(m => !q
+    || (m.true_user_name || "").toLowerCase().includes(q)
+    || (m.predicted_name || "").toLowerCase().includes(q)
+    || (m.admin_feedback || "").toLowerCase().includes(q)
+  );
+
+  document.getElementById("adm-misid-feedback-list").innerHTML = filteredMis.length ? `
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th>Date</th><th>Actual Speaker</th><th>Predicted</th><th>Feedback Notes</th><th>Logged By</th>${isAdmin ? "<th>Action</th>" : ""}</tr></thead>
+        <tbody>
+          ${filteredMis.map(m => `
+            <tr>
+              <td>${escapeHtml((m.created_at || "").slice(0, 16).replace("T", " "))}</td>
+              <td><b>${escapeHtml(m.true_user_name)}</b></td>
+              <td>${escapeHtml(m.predicted_name)}</td>
+              <td>${escapeHtml(m.admin_feedback || "")}</td>
+              <td style="color:var(--ink-muted)">${escapeHtml(m.submitted_by_name || "")}</td>
+              ${isAdmin ? `<td><button class="btn btn-danger btn-sm" onclick="deleteMisidFeedback('${m.id}')">Delete</button></td>` : ""}
+            </tr>`).join("")}
+        </tbody>
+      </table>
+    </div>` : `<div class="empty-state">No misidentification feedback logged.</div>`;
+}
+
+function renderAudit() {
+  const spoofs = analyticsData?.spoof_alerts || [];
+  const sessions = opsSessions?.sessions || [];
+  const locked = opsSessions?.locked_users || [];
+  const isAdmin = user?.role === "admin";
+
+  document.getElementById("view-audit-body").innerHTML = `
+    <section class="hero-banner">
+      <div>
+        <span class="badge ${auditVerify?.valid ? "badge-emerald" : "badge-crimson"}" style="margin-bottom:0.35rem">Hash Chain: ${auditVerify?.valid ? "VALID" : "Check Needed"} (${auditVerify?.checked_entries || 0} entries)</span>
+        <h2 style="margin:0;font-size:1.12rem">Security, Active Sessions &amp; Audit Ledger</h2>
+        <p style="margin:0.2rem 0 0;font-size:0.83rem;color:var(--ink-muted)">
+          Monitor refresh tokens, unlock brute-force lockouts, inspect spoof detections, and export tamper-evident audit trails.
+        </p>
+      </div>
+      <div style="display:flex;gap:0.45rem;flex-wrap:wrap">
+        <button class="btn btn-ghost btn-sm" onclick="downloadAuditExport('csv')">Export CSV</button>
+        <button class="btn btn-ghost btn-sm" onclick="downloadAuditExport('json')">Export JSON</button>
+        <button class="btn btn-primary btn-sm" onclick="refreshAll()">Verify Hash Chain</button>
+      </div>
+    </section>
+
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <h3 class="card-title">Active Sessions &amp; Account Lockouts</h3>
+          <p style="margin:0.15rem 0 0;font-size:0.82rem;color:var(--ink-muted)">${sessions.length} active refresh session(s) · ${locked.length} temporarily locked account(s)</p>
+        </div>
+      </div>
+      ${locked.length ? locked.map(lu => `
+        <div class="feedback-quote" style="border-left:4px solid var(--crimson)">
+          <div><b>Locked:</b> @${escapeHtml(lu.username)} (${escapeHtml(lu.full_name)}) · Failures: ${lu.failed_login_count} · Until ${escapeHtml((lu.locked_until || "").slice(0, 19).replace("T", " "))}</div>
+          ${isAdmin ? `<button class="btn btn-primary btn-sm" onclick="unlockUser('${lu.id}')">Unlock Account</button>` : ""}
+        </div>`).join("") : ""}
+      ${sessions.length ? `
+        <div class="table-wrap" style="margin-bottom:0.5rem">
+          <table class="data-table">
+            <thead><tr><th>User</th><th>Role</th><th>Device</th><th>Created</th>${isAdmin ? "<th>Action</th>" : ""}</tr></thead>
+            <tbody>
+              ${sessions.slice(0, 15).map(s => `
+                <tr>
+                  <td><b>${escapeHtml(s.full_name)}</b> (@${escapeHtml(s.username)})</td>
+                  <td><span class="badge badge-stone">${escapeHtml(s.role.toUpperCase())}</span></td>
+                  <td>${escapeHtml(s.device_id)}</td>
+                  <td style="color:var(--ink-muted)">${escapeHtml((s.created_at || "").slice(0, 16).replace("T", " "))}</td>
+                  ${isAdmin ? `<td><button class="btn btn-ghost btn-sm" onclick="forceLogoutUser('${s.user_id}')">Force Logout</button></td>` : ""}
+                </tr>`).join("")}
+            </tbody>
+          </table>
+        </div>` : `<p style="font-size:0.84rem;color:var(--ink-muted)">No active sessions.</p>`}
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <h3 class="card-title">Security, Spoof Alerts &amp; Audit Hash Chain</h3>
+          <p style="margin:0.15rem 0 0;font-size:0.82rem;color:var(--ink-muted)">
+            Audit Chain: <b>${auditVerify?.valid ? "VALID" : "Check Needed"}</b> (${auditVerify?.checked_entries || 0} entries) · Spoof Events: ${spoofs.length}
+          </p>
+        </div>
+        <div style="display:flex;gap:0.45rem;flex-wrap:wrap">
+          <button class="btn btn-ghost btn-sm" onclick="downloadAuditExport('csv')">Export CSV</button>
+          <button class="btn btn-ghost btn-sm" onclick="downloadAuditExport('json')">Export JSON</button>
+          <button class="btn btn-ghost btn-sm" onclick="openModal('misid-modal')">Log Misidentification</button>
+          ${isAdmin ? `<button class="btn btn-danger btn-sm" onclick="runRetention()">Run DPDP Retention</button>` : ""}
+          <button class="btn btn-primary btn-sm" onclick="refreshAll()">Verify Hash Chain</button>
+        </div>
+      </div>
+      ${spoofs.length ? spoofs.slice(0, 6).map(sp => `
+        <div style="background:var(--crimson-soft);color:var(--crimson-ink);border-radius:8px;padding:0.5rem 0.75rem;margin-bottom:0.45rem;font-size:0.82rem">
+          <b>${escapeHtml(sp.spoof_type.toUpperCase())}</b> (score ${sp.spoof_score}) · ${escapeHtml(sp.details)} · ${escapeHtml(sp.created_at)}
+        </div>`).join("") : `<p style="font-size:0.85rem;color:var(--ink-muted)">No spoof or intrusion attempts logged.</p>`}
+      <div class="table-wrap" style="margin-top:0.85rem">
+        <table class="data-table">
+          <thead><tr><th>Timestamp</th><th>Event</th><th>Details</th></tr></thead>
+          <tbody>
+            ${auditLogs.map(l => `<tr><td>${escapeHtml((l.created_at||"").replace("T"," ").slice(0,19))}</td><td><b>${escapeHtml(l.event)}</b></td><td style="color:var(--ink-muted)">${escapeHtml(JSON.stringify(l.details||{}))}</td></tr>`).join("")}
+          </tbody>
+        </table>
+      </div>
+    </div>`;
+}
+
+function renderOps() {
+  const isAdmin = user?.role === "admin";
+  document.getElementById("ops-backups-list").innerHTML = opsBackups.length ? opsBackups.map(b => `
+    <div class="setting-row">
+      <div>
+        <strong style="font-size:0.84rem">${escapeHtml(b.name)}</strong>
+        <div style="font-size:0.75rem;color:var(--ink-muted)">${Math.round((b.size_bytes || 0) / 1024)} KB · ${escapeHtml((b.created_at || "").slice(0, 19).replace("T", " "))} · SHA: ${escapeHtml((b.sha256 || "").slice(0, 12))}…</div>
+      </div>
+      ${isAdmin ? `<div style="display:flex;gap:0.35rem">
+        <button class="btn btn-ghost btn-sm" onclick="verifyBackupItem('${escapeHtml(b.name)}')">Verify</button>
+        <button class="btn btn-dark btn-sm" onclick="downloadBackupItem('${escapeHtml(b.name)}')">Download</button>
+      </div>` : ""}
+    </div>`).join("") : `<div class="empty-state" style="padding:1.2rem">No encrypted backups yet. Click + Create Backup.</div>`;
+}
+
+function openAddUserModal() {
+  ["nu-name", "nu-user", "nu-email", "nu-teams"].forEach(id => {
+    const el = document.getElementById(id); if (el) el.value = "";
+  });
+  const deptEl = document.getElementById("nu-dept");
+  if (deptEl && !deptEl.value) deptEl.value = "Engineering";
+  const btn = document.getElementById("nu-save-btn");
+  if (btn) btn.disabled = false;
+  openModal("add-user-modal");
+}
+
+function openEditUserModal(uid) {
+  const u = allUsers.find(x => x.id === uid);
+  if (!u) return showToast("Account not found — refreshing…", true);
+  const clean = _admCleanIdent(u);
+  document.getElementById("eu-id").value = u.id;
+  document.getElementById("eu-name").value = u.full_name || "";
+  document.getElementById("eu-user").value = clean.username || "";
+  document.getElementById("eu-email").value = clean.email || "";
+  document.getElementById("eu-teams").value = u.teams_id || "";
+  document.getElementById("eu-dept").value = u.department || "";
+  document.getElementById("eu-pw").value = "";
+  const roleSel = document.getElementById("eu-role");
+  if (u.role === "admin") {
+    roleSel.innerHTML = `<option value="admin">Admin</option>`;
+    roleSel.disabled = true;
+  } else {
+    roleSel.innerHTML = `<option value="manager">Manager</option><option value="sub_manager">Sub-Manager</option><option value="employee">Employee</option><option value="auditor">Auditor</option>`;
+    roleSel.value = u.role;
+    roleSel.disabled = false;
+  }
+  document.getElementById("eu-active").checked = Boolean(u.is_active);
+  document.getElementById("eu-active").disabled = (u.id === user?.id);
+  document.getElementById("eu-leave").checked = Boolean(u.on_leave);
+  document.getElementById("eu-sub").textContent = `Editing @${clean.username} (${u.role.toUpperCase()})`;
+  const btn = document.getElementById("eu-save-btn");
+  if (btn) btn.disabled = false;
+  openModal("edit-user-modal");
+}
+
+async function submitEditUser() {
+  const uid = document.getElementById("eu-id").value;
+  const fullName = document.getElementById("eu-name").value.trim();
+  const uname = document.getElementById("eu-user").value.trim().toLowerCase();
+  const email = document.getElementById("eu-email").value.trim().toLowerCase();
+  if (fullName.length < 2) return showToast("Full Name must be at least 2 characters", true);
+  if (uname.length < 2 || /\s/.test(uname)) return showToast("Username must be 2+ chars without spaces", true);
+  if (!email.includes("@")) return showToast("Enter a valid Work Email", true);
+
+  const payload = {
+    full_name: fullName,
+    username: uname,
+    email,
+    teams_id: document.getElementById("eu-teams").value.trim(),
+    department: document.getElementById("eu-dept").value.trim(),
+    on_leave: document.getElementById("eu-leave").checked,
+  };
+  const roleSel = document.getElementById("eu-role");
+  if (!roleSel.disabled) payload.role = roleSel.value;
+  const actChk = document.getElementById("eu-active");
+  if (!actChk.disabled) payload.is_active = actChk.checked;
+  const pw = document.getElementById("eu-pw").value;
+  if (pw && pw.trim()) payload.new_password = pw;
+
+  const btn = document.getElementById("eu-save-btn");
+  if (btn) btn.disabled = true;
+  try {
+    const r = await apiFetch(`/users/${uid}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) {
+      const msg = typeof tmFormatApiError === "function"
+        ? tmFormatApiError(d.detail, "Could not update details")
+        : (d.detail || "Could not update details");
+      return showToast(msg, true);
+    }
+    const idx = allUsers.findIndex(x => x.id === uid);
+    if (idx >= 0) allUsers[idx] = d;
+    team = allUsers.filter(x => x.is_active !== false);
+    renderUsers();
+    closeModal("edit-user-modal");
+    showToast(`Updated @${_admCleanIdent(d).username} (${d.role})`);
+    await refreshAll();
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+async function submitNewUser() {
+  const fullName = document.getElementById("nu-name").value.trim();
+  const uname = document.getElementById("nu-user").value.trim().toLowerCase();
+  const email = document.getElementById("nu-email").value.trim().toLowerCase();
+  const pw = document.getElementById("nu-pw").value;
+  if (!fullName || uname.length < 3 || !email.includes("@") || !pw) {
+    return showToast("Fill Name, Username (3+ chars), valid Email & Password", true);
+  }
+  const btn = document.getElementById("nu-save-btn");
+  if (btn) btn.disabled = true;
+  try {
+    const r = await apiFetch("/auth/register", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        full_name: fullName,
+        username: uname,
+        email,
+        teams_id: document.getElementById("nu-teams").value.trim() || null,
+        department: document.getElementById("nu-dept").value.trim() || "Engineering",
+        role: document.getElementById("nu-role").value,
+        password: pw,
+      }),
+    });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) {
+      const msg = typeof tmFormatApiError === "function"
+        ? tmFormatApiError(d.detail, "Could not create account")
+        : (d.detail || "Could not create account");
+      return showToast(msg, true);
+    }
+    closeModal("add-user-modal");
+    ["nu-name", "nu-user", "nu-email", "nu-teams"].forEach(id => {
+      const el = document.getElementById(id); if (el) el.value = "";
+    });
+    showToast(`Account created for @${d.username}`);
+    await refreshAll();
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+async function removeAdminUser(uid, name, permanent = false) {
+  const msg = permanent
+    ? `Permanently delete '${name}' from the database? This cannot be undone.`
+    : `Remove '${name}' and free their username/email for future accounts?`;
+  if (!confirm(msg)) return;
+  const qs = permanent ? "reason=admin_purged&permanent=true" : "reason=admin_removed";
+  const r = await apiFetch(`/users/${uid}?${qs}`, { method: "DELETE" });
+  const d = await r.json().catch(() => ({}));
+  if (r.ok) {
+    if (permanent) {
+      allUsers = allUsers.filter(x => x.id !== uid);
+    } else {
+      const target = allUsers.find(x => x.id === uid);
+      if (target) target.is_active = false;
+    }
+    team = allUsers.filter(x => x.is_active !== false);
+    renderUsers();
+    showToast(d.detail || (permanent ? "Account permanently deleted" : "Account removed"));
+    await refreshAll();
+  } else {
+    const err = typeof tmFormatApiError === "function"
+      ? tmFormatApiError(d.detail, "Could not remove account")
+      : (d.detail || "Could not remove account");
+    showToast(err, true);
+  }
+}
+
+async function deleteSummaryFeedback(sid) {
+  if (!confirm("Delete supervisor feedback on this report?")) return;
+  const r = await apiFetch(`/tasks/summaries/${sid}/feedback`, { method: "DELETE" });
+  if (r.ok) { showToast("Supervisor feedback deleted"); await refreshAll(); }
+  else showToast("Could not delete feedback", true);
+}
+
+async function deleteSummaryReport(sid) {
+  if (!confirm("Delete this daily stand-up report entry permanently?")) return;
+  const r = await apiFetch(`/tasks/summaries/${sid}`, { method: "DELETE" });
+  if (r.ok) { showToast("Report deleted"); await refreshAll(); }
+  else showToast("Could not delete report", true);
+}
+
+async function deleteMisidFeedback(mid) {
+  if (!confirm("Delete this misidentification feedback entry?")) return;
+  const r = await apiFetch(`/analytics/misidentification/${mid}`, { method: "DELETE" });
+  if (r.ok) { showToast("Misidentification feedback deleted"); await refreshAll(); }
+  else showToast("Could not delete entry", true);
+}
+
+async function createSnapshotBackup() {
+  const r = await apiFetch("/admin/ops/backups", { method: "POST" });
+  const d = await r.json().catch(() => ({}));
+  if (r.ok) { showToast(`Encrypted backup created: ${d.name}`); await refreshAll(); }
+  else showToast(d.detail || "Backup failed", true);
+}
+
+async function verifyBackupItem(name) {
+  const r = await apiFetch(`/admin/ops/backups/${encodeURIComponent(name)}/verify`, { method: "POST" });
+  const d = await r.json().catch(() => ({}));
+  if (r.ok && d.ok) showToast(`Verified OK (${d.db_integrity})`);
+  else showToast(d.error || "Backup verification failed", true);
+}
+
+async function downloadBackupItem(name) {
+  const r = await apiFetch(`/admin/ops/backups/${encodeURIComponent(name)}/download`);
+  if (!r.ok) return showToast("Download failed", true);
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(await r.blob());
+  a.download = name;
+  a.click();
+}
+
+async function unlockUser(uid) {
+  const r = await apiFetch(`/admin/ops/users/${uid}/unlock`, { method: "POST" });
+  if (r.ok) { showToast("Account unlocked"); await refreshAll(); }
+}
+
+async function forceLogoutUser(uid) {
+  const r = await apiFetch(`/admin/ops/users/${uid}/force-logout`, { method: "POST" });
+  const d = await r.json().catch(() => ({}));
+  if (r.ok) { showToast(d.detail || "Sessions revoked"); await refreshAll(); }
+}
+
+async function downloadAuditExport(fmt) {
+  const r = await apiFetch(`/admin/ops/audit-export?format=${fmt}`);
+  if (!r.ok) return showToast("Export failed", true);
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(await r.blob());
+  a.download = fmt === "json" ? "taskmeet_audit_log.json" : "taskmeet_audit_log.csv";
+  a.click();
+}
+
+async function toggleFreeze(uid, val) {
+  const r = await apiFetch(`/users/${uid}/freeze-voice`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ frozen: val }) });
+  if (r.ok) { showToast(val ? "Voice drift frozen" : "Voice drift enabled"); refreshAll(); }
+}
+
+async function resetVoice(uid) {
+  if (!confirm("Reset user's voice template?")) return;
+  const r = await apiFetch(`/users/${uid}/reset-voice`, { method: "POST" });
+  if (r.ok) { showToast("Voice template reset"); refreshAll(); }
+}
+
+async function rollbackVoice(uid, ver) {
+  const r = await apiFetch(`/users/${uid}/rollback-voice/${ver}`, { method: "POST" });
+  if (r.ok) { showToast(`Rolled back voice template to v${ver}`); refreshAll(); }
+}
+
+async function submitMisid() {
+  const r = await apiFetch("/analytics/misidentification", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      true_user_id: document.getElementById("mis-true").value,
+      predicted_id: document.getElementById("mis-pred").value,
+      admin_feedback: document.getElementById("mis-fb").value,
+    }),
+  });
+  if (r.ok) { closeModal("misid-modal"); document.getElementById("mis-fb").value = ""; showToast("Misidentification logged"); refreshAll(); }
+}
+
+async function runRetention() {
+  const r = await apiFetch("/privacy/run-retention", { method: "POST" });
+  const d = await r.json();
+  if (r.ok) { showToast(`Retention cleanup complete (${d.expired_fingerprints_deleted} fingerprints purged)`); refreshAll(); }
+}
+
+async function uploadExtraSample() {
+  const f = document.getElementById("extra-sample-file").files[0];
+  if (!f) return showToast("Choose an audio file", true);
+  const form = new FormData(); form.append("file", f, f.name);
+  const r = await apiFetch("/me/add-samples", { method: "POST", body: form });
+  if (r.ok) { closeModal("add-sample-modal"); showToast("Sample updated"); refreshAll(); }
+  else showToast("Sample rejected", true);
+}
+
+async function doReRecord() {
+  const pw = document.getElementById("rerecord-pw").value;
+  const form = new FormData(); form.append("password", pw);
+  const r = await apiFetch("/me/re-record", { method: "POST", body: form });
+  if (r.ok) window.location.replace("/pages/enroll.html");
+  else showToast("Incorrect password", true);
+}
+
+(async () => {
+  setupSidebarControls();
+  const _initAdminHash = (location.hash || "").replace(/^#/, "").trim();
+  const _startAdminView = Object.prototype.hasOwnProperty.call(ADMIN_TITLES, _initAdminHash) ? _initAdminHash : "health";
+  switchAdminView(_startAdminView, false);
+  const _m = typeof tmGetNavMeta === "function" ? tmGetNavMeta() : {};
+  if (_m.full_name) {
+    const av = document.getElementById("sb-avatar");
+    const un = document.getElementById("sb-user-name");
+    const ur = document.getElementById("sb-user-role");
+    const uc = document.getElementById("sb-user-count");
+    const fc = document.getElementById("sb-fb-count");
+    if (av) av.textContent = _admInitials(_m.full_name);
+    if (un) un.textContent = _m.full_name;
+    if (ur && _m.role_label) ur.textContent = _m.role_label;
+    if (uc && _m.adm_user_count !== undefined) uc.textContent = String(_m.adm_user_count);
+    if (fc && _m.adm_fb_count !== undefined) fc.textContent = String(_m.adm_fb_count);
+  }
+  window.addEventListener("hashchange", () => {
+    const h = (location.hash || "").replace(/^#/, "").trim();
+    if (Object.prototype.hasOwnProperty.call(ADMIN_TITLES, h)) switchAdminView(h, false);
+  });
+
+  user = await requireAuthUser(["admin", "auditor"]);
+  if (!user) return;
+  await refreshAll();
+  const postHash = (location.hash || "").replace(/^#/, "").trim();
+  if (Object.prototype.hasOwnProperty.call(ADMIN_TITLES, postHash) && postHash !== currentAdminView) {
+    switchAdminView(postHash, false);
+  } else {
+    switchAdminView(currentAdminView, false);
+  }
+  tmMaybeShowFirstTimeGuide("admin_" + currentAdminView);
+})();
+</script>
+</body>
+</html>

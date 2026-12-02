@@ -1,0 +1,84 @@
+/* ==========================================================================
+   frontend/css/pages/voice-lab.css — Voice Lab & Calibration (admin)
+   Tokens only (var(--tm-*)); Light + Dark via theme.css. No inline styles.
+   ========================================================================== */
+[hidden] { display: none !important; }
+
+.vl-banner { margin: 0 0 1rem; border-radius: var(--tm-radius); border: 1px solid var(--tm-primary-soft-border); }
+.vl-banner svg { flex-shrink: 0; }
+.vl-muted { color: var(--tm-text-2); font-size: 0.84rem; margin: 0.25rem 0 0; overflow-wrap: anywhere; }
+.vl-label { margin: 0.7rem 0 0.3rem; font-size: 0.75rem; font-weight: 700; color: var(--tm-text-2); text-transform: uppercase; letter-spacing: 0.04em; }
+.vl-sub { margin: 1.2rem 0 0.5rem; font-size: 0.95rem; font-weight: 800; color: var(--tm-text); }
+
+.vl-form { display: flex; flex-direction: column; gap: 0.8rem; margin-top: 1rem; }
+.vl-row { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: flex-end; }
+.vl-field { display: flex; flex-direction: column; flex: 1 1 200px; min-width: 0; }
+.vl-field-btn { flex: 0 0 auto; }
+.vl-field-check { flex: 2 1 260px; }
+.vl-check { display: inline-flex; gap: 0.45rem; align-items: center; font-weight: 700; font-size: 0.88rem; color: var(--tm-text); cursor: pointer; }
+.vl-check input { width: 1rem; height: 1rem; accent-color: var(--tm-primary); }
+.vl-textarea { resize: vertical; font-family: var(--tm-font-mono); font-size: 0.84rem; }
+.vl-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.vl-status { min-height: 1.2rem; font-size: 0.86rem; font-weight: 600; color: var(--tm-text-2); margin-top: 0.4rem; }
+.vl-status.is-error { color: var(--tm-danger-text); }
+
+.vl-details summary { cursor: pointer; font-weight: 700; font-size: 0.86rem; color: var(--tm-text); }
+.vl-details summary:focus-visible { outline: 2px solid var(--tm-focus-ring); outline-offset: 2px; border-radius: 4px; }
+.vl-chips { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+.vl-chip { font-size: 0.75rem; padding: 0.12rem 0.5rem; border-radius: 999px; background: var(--tm-surface-3); color: var(--tm-text); border: 1px solid var(--tm-border); overflow-wrap: anywhere; }
+.vl-pre {
+  font-family: var(--tm-font-mono); font-size: 0.78rem; white-space: pre-wrap; overflow-wrap: anywhere; margin: 0;
+  background: var(--tm-surface-2); color: var(--tm-text); border: 1px solid var(--tm-border); border-radius: var(--tm-radius); padding: 0.6rem;
+}
+
+/* Tables */
+.vl-table-wrap { overflow-x: auto; border: 1px solid var(--tm-border); border-radius: var(--tm-radius); max-width: 100%; }
+.vl-table-wrap:focus-visible { outline: 2px solid var(--tm-focus-ring); outline-offset: 2px; }
+.vl-table { width: 100%; border-collapse: collapse; font-size: 0.83rem; color: var(--tm-text); }
+.vl-table caption { text-align: left; padding: 0.5rem 0.75rem; font-weight: 700; color: var(--tm-text-2); font-size: 0.8rem; caption-side: top; }
+.vl-table th, .vl-table td { padding: 0.5rem 0.7rem; border-top: 1px solid var(--tm-border); text-align: left; vertical-align: middle; }
+.vl-table thead th { background: var(--tm-surface-2); color: var(--tm-text-2); font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.04em; border-top: 0; white-space: nowrap; }
+.vl-table tbody th { font-weight: 700; }
+
+/* Wizard */
+.vl-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 1rem; }
+.vl-step { border: 1px solid var(--tm-border); border-radius: var(--tm-radius-lg); padding: 1rem 1.15rem; background: var(--tm-surface); min-width: 0; box-shadow: var(--shadow-sm); }
+.vl-step-title { margin: 0 0 0.6rem; font-size: 0.96rem; font-weight: 800; color: var(--tm-text); }
+
+.vl-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 0.75rem; margin: 0.75rem 0; }
+.vl-kpi { background: var(--tm-surface-2); border: 1px solid var(--tm-border); border-top: 3px solid var(--tm-primary); border-radius: var(--tm-radius); padding: 0.8rem 0.95rem; display: flex; flex-direction: column; gap: 0.15rem; min-width: 0; box-shadow: var(--shadow-sm); }
+.vl-kpi-label { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--tm-text-2); }
+.vl-kpi-val { font-size: 1.35rem; font-weight: 800; color: var(--tm-text); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.vl-kpi-sub { font-size: 0.75rem; color: var(--tm-text-2); overflow-wrap: anywhere; }
+.vl-kpi.is-warn { border-left: 4px solid var(--tm-warning); }
+.vl-kpi.is-bad { border-left: 4px solid var(--tm-danger); }
+.vl-kpi.is-ok { border-left: 4px solid var(--tm-success); }
+
+.vl-charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 1rem; margin: 0.8rem 0; }
+.vl-chart-box { margin: 0; border: 1px solid var(--tm-border); border-radius: var(--tm-radius); padding: 0.7rem; background: var(--tm-surface); min-width: 0; }
+.vl-fig { font-size: 0.82rem; font-weight: 700; color: var(--tm-text-2); margin-bottom: 0.4rem; }
+.vl-canvas-wrap { position: relative; height: 280px; width: 100%; }
+.vl-canvas-short { height: 220px; }
+
+.vl-proposal { border: 1px solid var(--tm-primary-soft-border); background: var(--tm-primary-soft); border-radius: var(--tm-radius-lg); padding: 0.9rem 1rem; display: flex; flex-direction: column; gap: 0.6rem; }
+.vl-proposal-title { margin: 0; font-size: 0.95rem; font-weight: 800; color: var(--tm-text); }
+.vl-proposal .vl-table-wrap { background: var(--tm-surface); }
+.vl-list { margin: 0.4rem 0; padding-left: 1.2rem; }
+
+/* Dialog */
+.vl-dialog-backdrop {
+  position: fixed; inset: 0; z-index: 120; display: flex; align-items: center; justify-content: center; padding: 1rem;
+  background: color-mix(in srgb, var(--tm-scrim) 58%, transparent);
+}
+.vl-dialog-card {
+  width: 100%; max-width: 480px; max-height: 90vh; overflow-y: auto; background: var(--tm-surface); color: var(--tm-text);
+  border: 1px solid var(--tm-border-strong); border-radius: var(--tm-radius-lg); padding: 1.25rem; box-shadow: var(--tm-shadow-lg);
+  display: flex; flex-direction: column; gap: 0.6rem;
+}
+.vl-dialog-title { margin: 0; font-size: 1.05rem; font-weight: 800; }
+.vl-dialog-actions { justify-content: flex-end; }
+
+@media (max-width: 480px) {
+  .vl-field { flex: 1 1 100%; }
+  .vl-canvas-wrap { height: 240px; }
+}

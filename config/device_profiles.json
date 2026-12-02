@@ -1,0 +1,9 @@
+{
+  "_comment": "Per-device calibration profiles. Each entry maps a device fingerprint to thresholds.",
+  "default": {
+    "similarity_threshold": 0.75,
+    "quality_min": 60,
+    "sample_rate": 16000
+  },
+  "profiles": {}
+}
