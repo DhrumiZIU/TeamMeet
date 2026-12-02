@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>TaskMeet — Focus, Timer &amp; OKRs</title>
+<script>try{document.documentElement.setAttribute("data-theme",localStorage.getItem("tm_theme")||"dark")}catch(_){}</script>
+<link rel="stylesheet" href="/css/theme.css?v=20261202v14"/>
+<link rel="stylesheet" href="/css/pages/mywork.css?v=20261202v14"/>
+</head>
+<body data-tm-page="mywork" data-tm-title="Focus, Timer &amp; OKRs" data-tm-sub="Focus top-3, live work timer, timesheets, OKR goals &amp; notifications" data-tm-roles="employee,sub_manager,manager">
+<div class="sidebar-overlay" id="sidebar-overlay"></div>
+<div class="app-shell">
+  <aside class="sidebar" id="app-sidebar" data-tm-shell-nav></aside>
+  <div class="app-main">
+    <header class="shell-topbar" data-tm-shell-top></header>
+    <main class="shell-content" id="tm-main" tabindex="-1">
+      <div id="mw-banners" aria-live="polite"></div>
+      <section aria-label="Today at a glance" class="mw-stats" id="mw-stats"></section>
+
+      <div class="mw-tabs" role="tablist" aria-label="My Work sections" id="mw-tablist">
+        <button type="button" role="tab" class="mw-tab" id="tab-focus" aria-controls="panel-focus" aria-selected="true">Today's focus</button>
+        <button type="button" role="tab" class="mw-tab" id="tab-tasks" aria-controls="panel-tasks" aria-selected="false" tabindex="-1">My tasks</button>
+        <button type="button" role="tab" class="mw-tab" id="tab-time" aria-controls="panel-time" aria-selected="false" tabindex="-1">Time &amp; timesheet</button>
+        <button type="button" role="tab" class="mw-tab" id="tab-goals" aria-controls="panel-goals" aria-selected="false" tabindex="-1">Goals &amp; OKRs</button>
+        <button type="button" role="tab" class="mw-tab" id="tab-notifications" aria-controls="panel-notifications" aria-selected="false" tabindex="-1">Notifications</button>
+        <button type="button" role="tab" class="mw-tab" id="tab-insights" aria-controls="panel-insights" aria-selected="false" tabindex="-1">Insights &amp; Ask-AI</button>
+        <button type="button" role="tab" class="mw-tab" id="tab-security" aria-controls="panel-security" aria-selected="false" tabindex="-1">My security</button>
+      </div>
+
+      <section class="mw-panel" role="tabpanel" id="panel-focus" aria-labelledby="tab-focus" tabindex="0"></section>
+      <section class="mw-panel" role="tabpanel" id="panel-tasks" aria-labelledby="tab-tasks" tabindex="0" hidden></section>
+      <section class="mw-panel" role="tabpanel" id="panel-time" aria-labelledby="tab-time" tabindex="0" hidden></section>
+      <section class="mw-panel" role="tabpanel" id="panel-goals" aria-labelledby="tab-goals" tabindex="0" hidden></section>
+      <section class="mw-panel" role="tabpanel" id="panel-notifications" aria-labelledby="tab-notifications" tabindex="0" hidden></section>
+      <section class="mw-panel" role="tabpanel" id="panel-insights" aria-labelledby="tab-insights" tabindex="0" hidden></section>
+      <section class="mw-panel" role="tabpanel" id="panel-security" aria-labelledby="tab-security" tabindex="0" hidden></section>
+    </main>
+  </div>
+</div>
+
+<div class="modal-backdrop mw-dialog" id="mw-dialog" role="dialog" aria-modal="true" aria-labelledby="mw-dialog-title" hidden>
+  <div class="modal-card" id="mw-dialog-card"></div>
+</div>
+
+<script src="/js/api.js?v=20261202v14"></script>
+<script src="/js/profile_settings.js?v=20261202v14"></script>
+<script src="/js/shell.js?v=20261202v14"></script>
+<script src="/vendor/chart.umd.min.js"></script>
+<script src="/js/mywork.js?v=20261202v14"></script>
+</body>
+</html>

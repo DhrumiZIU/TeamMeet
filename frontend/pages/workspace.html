@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>TaskMeet — Projects &amp; Sprints</title>
+<script>try{document.documentElement.setAttribute("data-theme",localStorage.getItem("tm_theme")||"dark")}catch(_){}</script>
+<link rel="stylesheet" href="/css/theme.css?v=20261202v14"/>
+<link rel="stylesheet" href="/css/pages/workspace.css?v=20261202v14"/>
+</head>
+<body data-tm-page="workspace" data-tm-title="Sprint &amp; Operations Console" data-tm-sub="Dedicated sections for agile sprint boards, backlog planning, roadmap timeline, reports &amp; automation" data-tm-roles="manager,sub_manager,employee,admin,auditor">
+<div class="sidebar-overlay" id="sidebar-overlay"></div>
+<div class="app-shell">
+  <aside class="sidebar" id="app-sidebar" data-tm-shell-nav></aside>
+  <div class="app-main">
+    <header class="shell-topbar" data-tm-shell-top></header>
+    <main class="shell-content" id="tm-main" tabindex="-1">
+
+      <section class="card ws-toolbar" aria-label="Project and actions">
+        <div class="ws-field ws-project-field">
+          <label for="ws-project">Project</label>
+          <select id="ws-project" class="input"></select>
+        </div>
+        <div class="ws-toolbar-actions">
+          <span class="ws-readonly-note" id="ws-readonly-note" hidden>Read-only view</span>
+          <button type="button" class="btn btn-ghost btn-sm" data-act="help" aria-keyshortcuts="?">Shortcuts <kbd class="tm-kbd">?</kbd></button>
+          <button type="button" class="btn btn-cta" id="ws-create-btn" data-act="create" aria-keyshortcuts="c">Create issue <kbd class="tm-kbd ws-kbd-on-cta">C</kbd></button>
+        </div>
+      </section>
+
+      <section class="tm-sprint-header ws-sprint-header" id="ws-sprint-header" aria-label="Active sprint" aria-live="polite"></section>
+
+      <div class="ws-tabs" role="tablist" aria-label="Workspace views" id="ws-tabs">
+        <button type="button" role="tab" class="ws-tab" id="tab-board" aria-controls="panel-board" aria-selected="true" data-tab="board">Board</button>
+        <button type="button" role="tab" class="ws-tab" id="tab-backlog" aria-controls="panel-backlog" aria-selected="false" tabindex="-1" data-tab="backlog">Backlog</button>
+        <button type="button" role="tab" class="ws-tab" id="tab-timeline" aria-controls="panel-timeline" aria-selected="false" tabindex="-1" data-tab="timeline">Timeline</button>
+        <button type="button" role="tab" class="ws-tab" id="tab-calendar" aria-controls="panel-calendar" aria-selected="false" tabindex="-1" data-tab="calendar">Calendar</button>
+        <button type="button" role="tab" class="ws-tab" id="tab-reports" aria-controls="panel-reports" aria-selected="false" tabindex="-1" data-tab="reports">Reports</button>
+        <button type="button" role="tab" class="ws-tab" id="tab-search" aria-controls="panel-search" aria-selected="false" tabindex="-1" data-tab="search">Search &amp; filters</button>
+        <button type="button" role="tab" class="ws-tab" id="tab-automation" aria-controls="panel-automation" aria-selected="false" tabindex="-1" data-tab="automation" data-roles="manager,sub_manager,admin,auditor">Automation</button>
+        <button type="button" role="tab" class="ws-tab" id="tab-settings" aria-controls="panel-settings" aria-selected="false" tabindex="-1" data-tab="settings" data-roles="manager,sub_manager,admin,auditor">Project settings</button>
+      </div>
+
+      <section class="ws-panel" id="panel-board" role="tabpanel" aria-labelledby="tab-board">
+        <div class="ws-panel-head">
+          <h2 class="card-title">Board</h2>
+          <div class="ws-inline">
+            <label class="ws-check"><input type="checkbox" id="ws-board-mine"/> Only my issues</label>
+          </div>
+        </div>
+        <p class="ws-hint">Drag cards between columns, or use each card's “Move to” menu. <kbd class="tm-kbd">j</kbd>/<kbd class="tm-kbd">k</kbd> select, <kbd class="tm-kbd">Enter</kbd> opens, <kbd class="tm-kbd">e</kbd> edits.</p>
+        <div id="ws-board" class="ws-board" aria-live="polite"></div>
+      </section>
+
+      <section class="ws-panel" id="panel-backlog" role="tabpanel" aria-labelledby="tab-backlog" hidden>
+        <div class="ws-panel-head">
+          <h2 class="card-title">Backlog &amp; sprint planning</h2>
+          <button type="button" class="btn btn-primary btn-sm" data-act="create-sprint" data-needs="manage">Create sprint</button>
+        </div>
+        <div id="ws-bulk-bar" class="card ws-bulk-bar" hidden aria-label="Bulk edit selected issues" role="region"></div>
+        <div id="ws-backlog"></div>
+      </section>
+
+      <section class="ws-panel" id="panel-timeline" role="tabpanel" aria-labelledby="tab-timeline" hidden>
+        <div class="ws-panel-head"><h2 class="card-title">Roadmap timeline</h2></div>
+        <p class="ws-hint">Epics by start and due date. Arrows show “blocks” dependencies.</p>
+        <div id="ws-timeline" class="card"></div>
+      </section>
+
+      <section class="ws-panel" id="panel-calendar" role="tabpanel" aria-labelledby="tab-calendar" hidden>
+        <div class="ws-panel-head">
+          <h2 class="card-title" id="ws-cal-title">Calendar</h2>
+          <div class="ws-inline">
+            <button type="button" class="btn btn-ghost btn-sm" data-act="cal-prev" aria-label="Previous month">‹ Prev</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-act="cal-today">Today</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-act="cal-next" aria-label="Next month">Next ›</button>
+          </div>
+        </div>
+        <div id="ws-calendar"></div>
+      </section>
+
+      <section class="ws-panel" id="panel-reports" role="tabpanel" aria-labelledby="tab-reports" hidden>
+        <div class="ws-panel-head">
+          <h2 class="card-title">Reports</h2>
+          <div class="ws-inline">
+            <div class="ws-field">
+              <label for="ws-report-kind">Report</label>
+              <select id="ws-report-kind" class="input">
+                <option value="burndown">Sprint burndown</option>
+                <option value="burnup">Sprint burnup</option>
+                <option value="velocity">Velocity</option>
+                <option value="sprint">Sprint report</option>
+                <option value="cfd">Cumulative flow</option>
+                <option value="cycle">Cycle &amp; lead time</option>
+                <option value="created">Created vs resolved</option>
+              </select>
+            </div>
+            <div class="ws-field" id="ws-report-sprint-wrap">
+              <label for="ws-report-sprint">Sprint</label>
+              <select id="ws-report-sprint" class="input"></select>
+            </div>
+          </div>
+        </div>
+        <div class="card ws-report-card">
+          <div class="ws-chart-box" id="ws-report-chart-box"><canvas id="ws-report-chart" role="img" aria-label="Report chart"></canvas></div>
+          <div id="ws-report-body" aria-live="polite"></div>
+        </div>
+      </section>
+
+      <section class="ws-panel" id="panel-search" role="tabpanel" aria-labelledby="tab-search" hidden>
+        <div class="ws-panel-head"><h2 class="card-title">Search issues</h2></div>
+        <form class="card ws-search-form" id="ws-search-form" novalidate>
+          <label for="ws-query">Query</label>
+          <div class="ws-query-row">
+            <input id="ws-query" class="input ws-mono" autocomplete="off" spellcheck="false" aria-describedby="ws-query-help ws-query-error" placeholder='assignee = me AND status != Done ORDER BY due ASC' aria-keyshortcuts="/"/>
+            <button type="submit" class="btn btn-primary">Search</button>
+          </div>
+          <p class="ws-hint" id="ws-query-help">Fields: project, key, type, status, category, priority, assignee, reporter, watcher, labels, components, text, summary, description, due, start, created, updated, resolved, points, sprint, parent, department. Operators: = != &gt; &gt;= &lt; &lt;= ~ !~ IN, NOT IN, IS EMPTY. Functions: me(), now(), startOfDay(), openSprints(); relative dates like -7d.</p>
+          <p class="ws-query-error" id="ws-query-error" role="alert"></p>
+          <div class="ws-inline">
+            <label for="ws-filter-name" class="tm-sr-only">Filter name</label>
+            <input id="ws-filter-name" class="input ws-filter-name" placeholder="Name this filter" maxlength="120"/>
+            <label class="ws-check" data-needs="supervisor"><input type="checkbox" id="ws-filter-shared"/> Share with team</label>
+            <button type="button" class="btn btn-ghost btn-sm" data-act="save-filter" data-needs="write">Save filter</button>
+            <button type="button" class="btn btn-ghost btn-sm" data-act="export-csv">Export CSV</button>
+          </div>
+        </form>
+        <div class="ws-two-col">
+          <section class="card" aria-labelledby="ws-filters-title">
+            <h3 class="ws-h3" id="ws-filters-title">Saved filters</h3>
+            <div id="ws-filters"></div>
+          </section>
+          <section class="card" aria-labelledby="ws-results-title">
+            <h3 class="ws-h3" id="ws-results-title">Results</h3>
+            <div id="ws-results"></div>
+          </section>
+        </div>
+      </section>
+
+      <section class="ws-panel" id="panel-automation" role="tabpanel" aria-labelledby="tab-automation" hidden>
+        <div class="ws-panel-head">
+          <h2 class="card-title">Automation rules</h2>
+          <button type="button" class="btn btn-ghost btn-sm" data-act="scan-due" data-needs="org">Run due-soon scan</button>
+        </div>
+        <div class="ws-two-col">
+          <section class="card" aria-labelledby="ws-rules-title">
+            <h3 class="ws-h3" id="ws-rules-title">Rules</h3>
+            <div id="ws-rules"></div>
+          </section>
+          <section class="card" aria-labelledby="ws-rule-form-title" data-needs="configure">
+            <h3 class="ws-h3" id="ws-rule-form-title">New rule</h3>
+            <form id="ws-rule-form" novalidate></form>
+          </section>
+        </div>
+        <section class="card" aria-labelledby="ws-log-title">
+          <h3 class="ws-h3" id="ws-log-title">Execution log</h3>
+          <div id="ws-auto-log"></div>
+        </section>
+      </section>
+
+      <section class="ws-panel" id="panel-settings" role="tabpanel" aria-labelledby="tab-settings" hidden>
+        <div class="ws-panel-head"><h2 class="card-title">Project settings</h2></div>
+        <div class="ws-two-col">
+          <section class="card" aria-labelledby="ws-proj-title">
+            <h3 class="ws-h3" id="ws-proj-title">Project</h3>
+            <form id="ws-project-form" novalidate></form>
+            <h3 class="ws-h3" data-needs="supervisor">New project</h3>
+            <form id="ws-new-project-form" data-needs="supervisor" novalidate></form>
+          </section>
+          <section class="card" aria-labelledby="ws-wf-title">
+            <h3 class="ws-h3" id="ws-wf-title">Workflow</h3>
+            <form id="ws-workflow-form" novalidate></form>
+          </section>
+        </div>
+        <section class="card" aria-labelledby="ws-teams-title">
+          <h3 class="ws-h3" id="ws-teams-title">Teams notification templates</h3>
+          <div id="ws-teams"></div>
+        </section>
+      </section>
+    </main>
+  </div>
+</div>
+
+<!-- Issue detail drawer -->
+<div class="ws-overlay" id="ws-issue-overlay" hidden>
+  <div class="ws-drawer" role="dialog" aria-modal="true" aria-labelledby="ws-issue-title" id="ws-issue-dialog">
+    <div class="ws-drawer-head">
+      <h2 class="ws-drawer-title" id="ws-issue-title">Issue</h2>
+      <button type="button" class="btn btn-ghost btn-sm" data-act="close-dialog" aria-label="Close issue">Close</button>
+    </div>
+    <div class="ws-drawer-body" id="ws-issue-body"></div>
+  </div>
+</div>
+
+<!-- Create issue -->
+<div class="ws-overlay ws-overlay-center" id="ws-create-overlay" hidden>
+  <div class="modal-card ws-modal" role="dialog" aria-modal="true" aria-labelledby="ws-create-title">
+    <h2 class="ws-modal-title" id="ws-create-title">Create issue</h2>
+    <form id="ws-create-form" novalidate></form>
+  </div>
+</div>
+
+<!-- Generic prompt -->
+<div class="ws-overlay ws-overlay-center" id="ws-prompt-overlay" hidden>
+  <div class="modal-card ws-modal" role="dialog" aria-modal="true" aria-labelledby="ws-prompt-title">
+    <h2 class="ws-modal-title" id="ws-prompt-title">Confirm</h2>
+    <form id="ws-prompt-form" novalidate></form>
+  </div>
+</div>
+
+<!-- Keyboard help -->
+<div class="ws-overlay ws-overlay-center" id="ws-help-overlay" hidden>
+  <div class="modal-card ws-modal" role="dialog" aria-modal="true" aria-labelledby="ws-help-title">
+    <h2 class="ws-modal-title" id="ws-help-title">Keyboard shortcuts</h2>
+    <dl class="ws-shortcuts">
+      <dt><kbd class="tm-kbd">c</kbd></dt><dd>Create issue</dd>
+      <dt><kbd class="tm-kbd">/</kbd></dt><dd>Search issues</dd>
+      <dt><kbd class="tm-kbd">j</kbd> / <kbd class="tm-kbd">k</kbd></dt><dd>Next / previous issue</dd>
+      <dt><kbd class="tm-kbd">Enter</kbd></dt><dd>Open selected issue</dd>
+      <dt><kbd class="tm-kbd">e</kbd></dt><dd>Edit selected issue</dd>
+      <dt><kbd class="tm-kbd">?</kbd></dt><dd>This help</dd>
+      <dt><kbd class="tm-kbd">Esc</kbd></dt><dd>Close dialog</dd>
+    </dl>
+    <div class="ws-modal-actions"><button type="button" class="btn btn-primary" data-act="close-dialog">Got it</button></div>
+  </div>
+</div>
+
+<script src="/js/api.js?v=20261202v14"></script>
+<script src="/js/profile_settings.js?v=20261202v14"></script>
+<script src="/js/shell.js?v=20261202v14"></script>
+<script src="/vendor/chart.umd.min.js"></script>
+<script src="/js/workspace.js?v=20261202v14"></script>
+<script src="/js/workspace-views.js?v=20261202v14"></script>
+<script src="/js/workspace-admin.js?v=20261202v14"></script>
+</body>
+</html>

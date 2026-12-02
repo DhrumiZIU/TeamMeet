@@ -1,0 +1,26 @@
+# Secrets — never commit (copy .env.example to .env and fill in)
+.env
+.env.*
+!.env.example
+
+# Python / tooling
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Runtime data: user database, backups, voice data, recordings, downloaded models
+data/
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+logs/
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/

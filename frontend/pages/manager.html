@@ -1,0 +1,3501 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>TaskMeet — Manager Sprint &amp; Operations Hub</title>
+<script>try{document.documentElement.setAttribute("data-theme",localStorage.getItem("tm_theme")||"dark")}catch(_){}</script>
+<link rel="stylesheet" href="/css/theme.css?v=20261202v14"/>
+<script src="/vendor/chart.umd.min.js"></script>
+<style>
+.table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-md); }
+table.data-table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+table.data-table th, table.data-table td { padding: 0.65rem 0.78rem; border-bottom: 1px solid var(--border); text-align: left; }
+table.data-table th { background: var(--bg-subtle); color: var(--ink-muted); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; }
+table.data-table tr:hover td { background: var(--bg-subtle); }
+.live-pill {
+  display: inline-flex; align-items: center; gap: 0.45rem;
+  background: #141416; border: 1px solid #533F4D; border-radius: 999px;
+  padding: 0.4rem 0.9rem; font-size: 0.84rem; font-weight: 700; color: #FFFFFF;
+}
+.live-dot { width: 9px; height: 9px; border-radius: 50%; background: #94848E; }
+.live-dot.on { background: #EE7C53; box-shadow: 0 0 8px #EE7C53; }
+.timeline-row {
+  display: flex; gap: 0.8rem; align-items: flex-start;
+  padding: 0.7rem 0.85rem; background: var(--bg-subtle);
+  border: 1px solid var(--border); border-left: 4px solid var(--coral);
+  border-radius: 10px; margin-bottom: 0.55rem;
+}
+.timeline-row.unknown { border-left-color: var(--terracotta); background: var(--accent-soft); }
+.timeline-row.overlap { border-left-color: var(--crimson); }
+.chart-box { position: relative; height: 245px; }
+.section-panel { display: none; }
+.section-panel.active { display: block; }
+</style>
+</head>
+<body>
+<div class="sidebar-overlay" id="sidebar-overlay" onclick="closeMobileSidebar()"></div>
+
+<div class="app-shell">
+  <!-- Persistent Sidebar -->
+  <aside class="sidebar" id="app-sidebar">
+    <div class="sb-brand">
+      <div id="tm-sidebar-logo"></div>
+      <div class="sb-text">
+        <p class="sb-brand-title">TaskMeet</p>
+        <p class="sb-brand-sub" id="sb-role-sub">Manager Control Hub</p>
+      </div>
+    </div>
+
+    <nav class="sb-nav">
+      <div class="sb-section-label">Sprint &amp; Operations</div>
+      <button class="sb-link" id="nav-overview" onclick="switchView('overview')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        <span class="sb-text">Dashboard</span>
+      </button>
+      <button class="sb-link" id="nav-voice" onclick="switchView('voice')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3z"/><path d="M19 10v2a7 7 0 01-14 0v-2M12 19v4"/></svg>
+        <span class="sb-text">Voice Host &amp; Live Meeting</span>
+      </button>
+      <a class="sb-link" href="/pages/meetings.html">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h10M4 18h14"/><circle cx="19" cy="12" r="2"/></svg>
+        <span class="sb-text">Meetings &amp; Review</span>
+      </a>
+      <button class="sb-link" id="nav-tasks" onclick="switchView('tasks')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+        <span class="sb-text">Team Task Board</span>
+        <span class="sb-badge" id="sb-open-tasks">0</span>
+      </button>
+      <button class="sb-link" id="nav-team" onclick="switchView('team')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>
+        <span class="sb-text">Team &amp; Employees</span>
+        <span class="sb-badge" id="sb-team-count">0</span>
+      </button>
+
+      <div class="sb-section-label">Reports &amp; Intelligence</div>
+      <button class="sb-link" id="nav-summaries" onclick="switchView('summaries')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+        <span class="sb-text">Daily Reports &amp; Feedback</span>
+      </button>
+      <button class="sb-link" id="nav-analytics" onclick="switchView('analytics')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+        <span class="sb-text">Reports, Exports &amp; Analytics</span>
+      </button>
+      <button class="sb-link" id="nav-askai" onclick="switchView('askai')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+        <span class="sb-text">Ask-AI Assistant</span>
+      </button>
+
+      <div class="sb-section-label">Account</div>
+      <button class="sb-link" id="nav-profile" onclick="switchView('profile')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        <span class="sb-text">My Profile</span>
+      </button>
+      <button class="sb-link" id="nav-settings" onclick="switchView('settings')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+        <span class="sb-text">Settings &amp; Policy</span>
+      </button>
+    </nav>
+
+    <div class="sb-footer">
+      <div class="sb-user-card" onclick="switchView('profile')">
+        <div class="sb-avatar" id="sb-avatar">MG</div>
+        <div class="sb-user-meta">
+          <div class="sb-user-name" id="sb-user-name">Manager</div>
+          <div class="sb-user-role" id="sb-user-role">Loading…</div>
+        </div>
+      </div>
+      <button class="btn btn-danger btn-sm btn-block sb-logout-btn" onclick="logout()" title="Logout">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+        <span class="sb-text">Logout</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- Main Workspace -->
+  <div class="app-main">
+    <header class="shell-topbar">
+      <div class="shell-title-wrap">
+        <button class="sidebar-toggle-btn" onclick="toggleSidebar()" title="Collapse or Expand Sidebar">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
+        </button>
+        <div>
+          <h1 class="shell-page-title" id="hdr-name">TaskMeet Control Hub</h1>
+          <p class="shell-page-sub" id="hdr-meta">7 PM Voice Stand-Up · Analytics · Approvals · Exports</p>
+        </div>
+      </div>
+      <div class="nav-actions">
+        <div class="notif-wrap">
+          <button class="notif-btn" id="notif-btn" onclick="tmToggleNotifDrawer(this)">
+            Inbox
+            <span class="notif-count" id="notif-unread-count" style="display:none">0</span>
+          </button>
+          <div class="notif-drawer" id="notif-drawer">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.65rem">
+              <strong style="font-size:0.88rem">Notifications &amp; Alerts</strong>
+              <button class="btn btn-ghost btn-sm" onclick="tmMarkAllNotificationsRead()">Mark All Read</button>
+            </div>
+            <div id="notif-list"></div>
+          </div>
+        </div>
+        <button class="btn btn-ghost btn-sm" onclick="replayMgrTour()">? Guide</button>
+        <button class="btn btn-primary btn-sm" onclick="downloadExcel(false)">6-Sheet Excel</button>
+        <button class="btn btn-ghost btn-sm" onclick="openModal('export-modal')">PDF &amp; Reports</button>
+        <button class="btn btn-orange btn-sm" onclick="triggerStandupAlert()">Notify 7 PM Stand-Up</button>
+      </div>
+    </header>
+
+    <div class="shell-content">
+      <!-- VIEW 1: SPRINT DASHBOARD (CLEAN OVERVIEW: KPI, SPRINT BOARD, WORKLOAD & TRIAGE) -->
+      <section id="view-overview" class="section-panel">
+        <!-- Sprint Command & Progress Header -->
+        <section class="sprint-proj-banner" id="mgr-sprint-header">
+          <div class="sprint-breadcrumb">
+            <span class="sprint-proj-icon">TM</span>
+            <span>Sprint &amp; Operations</span>
+            <span>/</span>
+            <span>TaskMeet Sprints</span>
+            <span>/</span>
+            <strong style="color:var(--ink)">Dashboard</strong>
+          </div>
+          <div class="sprint-top">
+            <div>
+              <h2 class="sprint-title">
+                Team Dashboard
+              </h2>
+              <p class="muted" id="mgr-sprint-sub" style="margin:0.2rem 0 0;font-size:0.84rem;color:var(--ink-muted)">
+                Loading sprint velocity, assignee workload, and open deliverables…
+              </p>
+            </div>
+            <div style="display:flex;gap:0.45rem;flex-wrap:wrap;align-items:center">
+              <button class="btn btn-primary btn-sm" onclick="openAddTaskModal()">+ Create Task</button>
+              <button class="btn btn-orange btn-sm" onclick="switchView('voice')">Voice Host &amp; Live Meeting →</button>
+              <button class="btn btn-dark btn-sm" onclick="switchView('tasks')">Open Team Board →</button>
+              <button class="btn btn-ghost btn-sm" onclick="runCarryForward()">Carry Forward Overdue</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="kpi-grid">
+          <div class="kpi-card espresso" style="cursor:pointer" onclick="switchView('team')"><div class="kpi-label">Team Members</div><div class="kpi-val" id="kpi-team">0</div></div>
+          <div class="kpi-card" style="cursor:pointer" onclick="switchView('voice')"><div class="kpi-label">Voice Enrolled</div><div class="kpi-val" id="kpi-enrolled">0</div></div>
+          <div class="kpi-card amber" style="cursor:pointer" onclick="setTaskSubTab('open');switchView('tasks')"><div class="kpi-label">Open / Pending Tasks</div><div class="kpi-val" id="kpi-pending">0</div></div>
+          <div class="kpi-card emerald" style="cursor:pointer" onclick="setTaskSubTab('completed');switchView('tasks')"><div class="kpi-label">Completed Tasks</div><div class="kpi-val" id="kpi-done">0</div></div>
+          <div class="kpi-card crimson" style="cursor:pointer" onclick="switchView('analytics')"><div class="kpi-label">Security Alerts</div><div class="kpi-val" id="kpi-spoof">0</div></div>
+        </section>
+
+        <!-- Team Workload & Capacity + Need Attention Grid -->
+        <div class="grid-2" style="margin-bottom:1.25rem">
+          <section class="card" style="margin-bottom:0">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Team Workload &amp; Capacity</h3>
+                <p style="margin:0.15rem 0 0;font-size:0.82rem;color:var(--ink-muted)">Open tasks &amp; estimated hours per teammate (click a person to open their tasks on the Team Board)</p>
+              </div>
+              <button class="btn btn-ghost btn-sm" onclick="mgrOpenSwimlanes()">By Assignee →</button>
+            </div>
+            <div id="mgr-workload-card"></div>
+          </section>
+
+          <section class="card" style="margin-bottom:0">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Sprint Triage &amp; Need Attention</h3>
+                <p style="margin:0.15rem 0 0;font-size:0.82rem;color:var(--ink-muted)">Overdue deliverables, active blockers, raised issues &amp; escalations</p>
+              </div>
+              <button class="btn btn-ghost btn-sm" onclick="switchView('tasks')">Open Board →</button>
+            </div>
+            <div id="need-attention-list"></div>
+          </section>
+        </div>
+      </section>
+
+      <!-- VIEW 2: VOICE HOST, LIVE MEETING, RECORDINGS & MEETING SUMMARIES -->
+      <section id="view-voice" class="section-panel">
+        <section class="card" style="padding:0.95rem 1.2rem;margin-bottom:1rem">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:0.75rem;flex-wrap:wrap">
+            <div>
+              <h3 class="card-title" style="margin:0">Live Meeting Studio, Speaker ID &amp; Meeting Summaries</h3>
+              <p style="margin:0.2rem 0 0;font-size:0.82rem;color:var(--ink-muted)">Host 7:00 PM voice meetings, monitor live speaker detection, listen to the 60s digest, and review saved recordings.</p>
+            </div>
+            <div style="display:flex;gap:0.45rem;flex-wrap:wrap;align-items:center">
+              <button class="btn btn-ghost btn-sm" onclick="switchView('overview')">← Sprint Dashboard</button>
+              <a class="btn btn-dark btn-sm" href="/pages/meetings.html">Meetings &amp; Review Archive →</a>
+              <button class="btn btn-primary btn-sm" onclick="switchView('summaries')">All Daily Summaries →</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Multilingual Voice Stand-Up & AI Meeting Host -->
+        <section class="voice-hub">
+          <div class="card-header" style="margin-bottom:0.65rem">
+            <div>
+              <h2 style="margin:0;font-size:1.15rem">7:00 PM Team Stand-Up &amp; AI Meeting Host</h2>
+              <p class="muted" style="margin:0.2rem 0 0">
+                Accepts English, Hindi &amp; Gujarati speech → translates to English, runs speaker queue, and extracts genuine tasks.
+              </p>
+            </div>
+            <div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap">
+              <span class="host-timer-pill" id="host-timer-pill">AI Host Timer: 05:00</span>
+              <select class="input" id="asr-lang" style="width:auto;min-width:185px;background:#141416;color:#FFFFFF;border-color:#533F4D">
+                <option value="auto">Auto Detect Voice (EN / HI / GU)</option>
+                <option value="en">English Speech</option>
+                <option value="hi">Hindi Speech → English</option>
+                <option value="gu">Gujarati Speech → English</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- AI Host Speaker Queue -->
+          <div id="host-queue-bar" style="background:rgba(255,255,255,0.06);border-radius:10px;padding:0.6rem 0.85rem;margin-bottom:0.65rem;font-size:0.81rem;color:#FFFFFF">
+            Loading speaker queue…
+          </div>
+          <div id="mgr-live-feature-bar" style="display:flex;gap:0.5rem;flex-wrap:wrap;align-items:center;margin-bottom:0.6rem"></div>
+
+          <div style="display:flex;align-items:center;gap:0.7rem;margin:0.65rem 0;flex-wrap:wrap">
+            <div class="meter-track" style="min-width:160px"><div class="meter-fill" id="voice-level"></div></div>
+            <span style="font-size:0.84rem;font-weight:700;min-width:44px" id="voice-timer">0:00</span>
+            <span class="live-pill">
+              <span class="live-dot" id="ws-dot"></span>
+              <span id="ws-label">Live Stream Idle</span>
+            </span>
+          </div>
+          <canvas class="waveform-canvas" id="voice-wave-canvas" width="680" height="44" style="display:none;height:44px;margin-bottom:0.7rem"></canvas>
+
+          <div style="display:flex;gap:0.6rem;flex-wrap:wrap;align-items:center">
+            <button class="btn btn-orange" id="btn-rec-single" onclick="startSingleRec()">Record Speaker (Save Only)</button>
+            <button class="btn btn-amber" id="btn-stop-single" style="display:none" onclick="stopSingleRec()">Stop &amp; Save Recording</button>
+
+            <button class="btn btn-primary" id="btn-rec-meeting" onclick="startMeetingRec()">Start Live Stream Meeting</button>
+            <button class="btn btn-amber" id="btn-stop-meeting" style="display:none" onclick="stopMeetingRec()">Stop Live Meeting &amp; Assign</button>
+
+            <label class="btn btn-dark" style="cursor:pointer">
+              Upload Single Voice
+              <input type="file" accept="audio/*" style="display:none" onchange="uploadSingleAudio(this)"/>
+            </label>
+            <label class="btn btn-dark" style="cursor:pointer">
+              Upload Meeting (Diarize)
+              <input type="file" accept="audio/*" style="display:none" onchange="uploadMeetingAudio(this)"/>
+            </label>
+          </div>
+          <p id="voice-status" class="muted" style="margin:0.65rem 0 0"></p>
+          <div id="live-speaker-hud" style="display:none;margin-top:0.65rem;padding:0.65rem 0.85rem;border-radius:10px;background:#141416;border:1px solid #533F4D;color:#FFFFFF;font-size:0.82rem"></div>
+          <div id="live-feed-box" style="display:none;margin-top:0.55rem;background:rgba(20,20,22,0.85);border:1px solid #533F4D;border-radius:10px;padding:0.65rem 0.85rem;max-height:150px;overflow-y:auto;font-size:0.82rem;color:#FFFFFF"></div>
+
+          <!-- Unknown Speaker Clarification Banner -->
+          <div id="clarify-box" class="clarify-banner" style="display:none">
+            <p style="margin:0 0 0.65rem;font-weight:800;color:var(--coral)" id="clarify-prompt"></p>
+            <div style="display:flex;gap:0.6rem;flex-wrap:wrap;align-items:center">
+              <button class="btn btn-danger btn-sm" id="btn-clarify-rec" onclick="startClarifyRec()">Speak Name &amp; Update</button>
+              <button class="btn btn-amber btn-sm" id="btn-clarify-stop" style="display:none" onclick="stopClarifyRec()">Stop Clarification</button>
+              <select class="input" id="clarify-select" style="max-width:220px"><option value="">-- Select Employee --</option></select>
+              <button class="btn btn-primary btn-sm" onclick="submitClarifySelect()">Confirm &amp; Assign Tasks</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Latest Voice / Diarization Result Card -->
+        <section class="card" id="latest-card" style="display:none;border-top:4px solid var(--coral)">
+          <div class="card-header">
+            <h3 class="card-title" id="latest-title">Processed Voice Result</h3>
+            <span class="badge badge-emerald" id="latest-badge">English Summary</span>
+          </div>
+          <div id="latest-content"></div>
+        </section>
+
+        <!-- 60-Second Commute Audio Digest Banner -->
+        <section class="hero-banner">
+          <div style="flex:1;min-width:240px">
+            <div style="display:flex;gap:0.45rem;align-items:center;margin-bottom:0.25rem;flex-wrap:wrap">
+              <span class="badge badge-amber">60-Second Executive Meeting Digest</span>
+              <span class="badge badge-stone" id="digest-duration">~30s audio</span>
+            </div>
+            <p style="margin:0;font-size:0.86rem;color:var(--ink)" id="digest-script-preview">Loading executive meeting digest…</p>
+          </div>
+          <div style="display:flex;gap:0.5rem;flex-wrap:wrap">
+            <button class="btn btn-orange btn-sm" onclick="playMeetingDigest()">Play Audio Digest</button>
+            <button class="btn btn-ghost btn-sm" onclick="stopDigestSpeech()">Stop Audio</button>
+          </div>
+        </section>
+
+        <!-- Saved Stand-Up & Meeting Recordings (By Date) -->
+        <section class="card" id="saved-recordings-card" style="display:none">
+          <div class="card-header" style="margin-bottom:0.55rem">
+            <div>
+              <h3 class="card-title">Saved Voice Recordings (Organized by Date)</h3>
+              <p style="margin:0.15rem 0 0;font-size:0.8rem;color:var(--ink-muted)">Every live speaker or team meeting recording is saved automatically with date &amp; time.</p>
+            </div>
+            <button class="btn btn-ghost btn-sm" onclick="loadSavedRecordings()">Refresh</button>
+          </div>
+          <div id="saved-recordings-list"></div>
+        </section>
+
+        <!-- Verification Stepper + Recent Meeting Summaries -->
+        <div class="grid-2" style="margin-bottom:1.25rem">
+          <section class="card" style="margin-bottom:0">
+            <div class="card-header" style="margin-bottom:0.7rem">
+              <div>
+                <h3 class="card-title">Verification &amp; Summary Overview</h3>
+                <p style="margin:0.15rem 0 0;font-size:0.8rem;color:var(--ink-muted)">7:00 PM Stand-Up → AI Translation → Employee Review → Direct Task Assignment</p>
+              </div>
+              <span class="badge badge-emerald" id="ov-cycle-status">On Track</span>
+            </div>
+            <div class="wf-stepper" id="ov-stepper"></div>
+          </section>
+
+          <section class="card" style="margin-bottom:0">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Recent Meeting Summaries</h3>
+                <p style="margin:0.15rem 0 0;font-size:0.82rem;color:var(--ink-muted)">Latest speaker updates, approval status &amp; extracted tasks</p>
+              </div>
+              <div style="display:flex;gap:0.4rem;flex-wrap:wrap">
+                <a class="btn btn-ghost btn-sm" href="/pages/meetings.html">Meetings &amp; Review →</a>
+                <button class="btn btn-ghost btn-sm" onclick="switchView('summaries')">All Summaries →</button>
+              </div>
+            </div>
+            <div id="overview-summaries-preview"></div>
+          </section>
+        </div>
+      </section>
+
+      <!-- VIEW 3: DAILY REPORTS & FEEDBACK -->
+      <section id="view-summaries" class="section-panel">
+        <section class="card" id="mgr-feedback-composer" style="border-top:4px solid var(--coral)">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">Give Feedback</h3>
+              <p style="margin:0.15rem 0 0;font-size:0.82rem;color:var(--ink-muted)">Send feedback and a rating to any team member — on one of their daily reports or as general feedback. They are notified right away.</p>
+            </div>
+          </div>
+          <div class="grid-2" style="gap:0.65rem;margin-bottom:0.65rem">
+            <div>
+              <label class="field-label" for="fbc-member">Team Member</label>
+              <select class="input" id="fbc-member" onchange="mgrFillFeedbackReports()"></select>
+            </div>
+            <div>
+              <label class="field-label" for="fbc-report">Feedback On</label>
+              <select class="input" id="fbc-report"></select>
+            </div>
+          </div>
+          <label class="field-label" for="fbc-msg">Feedback</label>
+          <textarea class="input" id="fbc-msg" rows="3" placeholder="e.g. Great job closing the API integration this week. Please share blockers earlier next sprint."></textarea>
+          <div style="display:flex;justify-content:flex-end;align-items:center;gap:0.55rem;flex-wrap:wrap;margin-top:0.7rem">
+            <label class="field-label" for="fbc-rate" style="margin:0">Rating</label>
+            <select class="input" id="fbc-rate" style="width:auto">
+              <option value="">No rating</option><option value="5">5 ★</option><option value="4">4 ★</option><option value="3">3 ★</option><option value="2">2 ★</option><option value="1">1 ★</option>
+            </select>
+            <button class="btn btn-primary" id="fbc-send" onclick="mgrSendComposerFeedback()">Send Feedback</button>
+          </div>
+        </section>
+        <div id="mgr-reports-list"></div>
+      </section>
+
+      <!-- VIEW 4: TASKS & APPROVAL / SEND-ALL GATE -->
+      <section id="view-tasks" class="section-panel"></section>
+
+      <!-- VIEW 5: TEAM & EMPLOYEE DIRECTORY (WITH EDIT) -->
+      <section id="view-team" class="section-panel"></section>
+
+      <!-- VIEW 6: REPORTS, EXPORTS, ANALYTICS & FAIR SCORES -->
+      <section id="view-analytics" class="section-panel">
+        <section class="card" id="analytics-reports-center">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">Reports &amp; Export Center</h3>
+              <p style="margin:0.15rem 0 0;font-size:0.82rem;color:var(--ink-muted)">Export sprint KPIs, task velocity, multi-sheet Excel workbooks, PDF stand-up reports &amp; meeting minutes.</p>
+            </div>
+            <a class="btn btn-dark btn-sm" href="/pages/meetings.html">Open Meeting Minutes &amp; Exports →</a>
+          </div>
+          <div style="display:flex;gap:0.55rem;flex-wrap:wrap;align-items:center">
+            <button class="btn btn-primary btn-sm" onclick="downloadExcel(false)">6-Sheet Excel (All Data)</button>
+            <button class="btn btn-amber btn-sm" onclick="downloadExcel(true)">6-Sheet Excel (This Week)</button>
+            <button class="btn btn-dark btn-sm" onclick="downloadPdf('daily', false)">Daily Stand-Up PDF</button>
+            <button class="btn btn-dark btn-sm" onclick="downloadPdf('weekly', false)">Weekly Sprint PDF</button>
+            <button class="btn btn-ghost btn-sm" onclick="downloadPdf('monthly', false)">Monthly Summary PDF</button>
+            <button class="btn btn-ghost btn-sm" onclick="downloadPdf('weekly', true)">My Team Only PDF</button>
+          </div>
+        </section>
+        <div class="grid-2">
+          <div class="card"><div class="card-header"><h3 class="card-title">Verification Outcomes Breakdown</h3></div><div class="chart-box"><canvas id="chart-outcomes"></canvas></div></div>
+          <div class="card"><div class="card-header"><h3 class="card-title">Similarity Score Distribution</h3></div><div class="chart-box"><canvas id="chart-scores"></canvas></div></div>
+        </div>
+        <div class="grid-2">
+          <div class="card"><div class="card-header"><h3 class="card-title">Daily FRR / Reject Rate Trend</h3></div><div class="chart-box"><canvas id="chart-frr"></canvas></div></div>
+          <div class="card" id="analytics-health-card"></div>
+        </div>
+        <div id="fair-scores-section"></div>
+        <div class="card" id="analytics-actions-card"></div>
+      </section>
+
+      <!-- VIEW 7: ASK-AI (TEXT & VOICE) -->
+      <section id="view-askai" class="section-panel">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">Ask-AI Assistant</h3>
+              <p style="margin:0.15rem 0 0;font-size:0.82rem;color:var(--ink-muted)">Ask about your team's tasks, deadlines, blockers, daily reports or a specific teammate — type or speak.</p>
+            </div>
+          </div>
+          <div style="display:flex;gap:0.55rem;flex-wrap:wrap;margin-bottom:0.85rem">
+            <input class="input" id="ask-input" placeholder="e.g. What did Harsh complete this week? Which tasks are due today?" style="flex:1;min-width:240px" onkeydown="if(event.key==='Enter'){event.preventDefault();runAskAI();}"/>
+            <button class="btn btn-primary" id="btn-ask-ai" onclick="runAskAI()">Ask AI</button>
+            <button class="btn btn-orange" id="btn-ask-voice" onclick="startAskVoice()">Speak Question</button>
+            <button class="btn btn-amber" id="btn-ask-voice-stop" style="display:none" onclick="stopAskVoice()">Stop Voice Question</button>
+          </div>
+          <div style="display:flex;gap:0.4rem;flex-wrap:wrap;margin-bottom:1rem">
+            <button class="btn btn-ghost btn-sm" onclick="quickAsk('Give me a team summary')">Team summary</button>
+            <button class="btn btn-ghost btn-sm" onclick="quickAsk('Who has the most pending tasks?')">Most pending tasks</button>
+            <button class="btn btn-ghost btn-sm" onclick="quickAsk('Which tasks are due today?')">Due today</button>
+            <button class="btn btn-ghost btn-sm" onclick="quickAsk('What is overdue?')">Overdue</button>
+            <button class="btn btn-ghost btn-sm" onclick="quickAsk('What is blocked?')">Blockers</button>
+            <button class="btn btn-ghost btn-sm" onclick="quickAsk('Which project is delayed?')">Delayed projects</button>
+            <button class="btn btn-ghost btn-sm" onclick="quickAsk('Who is free to take a new task?')">Who has capacity?</button>
+            <button class="btn btn-ghost btn-sm" onclick="quickAsk('What was completed this week?')">Done this week</button>
+          </div>
+          <div id="ask-answer-box" style="display:none;background:var(--bg);border:1px solid var(--border-strong);border-left:4px solid var(--emerald);border-radius:10px;padding:1rem">
+            <pre id="ask-answer-text" style="margin:0;white-space:pre-wrap;font-family:inherit;font-size:0.92rem"></pre>
+            <div id="ask-sources" style="margin-top:0.65rem;display:flex;gap:0.4rem;flex-wrap:wrap"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 9: PROFILE -->
+      <section id="view-profile" class="section-panel"></section>
+
+      <!-- VIEW 10: SETTINGS & POLICY -->
+      <section id="view-settings" class="section-panel"></section>
+    </div>
+  </div>
+</div>
+
+<!-- Export Center Modal (Excel 6-Sheet, Client-Ready, Daily/Weekly/Monthly PDF) -->
+<div class="modal-backdrop" id="export-modal">
+  <div class="modal-card">
+    <h3 style="margin:0 0 0.45rem">TaskMeet Excel &amp; PDF Report Center</h3>
+    <p style="font-size:0.84rem;color:var(--ink-muted);margin:0 0 1rem">
+      Download multi-sheet Excel workbooks or vector-text PDFs (scoped to your department if Sub-Manager).
+    </p>
+    <div style="display:grid;gap:0.6rem">
+      <button class="btn btn-primary btn-block" onclick="downloadExcel(false)">Full Team Excel (All 6 Spec Sheets + Per-Employee Tabs)</button>
+      <button class="btn btn-amber btn-block" onclick="downloadExcel(true)">Client-Ready Excel (Project Milestones Only · Internal Hidden)</button>
+      <div class="grid-2" style="gap:0.5rem">
+        <button class="btn btn-dark" onclick="downloadPdf('daily', false)">Daily Report PDF</button>
+        <button class="btn btn-dark" onclick="downloadPdf('weekly', false)">Weekly Report PDF</button>
+        <button class="btn btn-dark" onclick="downloadPdf('monthly', false)">Monthly Report PDF</button>
+        <button class="btn btn-ghost" onclick="downloadPdf('weekly', true)">Client Status PDF</button>
+      </div>
+    </div>
+    <div style="margin-top:1rem;text-align:right">
+      <button class="btn btn-ghost btn-sm" onclick="closeModal('export-modal')">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- Broadcast Preview Modal -->
+<div class="modal-backdrop" id="preview-modal">
+  <div class="modal-card">
+    <h3 style="margin:0 0 0.65rem">Per-Employee Broadcast Preview</h3>
+    <div id="preview-body" style="font-size:0.86rem;margin-bottom:1rem"></div>
+    <div style="text-align:right">
+      <button class="btn btn-ghost btn-sm" onclick="closeModal('preview-modal')">Close Preview</button>
+    </div>
+  </div>
+</div>
+
+<!-- Edit Task Modal -->
+<div class="modal-backdrop" id="edit-task-modal">
+  <div class="modal-card">
+    <h3 style="margin:0 0 1rem">Edit Task</h3>
+    <input type="hidden" id="edit-id"/>
+    <div style="margin-bottom:0.7rem"><label class="field-label">Title</label><input class="input" id="edit-title"/></div>
+    <div style="margin-bottom:0.7rem"><label class="field-label">Assignee</label><select class="input" id="edit-assignee"></select></div>
+    <div class="grid-2" style="margin-bottom:0.7rem">
+      <div><label class="field-label">Priority</label><select class="input" id="edit-prio"><option>High</option><option>Medium</option><option>Low</option></select></div>
+      <div><label class="field-label">Status</label><select class="input" id="edit-status"><option>Pending</option><option>In Progress</option><option>Completed</option></select></div>
+    </div>
+    <div class="grid-2" style="margin-bottom:0.7rem">
+      <div><label class="field-label">Project</label><input class="input" id="edit-project"/></div>
+      <div><label class="field-label">Deadline</label><input class="input" type="date" id="edit-deadline"/></div>
+    </div>
+    <div style="margin-bottom:1rem"><label class="field-label">Manager Notes</label><textarea class="input" rows="2" id="edit-notes"></textarea></div>
+    <div style="display:flex;gap:0.6rem;justify-content:flex-end">
+      <button class="btn btn-ghost" onclick="closeModal('edit-task-modal')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveTaskEdit()">Save Changes</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add Task Modal with AI Smart-Assign -->
+<div class="modal-backdrop" id="add-task-modal">
+  <div class="modal-card">
+    <h3 style="margin:0 0 0.75rem">Assign New Task</h3>
+    <div id="smart-assign-strip" style="background:var(--amber-soft);border-radius:8px;padding:0.6rem 0.75rem;font-size:0.8rem;margin-bottom:0.8rem">Loading AI Smart-Assign suggestion…</div>
+    <div style="margin-bottom:0.7rem"><label class="field-label">Title</label><input class="input" id="add-title"/></div>
+    <div style="margin-bottom:0.7rem"><label class="field-label">Assignee</label><select class="input" id="add-assignee"></select></div>
+    <div class="grid-2" style="margin-bottom:0.7rem">
+      <div><label class="field-label">Priority</label><select class="input" id="add-prio"><option>Medium</option><option>High</option><option>Low</option></select></div>
+      <div><label class="field-label">Complexity</label><select class="input" id="add-complexity"><option>Medium</option><option>High</option><option>Low</option></select></div>
+    </div>
+    <div class="grid-2" style="margin-bottom:0.7rem">
+      <div><label class="field-label">Project</label><input class="input" id="add-project" value="General"/></div>
+      <div><label class="field-label">Deadline</label><input class="input" type="date" id="add-deadline"/></div>
+    </div>
+    <div style="margin-bottom:1rem"><label class="field-label">Notes / Attachment Link</label><textarea class="input" rows="2" id="add-notes"></textarea></div>
+    <div style="display:flex;gap:0.6rem;justify-content:flex-end">
+      <button class="btn btn-ghost" onclick="closeModal('add-task-modal')">Cancel</button>
+      <button class="btn btn-primary" onclick="createNewTask()">Assign Task</button>
+    </div>
+  </div>
+</div>
+
+<!-- Create User Modal (Admin & Manager — Employee, Sub-Manager, Manager, Auditor) -->
+<div class="modal-backdrop" id="add-user-modal">
+  <div class="modal-card">
+    <h3 style="margin:0 0 0.35rem">Add Employee</h3>
+    <p style="font-size:0.8rem;color:var(--ink-muted);margin:0 0 0.9rem">
+      Create a team login below. When they sign in for the first time, TaskMeet guides them through recording their 6-sample Voice Profile.
+    </p>
+    <div style="margin-bottom:0.7rem"><label class="field-label">Full Name</label><input class="input" id="nu-name" placeholder="e.g. Priya Patel"/></div>
+    <div style="margin-bottom:0.7rem"><label class="field-label">Username</label><input class="input" id="nu-user" placeholder="e.g. priya"/></div>
+    <div style="margin-bottom:0.7rem"><label class="field-label">Email</label><input class="input" id="nu-email" type="email" placeholder="priya@company.com"/></div>
+    <div style="margin-bottom:0.7rem"><label class="field-label">Microsoft Teams ID / Email (Free Direct Notifications)</label><input class="input" id="nu-teams" type="email" placeholder="priya@company.com (optional)"/></div>
+    <div class="grid-2" style="margin-bottom:0.7rem">
+      <div>
+        <label class="field-label">Role</label>
+        <select class="input" id="nu-role"></select>
+      </div>
+      <div><label class="field-label">Department</label><input class="input" id="nu-dept" value="Engineering"/></div>
+    </div>
+    <div style="margin-bottom:1rem"><label class="field-label">Initial Password (min 8 chars, 1 upper, 1 digit, 1 special)</label><input class="input" id="nu-pw" type="password" autocomplete="new-password" placeholder="e.g. Welcome@123!"/></div>
+    <div style="display:flex;gap:0.6rem;justify-content:flex-end">
+      <button class="btn btn-ghost" onclick="closeModal('add-user-modal')">Cancel</button>
+      <button class="btn btn-primary" id="nu-save-btn" onclick="createUser()">Create Team Member</button>
+    </div>
+  </div>
+</div>
+
+<!-- Edit Employee / Sub-Manager Details Modal -->
+<div class="modal-backdrop" id="edit-user-modal">
+  <div class="modal-card" style="max-width:540px">
+    <h3 style="margin:0 0 0.25rem">Edit Employee Details</h3>
+    <p id="eu-sub" style="margin:0 0 0.85rem;font-size:0.8rem;color:var(--ink-muted)">Update team member profile, department, Teams ID, or password</p>
+    <input type="hidden" id="eu-id"/>
+    <div class="grid-2" style="gap:0.6rem;margin-bottom:0.6rem">
+      <div><label class="field-label">Full Name</label><input class="input" id="eu-name"/></div>
+      <div><label class="field-label">Username</label><input class="input" id="eu-user"/></div>
+      <div><label class="field-label">Work Email</label><input class="input" id="eu-email" type="email"/></div>
+      <div><label class="field-label">Microsoft Teams ID</label><input class="input" id="eu-teams" placeholder="Optional"/></div>
+      <div><label class="field-label">Department</label><input class="input" id="eu-dept"/></div>
+      <div>
+        <label class="field-label">Role</label>
+        <select class="input" id="eu-role">
+          <option value="employee">Employee</option>
+          <option value="sub_manager">Sub-Manager</option>
+        </select>
+      </div>
+    </div>
+    <label class="field-label">Reset Password (leave blank to keep unchanged)</label>
+    <input class="input" id="eu-pw" type="password" autocomplete="new-password" placeholder="Optional new strong password" style="margin-bottom:0.75rem"/>
+    <label style="display:flex;align-items:center;gap:0.45rem;font-size:0.85rem;font-weight:700;cursor:pointer;margin-bottom:1rem">
+      <input type="checkbox" id="eu-leave" style="width:17px;height:17px;accent-color:var(--coral)"/> Currently On Leave
+    </label>
+    <div style="display:flex;gap:0.6rem;justify-content:flex-end">
+      <button class="btn btn-ghost" onclick="closeModal('edit-user-modal')">Cancel</button>
+      <button class="btn btn-primary" id="eu-save-btn" onclick="submitEditUser()">Save Changes</button>
+    </div>
+  </div>
+</div>
+
+<!-- Report Misidentification Modal -->
+<div class="modal-backdrop" id="misid-modal">
+  <div class="modal-card">
+    <h3 style="margin:0 0 0.8rem">Log Misidentification Feedback</h3>
+    <div style="margin-bottom:0.7rem"><label class="field-label">Actual Speaker</label><select class="input" id="mis-true"></select></div>
+    <div style="margin-bottom:0.7rem"><label class="field-label">System Predicted Speaker</label><select class="input" id="mis-pred"></select></div>
+    <div style="margin-bottom:1rem"><label class="field-label">Feedback / Condition Notes</label><textarea class="input" rows="2" id="mis-fb" placeholder="e.g. Background fan noise during stand-up"></textarea></div>
+    <div style="display:flex;gap:0.6rem;justify-content:flex-end">
+      <button class="btn btn-ghost" onclick="closeModal('misid-modal')">Cancel</button>
+      <button class="btn btn-primary" onclick="submitMisid()">Save Feedback</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add Multi-Condition Sample Modal -->
+<div class="modal-backdrop" id="add-sample-modal">
+  <div class="modal-card">
+    <h3 style="margin:0 0 0.5rem">Add Extra Voice Sample (Multi-Condition)</h3>
+    <p style="font-size:0.85rem;color:var(--ink-muted);margin:0 0 0.9rem">Upload an extra 6–12s audio clip from a new environment or headset.</p>
+    <input class="input" type="file" id="extra-sample-file" accept="audio/*" style="margin-bottom:1rem"/>
+    <div style="display:flex;gap:0.6rem;justify-content:flex-end">
+      <button class="btn btn-ghost" onclick="closeModal('add-sample-modal')">Cancel</button>
+      <button class="btn btn-primary" onclick="uploadExtraSample()">Upload &amp; Update Centroid</button>
+    </div>
+  </div>
+</div>
+
+<!-- Re-record Voice Modal -->
+<div class="modal-backdrop" id="rerecord-modal">
+  <div class="modal-card">
+    <h3 style="margin:0 0 0.5rem">Re-record Voice Profile</h3>
+    <p style="font-size:0.86rem;color:var(--ink-muted);margin:0 0 1rem">Confirm your password to clear your current template and re-enroll.</p>
+    <label class="field-label">Password</label>
+    <input class="input" type="password" id="rerecord-pw" style="margin-bottom:1rem"/>
+    <div style="display:flex;gap:0.6rem;justify-content:flex-end">
+      <button class="btn btn-ghost" onclick="closeModal('rerecord-modal')">Cancel</button>
+      <button class="btn btn-danger" onclick="doReRecord()">Reset &amp; Re-enroll</button>
+    </div>
+  </div>
+</div>
+
+<!-- Slide-Over Task Detail & Telemetry Drawer -->
+<div class="task-drawer-backdrop" id="task-detail-drawer" onclick="if(event.target===this) closeTaskDetailDrawer()">
+  <div class="task-drawer" role="dialog" aria-label="Task Detail Inspector">
+    <div class="task-drawer-head">
+      <div style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap">
+        <span class="task-type-badge task" id="td-type-badge">◆</span>
+        <span class="task-id-key" id="td-key">TM-0000</span>
+        <span style="font-size:0.82rem;color:var(--ink-muted);font-weight:600" id="td-project-crumb">TaskMeet Operations</span>
+      </div>
+      <div style="display:flex;gap:0.4rem;flex-wrap:wrap">
+        <button class="btn btn-dark btn-sm" id="td-teams-btn" type="button">Send to Teams</button>
+        <button class="btn btn-danger btn-sm" id="td-del-btn" type="button">Delete</button>
+        <button class="btn btn-ghost btn-sm" type="button" onclick="closeTaskDetailDrawer()" title="Close Drawer">✕ Close</button>
+      </div>
+    </div>
+    <div class="task-drawer-body">
+      <div>
+        <input type="hidden" id="td-id"/>
+        <div style="margin-bottom:0.9rem">
+          <label class="field-label" for="td-title">Task Summary</label>
+          <input class="input" id="td-title" style="font-weight:700;font-size:1rem"/>
+        </div>
+        <div style="margin-bottom:0.9rem">
+          <label class="field-label" for="td-notes">Description &amp; Manager Notes</label>
+          <textarea class="input" rows="4" id="td-notes" placeholder="Add acceptance criteria, deliverable notes, or blockers…"></textarea>
+        </div>
+        <div id="td-issue-box" style="display:none;margin-bottom:0.85rem;padding:0.7rem 0.9rem;border-radius:10px;background:var(--crimson-soft);color:var(--crimson-ink);font-size:0.83rem"></div>
+        <div id="td-proof-box" style="display:none;margin-bottom:0.85rem;padding:0.7rem 0.9rem;border-radius:10px;background:var(--proof-bg);color:var(--proof-ink);font-size:0.83rem"></div>
+        <div class="task-drawer-meta-box" id="td-timing-box"></div>
+      </div>
+      <div>
+        <div class="task-drawer-meta-box" style="margin-bottom:0.95rem">
+          <div style="margin-bottom:0.75rem">
+            <label class="field-label" for="td-status">Workflow Status</label>
+            <select class="input" id="td-status">
+              <option value="Pending">To Do / Pending</option>
+              <option value="In Progress">In Progress</option>
+              <option value="Completed">Completed (Done)</option>
+            </select>
+          </div>
+          <div style="margin-bottom:0.75rem">
+            <label class="field-label" for="td-assignee">Assignee</label>
+            <div style="display:flex;gap:0.4rem">
+              <select class="input" id="td-assignee" style="flex:1"></select>
+              <button class="btn btn-primary btn-sm" type="button" onclick="taskDrawerQuickAssign()" title="Reassign & Notify App + Teams">Notify</button>
+            </div>
+          </div>
+          <div class="grid-2" style="gap:0.65rem;margin-bottom:0.75rem">
+            <div>
+              <label class="field-label" for="td-priority">Priority</label>
+              <select class="input" id="td-priority"><option>High</option><option>Medium</option><option>Low</option></select>
+            </div>
+            <div>
+              <label class="field-label" for="td-complexity">Complexity</label>
+              <select class="input" id="td-complexity"><option>Low</option><option>Medium</option><option>High</option></select>
+            </div>
+          </div>
+          <div class="grid-2" style="gap:0.65rem;margin-bottom:0.75rem">
+            <div><label class="field-label" for="td-project">Project / Stream</label><input class="input" id="td-project"/></div>
+            <div><label class="field-label" for="td-deadline">Due Date</label><input class="input" type="date" id="td-deadline"/></div>
+          </div>
+          <div id="td-workflow-badges" style="display:flex;gap:0.35rem;flex-wrap:wrap;margin-bottom:0.75rem"></div>
+          <div id="td-approve-wrap" style="display:none">
+            <button class="btn btn-amber btn-sm btn-block" id="td-approve-btn" type="button">Approve High-Priority Task</button>
+          </div>
+        </div>
+        <div style="display:flex;gap:0.55rem;justify-content:flex-end">
+          <button class="btn btn-ghost" type="button" onclick="closeTaskDetailDrawer()">Cancel</button>
+          <button class="btn btn-primary" type="button" onclick="saveTaskDetailDrawer()">Save Task Changes</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="/js/api.js?v=20261202v14"></script>
+<script src="/js/profile_settings.js?v=20261202v14"></script>
+<script>
+const VIEW_TITLES = {
+  overview:   ["Team Dashboard", "KPIs, team workload & items that need attention"],
+  voice:      ["Voice Host & Live Meeting Studio", "7 PM AI stand-up studio, live speaker ID, 60s digest & recordings"],
+  summaries:  ["Daily Reports, Feedback & Escalations", "Review employee updates, leave/delete comments & escalate blockers"],
+  tasks:      ["Team Task Board", "Drag-and-drop task board, task inspector, Teams notify & backlog actions"],
+  team:       ["Team & Employee Directory", "View & edit employee details, Teams IDs, department & voice status"],
+  analytics:  ["Reports, Exports & Analytics", "Excel/PDF report exports, verification charts, fair scores & feedback"],
+  askai:      ["Ask-AI Team Intelligence", "Natural language & voice queries across permitted records"],
+  profile:    ["My Profile & Security", "Account details, Teams ID, voice template & PIN"],
+  settings:   ["Settings & Integrations", "Microphone, language, Dark/Light theme & Teams channel notifications"],
+};
+
+let user = null, myDriftHealth = null, sysSettings = null, fairData = null, digestData = null;
+let team = [], allTasks = [], allSummaries = [], analytics = null, misidLogs = [];
+let taskSubTab = "all", taskBoardMode = "board", mgrTeamFilter = "all", mgrTeamSearch = "", lastDigestScript = "", lastCreatedBanner = "";
+
+function _renderTimedList(items, details, kind) {
+  const dets = Array.isArray(details) ? details : [];
+  if (dets.length) {
+    return dets.map(d => {
+      let sub = "";
+      if (kind === "completed") {
+        sub = `<div class="tm-sub-time" style="color:var(--emerald-dark)">Done: ${escapeHtml(d.completed_label || "Logged")} · Expected: ${escapeHtml(d.expected_label || "—")} · Actual: ${escapeHtml(d.actual_label || "—")} (${escapeHtml(d.variance_label || "On time")})</div>`;
+      } else if (kind === "pending") {
+        sub = `<div class="tm-sub-time" style="color:var(--amber-ink)">${escapeHtml(d.target_label || "Pending")} · Expected: ${escapeHtml(d.expected_label || "—")}</div>`;
+      } else {
+        sub = `<div class="tm-sub-time" style="color:var(--coral)">Scheduled: ${escapeHtml(d.target_label || "Tomorrow")} · Expected: ${escapeHtml(d.expected_label || "—")}</div>`;
+      }
+      return `<li style="margin-bottom:0.4rem"><div>${escapeHtml(d.text || "")}</div>${sub}</li>`;
+    }).join("");
+  }
+  if (Array.isArray(items) && items.length) {
+    return items.map(x => `<li>${escapeHtml(x)}</li>`).join("");
+  }
+  return "<li>—</li>";
+}
+let chartInstances = {};
+let recMode = null, rec = null, chunks = [], timer = null, sec = 0, mic = null, ctx = null, analyser = null, animId = null;
+let clarifyRec = null, clarifyChunks = [], clarifyMic = null, pendingSessionId = null;
+let askRec = null, askChunks = [], askMic = null;
+let ws = null, wsAudioCtx = null, wsProc = null, wsMic = null;
+let _liveSpeakerHints = [], _liveMergedSpeakers = {}, _lastMeetingReport = null, _lastMeetingTeamsLinks = [];
+
+function openModal(id)  { document.getElementById(id)?.classList.add("open"); }
+function closeModal(id) { document.getElementById(id)?.classList.remove("open"); }
+
+let currentMgrView = "overview";
+function replayMgrTour() {
+  if (typeof tmStartPageTour === "function") tmStartPageTour("mgr_" + currentMgrView, true);
+  else tmOpenGuideModal();
+}
+
+function switchView(view, updateHash = true) {
+  if (!Object.prototype.hasOwnProperty.call(VIEW_TITLES, view)) view = "overview";
+  const sbNav = document.querySelector(".sb-nav");
+  const prevNavScroll = sbNav ? sbNav.scrollTop : 0;
+  currentMgrView = view;
+  if (typeof tmCloseTour === "function") tmCloseTour(false);
+  document.querySelectorAll(".section-panel").forEach(p => p.classList.remove("active"));
+  document.querySelectorAll(".sb-link").forEach(b => b.classList.remove("active"));
+  document.getElementById(`view-${view}`)?.classList.add("active");
+  document.getElementById(`nav-${view}`)?.classList.add("active");
+  const meta = VIEW_TITLES[view] || ["TaskMeet Control Hub", ""];
+  document.getElementById("hdr-name").textContent = meta[0];
+  document.getElementById("hdr-meta").textContent = `${user?.full_name || "Leader"} (${(user?.role || "").toUpperCase()}${user?.role==="sub_manager"?" · "+(user?.department||"Dept"):""}) · ${meta[1]}`;
+  if (updateHash && typeof history !== "undefined") {
+    const nextHash = `#${view}`;
+    if (location.hash !== nextHash) history.replaceState(null, "", nextHash);
+  }
+  if (typeof closeMobileSidebar === "function") closeMobileSidebar();
+  window.scrollTo({ top: 0, behavior: "auto" });
+  if (sbNav) sbNav.scrollTop = prevNavScroll;
+  if (view === "analytics") renderAnalytics();
+}
+window.addEventListener("hashchange", () => {
+  const hv = (location.hash || "").replace(/^#/, "").trim();
+  if (hv && Object.prototype.hasOwnProperty.call(VIEW_TITLES, hv) && hv !== currentMgrView) {
+    switchView(hv, false);
+  }
+});
+
+async function refreshAll() {
+  const [rMe, rMyDrift, rSet, rTeam, rTasks, rSums, rAnal, rFair, rDig, rMis] = await Promise.all([
+    apiFetch("/auth/me"),
+    apiFetch("/users/me/drift-health"),
+    apiFetch("/settings"),
+    apiFetch("/users"),
+    apiFetch("/tasks/all"),
+    apiFetch("/tasks/summaries"),
+    apiFetch("/analytics/overview"),
+    apiFetch("/analytics/fair-scores"),
+    apiFetch("/analytics/meeting-digest"),
+    apiFetch("/analytics/misidentifications"),
+  ]);
+  if (rMe.ok) user = await rMe.json();
+  myDriftHealth = rMyDrift.ok ? await rMyDrift.json() : null;
+  sysSettings   = rSet.ok ? await rSet.json() : null;
+  team          = rTeam.ok ? await rTeam.json() : [];
+  allTasks      = rTasks.ok ? await rTasks.json() : [];
+  allSummaries  = rSums.ok ? await rSums.json() : [];
+  analytics     = rAnal.ok ? await rAnal.json() : null;
+  fairData      = rFair.ok ? await rFair.json() : null;
+  digestData    = rDig.ok ? await rDig.json() : null;
+  misidLogs     = rMis.ok ? (await rMis.json()).items || [] : [];
+
+  const opts = team.filter(u => u.role !== "auditor").map(u => `<option value="${u.id}">${escapeHtml(u.full_name)} (${escapeHtml(u.department || "General")})</option>`).join("");
+  ["add-assignee", "edit-assignee", "td-assignee", "mis-true", "mis-pred"].forEach(id => {
+    const el = document.getElementById(id); if (el) el.innerHTML = opts;
+  });
+  document.getElementById("clarify-select").innerHTML = `<option value="">-- Select Employee --</option>` +
+    team.filter(u => u.role !== "auditor").map(u => `<option value="${escapeHtml(u.full_name)}">${escapeHtml(u.full_name)}</option>`).join("");
+
+  updateChromeIdentity();
+  renderKPIs();
+  renderDigestAndQueue();
+  renderOverviewSummaries();
+  renderOverviewSprintHub();
+  renderSummaries();
+  renderTasksAndBroadcast();
+  renderTeamDirectory();
+  renderAnalytics();
+  await loadSavedRecordings();
+  await refreshNotificationsWidget(switchView);
+  renderProfileView("view-profile", user, myDriftHealth, {
+    onUserUpdated: async () => { await refreshAll(); },
+    onOpenAddSample: () => openModal("add-sample-modal"),
+    onOpenReRecord: () => openModal("rerecord-modal"),
+  });
+  await renderSettingsView("view-settings", user, sysSettings, {
+    team,
+    onSettingsUpdated: async () => { await refreshAll(); },
+    onUserUpdated: async () => { await refreshAll(); },
+  });
+  syncMgrLiveFeatureControls();
+}
+
+function updateChromeIdentity() {
+  if (!user) return;
+  const parts = String(user.full_name || "M").trim().split(/\s+/);
+  const init = parts.length >= 2 ? (parts[0][0] + parts[parts.length - 1][0]).toUpperCase() : parts[0].slice(0, 2).toUpperCase();
+  const roleLabel = user.role === "sub_manager"
+    ? `Sub-Manager (${user.department || "Dept"})` : `${user.role.toUpperCase()} Hub`;
+  const subLabel = user.role === "sub_manager"
+    ? `${user.department || "Department"} Team Hub` : "Manager Control Hub";
+  const openCnt = allTasks.filter(t => t.status !== "Completed").length;
+  const teamCnt = team.filter(u => ["employee", "sub_manager"].includes(u.role)).length;
+  document.getElementById("sb-avatar").textContent = init;
+  document.getElementById("sb-user-name").textContent = user.full_name;
+  document.getElementById("sb-user-role").textContent = roleLabel;
+  document.getElementById("sb-role-sub").textContent = subLabel;
+  document.getElementById("sb-open-tasks").textContent = openCnt;
+  const teamEl = document.getElementById("sb-team-count");
+  if (teamEl) teamEl.textContent = teamCnt;
+  if (typeof tmSaveNavMeta === "function") {
+    tmSaveNavMeta({ role: user.role, full_name: user.full_name, sub_label: subLabel, role_label: roleLabel, mgr_open_tasks: openCnt, mgr_team_count: teamCnt });
+  }
+}
+
+function renderKPIs() {
+  const nonAud = team.filter(u => u.role !== "auditor");
+  document.getElementById("kpi-team").textContent     = nonAud.length;
+  document.getElementById("kpi-enrolled").textContent = nonAud.filter(u => u.voice_registered).length;
+  document.getElementById("kpi-pending").textContent  = allTasks.filter(t => t.status !== "Completed").length;
+  document.getElementById("kpi-done").textContent     = allTasks.filter(t => t.status === "Completed").length;
+  document.getElementById("kpi-spoof").textContent    = analytics?.spoof_alerts?.length || 0;
+}
+
+function renderDigestAndQueue() {
+  if (digestData) {
+    lastDigestScript = digestData.digest_script;
+    document.getElementById("digest-script-preview").textContent = digestData.digest_script;
+    document.getElementById("digest-duration").textContent = `~${digestData.estimated_duration_seconds}s audio digest`;
+  }
+  const activeSpeakers = team.filter(u => u.role !== "auditor" && !u.on_leave).map(u => u.full_name);
+  const leaveSpeakers  = team.filter(u => u.role !== "auditor" && u.on_leave).map(u => u.full_name);
+  document.getElementById("host-queue-bar").innerHTML =
+    `<b>AI Host Stand-Up Queue (5:00/speaker):</b> ${activeSpeakers.map(n => escapeHtml(n)).join(" → ") || "None"} ` +
+    (leaveSpeakers.length ? `<span style="color:#FCA5A5;margin-left:0.6rem"><b>Skipped (On Leave):</b> ${leaveSpeakers.map(n => escapeHtml(n)).join(", ")}</span>` : "");
+}
+
+function playMeetingDigest() {
+  if (!lastDigestScript) return;
+  try {
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(lastDigestScript);
+      u.lang = "en-US"; u.rate = 0.96;
+      window.speechSynthesis.speak(u);
+      showToast("Playing 60-second executive meeting digest");
+    }
+  } catch (_) {}
+}
+function stopDigestSpeech() { try { window.speechSynthesis?.cancel(); } catch (_) {} }
+
+async function triggerStandupAlert() {
+  const r = await apiFetch("/notifications/trigger-standup", { method: "POST" });
+  if (r.ok) {
+    const d = await r.json();
+    showToast(`7:00 PM stand-up notified to ${d.standup_reminders_sent} active member(s)`);
+    await refreshNotificationsWidget(switchView);
+  }
+}
+
+function renderOverviewSummaries() {
+  const box = document.getElementById("overview-summaries-preview");
+  const reportsOnly = allSummaries.filter(s => !_isFeedbackOnly(s));
+  if (!reportsOnly.length) {
+    box.innerHTML = `<div class="empty-state">No voice updates recorded yet. Record a team stand-up above to begin!</div>`;
+  } else {
+    box.innerHTML = reportsOnly.slice(0, 3).map(s => {
+      const srcBadge = s.resolution_method === "manual_update"
+        ? `<span class="badge badge-terra">Employee Self-Update</span>`
+        : `<span class="badge badge-violet">${escapeHtml(s.source_language)} → English · ${s.speaker_confidence || 0}%</span>`;
+      return `
+    <div style="border:1px solid var(--border);border-radius:10px;padding:0.85rem 1rem;margin-bottom:0.65rem;background:var(--bg)">
+      <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:0.4rem;margin-bottom:0.35rem">
+        <strong>${escapeHtml(s.employee_name)}</strong>
+        <div style="display:flex;gap:0.35rem">
+          ${srcBadge}
+          <span class="badge ${s.approved_by_employee ? "badge-emerald" : "badge-amber"}">${s.approved_by_employee ? "Approved" : "Pending Approval"}</span>
+        </div>
+      </div>
+      <div style="font-size:0.88rem">${escapeHtml(s.english_summary)}</div>
+    </div>`;
+    }).join("");
+  }
+
+  // Populate Verification Stepper & Need Attention Card
+  const openCnt = allTasks.filter(t => t.status !== "Completed").length;
+  const completedCnt = allTasks.filter(t => t.status === "Completed").length;
+  const issueCnt = allTasks.filter(t => t.workflow_state === "Issue Raised").length;
+  const overdueCnt = allTasks.filter(t => t.is_overdue).length;
+  const escCnt = allSummaries.filter(s => s.escalated_to_manager).length;
+
+  document.getElementById("ov-stepper").innerHTML = `
+    <div class="wf-step"><div class="wf-step-title">1. Stand-Up Audio</div><div class="wf-step-sub">${reportsOnly.length} report(s) captured</div></div>
+    <div class="wf-step"><div class="wf-step-title">2. Employee Review</div><div class="wf-step-sub">${reportsOnly.filter(s => s.approved_by_employee).length} approved</div></div>
+    <div class="wf-step current"><div class="wf-step-title">3. Active Team Tasks</div><div class="wf-step-sub">${openCnt} open · ${completedCnt} done</div></div>
+    <div class="wf-step"><div class="wf-step-title">4. Sent &amp; Accepted</div><div class="wf-step-sub">${allTasks.filter(t => t.accepted).length} team accepted</div></div>
+  `;
+
+  const attn = [];
+  if (overdueCnt) attn.push({ title: "Overdue Team Tasks", sub: `${overdueCnt} task(s) past deadline — carry forward`, tag: "Overdue", cls: "badge-crimson", view: "tasks" });
+  if (openCnt) attn.push({ title: "Open Team Tasks", sub: `${openCnt} active task(s) in Tasks & Reports Hub`, tag: "Active", cls: "badge-violet", view: "tasks" });
+  if (issueCnt) attn.push({ title: "Employee Raised Issues", sub: `${issueCnt} task(s) flagged with employee blocker notes`, tag: "Review", cls: "badge-crimson", view: "tasks" });
+  if (escCnt) attn.push({ title: "Supervisor Escalations", sub: `${escCnt} report issue(s) escalated for action`, tag: "Escalated", cls: "badge-violet", view: "summaries" });
+
+  document.getElementById("need-attention-list").innerHTML = attn.length
+    ? attn.map(a => `
+        <div class="setting-row" style="cursor:pointer" onclick="switchView('${a.view}')">
+          <div>
+            <strong style="font-size:0.88rem">${escapeHtml(a.title)}</strong>
+            <div style="font-size:0.78rem;color:var(--ink-muted)">${escapeHtml(a.sub)}</div>
+          </div>
+          <span class="badge ${a.cls}">${escapeHtml(a.tag)}</span>
+        </div>`).join("")
+    : `<div class="empty-state" style="padding:1.4rem">All tasks, drafts, and escalations are clear. Everything is on track!</div>`;
+}
+
+function _isFeedbackOnly(s) { return s && s.resolution_method === "manager_feedback"; }
+
+function mgrFillFeedbackMembers() {
+  const sel = document.getElementById("fbc-member");
+  if (!sel) return;
+  const prev = sel.value;
+  const members = team.filter(u => u.is_active !== false && u.id !== user?.id && !["auditor", "admin"].includes(u.role));
+  sel.innerHTML = members.length
+    ? `<option value="">-- Select team member --</option>` + members.map(u => `<option value="${u.id}">${escapeHtml(u.full_name)} (${escapeHtml(u.department || "General")})</option>`).join("")
+    : `<option value="">No team members found</option>`;
+  if (prev && members.some(u => u.id === prev)) sel.value = prev;
+  mgrFillFeedbackReports();
+}
+
+function mgrFillFeedbackReports() {
+  const uid = document.getElementById("fbc-member")?.value || "";
+  const sel = document.getElementById("fbc-report");
+  if (!sel) return;
+  const reports = allSummaries.filter(s => s.user_id === uid && !_isFeedbackOnly(s)).slice(0, 10);
+  sel.innerHTML = `<option value="">General feedback (not linked to a report)</option>` +
+    reports.map(s => `<option value="${s.id}">Daily report · ${escapeHtml((s.meeting_date || "").slice(0, 10))} · ${escapeHtml((s.english_summary || "").slice(0, 60))}</option>`).join("");
+}
+
+function mgrStartFeedbackFor(uid, sid) {
+  const m = document.getElementById("fbc-member");
+  if (!m) return;
+  m.value = uid; mgrFillFeedbackReports();
+  if (sid) document.getElementById("fbc-report").value = sid;
+  document.getElementById("mgr-feedback-composer").scrollIntoView({ behavior: "smooth", block: "start" });
+  setTimeout(() => document.getElementById("fbc-msg")?.focus(), 250);
+}
+
+async function mgrSendComposerFeedback() {
+  const uid = document.getElementById("fbc-member").value;
+  const sid = document.getElementById("fbc-report").value;
+  const comment = document.getElementById("fbc-msg").value.trim();
+  const rateRaw = document.getElementById("fbc-rate").value;
+  const rating = rateRaw ? parseInt(rateRaw, 10) : null;
+  if (!uid) return showToast("Choose a team member first", true);
+  if (!comment) return showToast("Write your feedback first", true);
+  const btn = document.getElementById("fbc-send");
+  btn.disabled = true;
+  try {
+    const r = sid
+      ? await apiFetch(`/tasks/summaries/${sid}/feedback`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ comment, rating }) })
+      : await apiFetch("/tasks/feedback/direct", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ user_id: uid, comment, rating }) });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) return showToast(d.detail || "Could not send feedback", true);
+    document.getElementById("fbc-msg").value = "";
+    document.getElementById("fbc-rate").value = "";
+    showToast("Feedback sent to " + (team.find(u => u.id === uid)?.full_name || "team member"));
+    await refreshAll();
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+function renderSummaries() {
+  const box = document.getElementById("mgr-reports-list");
+  if (!box) return;
+  mgrFillFeedbackMembers();
+  const isManagerRole = Boolean(user && ["manager", "admin"].includes(user.role));
+  const canDeleteReports = isManagerRole;
+  const canEditSummary = isManagerRole;
+  if (!allSummaries.length) {
+    box.innerHTML = `<div class="card"><div class="empty-state">No daily reports yet. Reports appear here after a stand-up or when an employee sends an update — you can still give feedback above.</div></div>`;
+    return;
+  }
+  box.innerHTML = allSummaries.map(s => {
+    if (_isFeedbackOnly(s)) {
+      return `
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <strong>${escapeHtml(s.employee_name)}</strong>
+          <span style="font-size:0.8rem;color:var(--ink-muted);margin-left:0.5rem">${escapeHtml(s.department)} · ${escapeHtml((s.meeting_date||"").slice(0,16).replace("T"," "))}</span>
+        </div>
+        <span class="badge badge-violet">General Feedback</span>
+      </div>
+      <div class="feedback-quote">
+        <div><b>Feedback${s.manager_rating?` (${s.manager_rating}/5 ★)`:""}:</b> ${escapeHtml(s.manager_comment || "")}</div>
+        <button class="btn btn-danger btn-sm" onclick="deleteSummaryReport('${s.id}')">Delete Feedback</button>
+      </div>
+    </div>`;
+    }
+    const isSelf = s.resolution_method === "manual_update";
+    const srcBadge = isSelf
+      ? `<span class="badge badge-terra">Employee System Update</span>`
+      : `<span class="badge badge-emerald">Detected: ${escapeHtml(s.source_language)} → English</span>`;
+    return `
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <strong>${escapeHtml(s.employee_name)}</strong>
+          <span style="font-size:0.8rem;color:var(--ink-muted);margin-left:0.5rem">${escapeHtml(s.department)} · ${escapeHtml((s.meeting_date||"").slice(0,16).replace("T"," "))}</span>
+        </div>
+        <div style="display:flex;gap:0.4rem;flex-wrap:wrap">
+          ${srcBadge}
+          <span class="badge ${s.approved_by_employee ? "badge-emerald" : "badge-amber"}">${s.approved_by_employee ? (isSelf ? "Submitted" : "Employee Approved") : "Awaiting Employee Approval"}</span>
+          ${s.escalated_to_manager ? `<span class="badge badge-crimson">Escalated to Main Manager</span>` : ""}
+        </div>
+      </div>
+      <p id="mgr-sum-text-${s.id}" style="margin:0 0 0.75rem;font-size:0.93rem">${escapeHtml(s.english_summary)}</p>
+      ${canEditSummary ? `
+        <div id="mgr-sum-editor-${s.id}" style="display:none;margin-bottom:0.75rem;background:var(--bg-subtle);padding:0.75rem;border-radius:10px;border:1px solid var(--border)">
+          <label class="field-label">Edit Summary (Manager Only)</label>
+          <textarea class="input" id="mgr-sum-ta-${s.id}" rows="2" style="margin-bottom:0.5rem">${escapeHtml(s.english_summary)}</textarea>
+          <div style="display:flex;gap:0.45rem;justify-content:flex-end">
+            <button class="btn btn-ghost btn-sm" onclick="toggleMgrSummaryEdit('${s.id}', false)">Cancel</button>
+            <button class="btn btn-primary btn-sm" onclick="saveMgrSummaryEdit('${s.id}')">Save Summary</button>
+          </div>
+        </div>` : ""}
+      ${s.follow_up_answer ? `<div style="background:var(--followup-bg);padding:0.45rem 0.7rem;border-radius:8px;font-size:0.81rem;margin-bottom:0.6rem"><b>Follow-Up Response:</b> ${escapeHtml(s.follow_up_answer)}</div>` : ""}
+      ${s.escalation_note ? `<div style="background:var(--crimson-soft);color:var(--crimson-ink);padding:0.45rem 0.7rem;border-radius:8px;font-size:0.81rem;margin-bottom:0.6rem"><b>Escalation:</b> ${escapeHtml(s.escalation_note)}</div>` : ""}
+      ${(s.manager_comment || s.manager_rating) ? `
+        <div class="feedback-quote">
+          <div><b>Supervisor Feedback${s.manager_rating?` (${s.manager_rating}/5 ★)`:""}:</b> ${escapeHtml(s.manager_comment || "Rating saved")}</div>
+          <button class="btn btn-danger btn-sm" onclick="deleteSummaryFeedback('${s.id}')">Delete Feedback</button>
+        </div>` : ""}
+      <div class="summary-grid" style="margin-bottom:0.85rem">
+        <div class="summary-box"><h4>Completed Work</h4><ul>${_renderTimedList(s.completed_work, s.completed_work_details, "completed")}</ul></div>
+        <div class="summary-box"><h4>Pending Work</h4><ul>${_renderTimedList(s.pending_work, s.pending_work_details, "pending")}</ul></div>
+        <div class="summary-box"><h4>Tomorrow's Plan</h4><ul>${_renderTimedList(s.tomorrow_plan, s.tomorrow_plan_details, "tomorrow")}</ul></div>
+      </div>
+      <div style="display:flex;gap:0.45rem;flex-wrap:wrap;align-items:center;border-top:1px solid var(--border);padding-top:0.7rem">
+        <input class="input" id="fb-msg-${s.id}" placeholder="Write supervisor feedback / guidance…" style="flex:1;min-width:210px;padding:0.4rem 0.65rem"/>
+        <select class="input" id="fb-rate-${s.id}" style="width:auto;padding:0.4rem">
+          <option value="5">5 ★</option><option value="4">4 ★</option><option value="3">3 ★</option><option value="2">2 ★</option><option value="1">1 ★</option>
+        </select>
+        <button class="btn btn-primary btn-sm" onclick="sendSummaryFeedback('${s.id}')">Send Feedback</button>
+        ${canEditSummary ? `<button class="btn btn-amber btn-sm" onclick="toggleMgrSummaryEdit('${s.id}', true)">Edit Summary</button>` : ""}
+        <button class="btn btn-dark btn-sm" onclick="sendSummaryToTeams('${s.id}')">Send to Teams</button>
+        <button class="btn btn-danger btn-sm" onclick="escalateSummary('${s.id}')">Escalate Issue</button>
+        ${canDeleteReports ? `<button class="btn btn-ghost btn-sm" onclick="deleteSummaryReport('${s.id}')" style="color:var(--crimson-ink)">Delete Report</button>` : ""}
+      </div>
+    </div>`;
+  }).join("");
+}
+
+function toggleMgrSummaryEdit(sid, open) {
+  const txtEl = document.getElementById(`mgr-sum-text-${sid}`);
+  const edEl = document.getElementById(`mgr-sum-editor-${sid}`);
+  if (!edEl) return;
+  edEl.style.display = open ? "block" : "none";
+  if (txtEl) txtEl.style.display = open ? "none" : "block";
+}
+
+async function saveMgrSummaryEdit(sid) {
+  const ta = document.getElementById(`mgr-sum-ta-${sid}`);
+  const txt = (ta?.value || "").trim();
+  if (!txt) return showToast("Summary cannot be empty", true);
+  const r = await apiFetch(`/tasks/summaries/${sid}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ english_summary: txt }),
+  });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) return showToast(d.detail || "Could not update summary", true);
+  showToast("Summary updated cleanly!");
+  await refreshAll();
+}
+
+async function deleteSummaryFeedback(sid) {
+  if (!confirm("Delete supervisor feedback on this daily report?")) return;
+  const r = await apiFetch(`/tasks/summaries/${sid}/feedback`, { method: "DELETE" });
+  if (r.ok) { showToast("Supervisor feedback deleted"); await refreshAll(); }
+  else showToast("Could not delete feedback", true);
+}
+
+async function deleteSummaryReport(sid) {
+  const isFb = _isFeedbackOnly(allSummaries.find(x => x.id === sid));
+  if (!confirm(isFb ? "Delete this feedback?" : "Delete this daily report permanently?")) return;
+  const r = await apiFetch(`/tasks/summaries/${sid}`, { method: "DELETE" });
+  if (r.ok) { showToast("Report deleted"); await refreshAll(); }
+  else showToast("Could not delete report", true);
+}
+
+async function deleteMisidFeedback(mid) {
+  if (!confirm("Delete this misidentification feedback entry?")) return;
+  const r = await apiFetch(`/analytics/misidentification/${mid}`, { method: "DELETE" });
+  if (r.ok) { showToast("Misidentification feedback deleted"); await refreshAll(); }
+  else showToast("Could not delete feedback", true);
+}
+
+async function sendSummaryFeedback(sid) {
+  const comment = document.getElementById(`fb-msg-${sid}`).value.trim();
+  const rating = parseInt(document.getElementById(`fb-rate-${sid}`).value, 10);
+  if (!comment) return showToast("Enter feedback first", true);
+  const r = await apiFetch(`/tasks/summaries/${sid}/feedback`, {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ comment, rating }),
+  });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) return showToast(d.detail || "Could not send feedback", true);
+  showToast("Feedback delivered to employee");
+  await refreshAll();
+}
+
+async function sendSummaryToTeams(sid) {
+  const s = allSummaries.find(x => x.id === sid);
+  if (!s) return;
+  const r = await apiFetch("/integrations/teams/send", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      title: `Daily Stand-Up Report — ${s.employee_name}`,
+      message: s.english_summary || "Daily report update",
+      recipient_user_id: s.user_id,
+      facts: [
+        { name: "Completed", value: (s.completed_work || []).join("; ") || "None" },
+        { name: "Pending", value: (s.pending_work || []).join("; ") || "None" },
+        { name: "Tomorrow", value: (s.tomorrow_plan || []).join("; ") || "None" },
+      ],
+    }),
+  });
+  const d = await r.json();
+  if (!r.ok) return showToast(d.detail || "Employee has no Teams ID and no Teams channel is connected", true);
+  if (!d.webhook_sent && d.teams_chat_url) {
+    window.open(d.teams_chat_url, "_blank", "noopener");
+  }
+  showToast(d.detail || "Sent to Microsoft Teams!");
+}
+
+async function escalateSummary(sid) {
+  const note = prompt("Enter urgent escalation note for the Main Manager:", "Blocked deliverable requires Main Manager attention.");
+  if (!note) return;
+  const r = await apiFetch(`/tasks/summaries/${sid}/escalate`, {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ note }),
+  });
+  if (r.ok) { showToast("Issue escalated to Main Manager"); refreshAll(); }
+}
+
+let taskSearchText = "", taskFilterEmp = "", taskFilterPrio = "", ovQuickFilter = "";
+function setTaskSubTab(tab) { taskSubTab = tab; renderTasksAndBroadcast(); }
+function setTaskBoardMode(m) { taskBoardMode = m; renderTasksAndBroadcast(); }
+
+function _initials(name) {
+  return ((name || "U").trim().split(/\s+/).slice(0, 2).map(w => w[0] || "").join("") || "U").toUpperCase();
+}
+function _taskCode(t) {
+  return t.task_code || `TM-${(t.id || "0000").slice(0, 4).toUpperCase()}`;
+}
+function _isTaskBlocked(t) {
+  return t.status !== "Completed" && (t.is_overdue || t.workflow_state === "Issue Raised" || Boolean(t.issue_note));
+}
+function _computeSprintStats(list) {
+  const arr = Array.isArray(list) ? list : [];
+  const total = arr.length;
+  const done = arr.filter(t => t.status === "Completed").length;
+  const issues = arr.filter(_isTaskBlocked).length;
+  const prog = arr.filter(t => t.status === "In Progress" && !_isTaskBlocked(t)).length;
+  const todo = Math.max(0, total - done - issues - prog);
+  const estHrs = Math.round(arr.reduce((s, t) => s + Number(t.estimated_hours || 0), 0) * 10) / 10;
+  const donePct = total ? Math.round((done / total) * 100) : 0;
+  return { total, done, issues, prog, todo, estHrs, donePct };
+}
+function _filterBoardTasks(subTab, quickFilter) {
+  const todayStr = new Date().toISOString().slice(0, 10);
+  let filtered = allTasks.slice();
+  if (subTab === "open") filtered = filtered.filter(t => t.status !== "Completed");
+  if (subTab === "in_progress") filtered = filtered.filter(t => t.status === "In Progress");
+  if (subTab === "issues") filtered = filtered.filter(_isTaskBlocked);
+  if (subTab === "completed") filtered = filtered.filter(t => t.status === "Completed");
+  if (quickFilter === "issues") filtered = filtered.filter(_isTaskBlocked);
+  if (quickFilter === "high") filtered = filtered.filter(t => t.priority === "High" && t.status !== "Completed");
+  if (quickFilter === "today") filtered = filtered.filter(t => (t.deadline || "") === todayStr);
+  if (quickFilter === "done") filtered = filtered.filter(t => t.status === "Completed");
+  if (taskFilterEmp) filtered = filtered.filter(t => t.assignee_id === taskFilterEmp);
+  if (taskFilterPrio) filtered = filtered.filter(t => t.priority === taskFilterPrio);
+  if (taskSearchText.trim()) {
+    const q = taskSearchText.trim().toLowerCase();
+    filtered = filtered.filter(t =>
+      (t.title || "").toLowerCase().includes(q) ||
+      (t.project || "").toLowerCase().includes(q) ||
+      (t.assignee_name || "").toLowerCase().includes(q) ||
+      _taskCode(t).toLowerCase().includes(q)
+    );
+  }
+  return filtered;
+}
+function setSprintEmpFilter(uid, scope) {
+  taskFilterEmp = (taskFilterEmp === uid) ? "" : uid;
+  if (scope === "overview") renderOverviewSprintHub();
+  else renderTasksAndBroadcast();
+}
+function setOvQuickFilter(qKey) {
+  ovQuickFilter = (ovQuickFilter === qKey) ? "" : qKey;
+  renderOverviewSprintHub();
+}
+function mgrSetTaskSearch(val, scope, inputId) {
+  taskSearchText = val || "";
+  if (scope === "overview") renderOverviewSprintHub();
+  else renderTasksAndBroadcast();
+  const el = document.getElementById(inputId);
+  if (el) {
+    el.focus();
+    const len = el.value.length;
+    try { el.setSelectionRange(len, len); } catch (_) {}
+  }
+}
+function mgrResetBoardFilters() {
+  taskSearchText = ""; taskFilterEmp = ""; taskFilterPrio = ""; ovQuickFilter = ""; taskSubTab = "all";
+  renderOverviewSprintHub();
+  renderTasksAndBroadcast();
+}
+function mgrOpenMemberOnBoard(uid) {
+  taskFilterEmp = uid;
+  switchView("tasks");
+  renderTasksAndBroadcast();
+}
+function mgrOpenSwimlanes() {
+  taskBoardMode = "swimlanes";
+  switchView("tasks");
+  renderTasksAndBroadcast();
+}
+function _renderAvatarFilterChips(scope) {
+  const members = team.filter(u => u.role !== "auditor" && u.role !== "admin");
+  const allBtn = `<button type="button" class="sprint-filter-avatar ${!taskFilterEmp ? "active" : ""}" title="Show All Assignees" onclick="setSprintEmpFilter('', '${scope}')">ALL</button>`;
+  const chips = members.slice(0, 9).map(u => {
+    const cnt = allTasks.filter(t => t.assignee_id === u.id && t.status !== "Completed").length;
+    return `<button type="button" class="sprint-filter-avatar ${taskFilterEmp === u.id ? "active" : ""}" title="${escapeHtml(u.full_name)} (${cnt} open)" onclick="setSprintEmpFilter('${u.id}', '${scope}')">${escapeHtml(_initials(u.full_name))}</button>`;
+  }).join("");
+  return allBtn + chips;
+}
+
+function _buildSprintCardHtml(t, opts = {}) {
+  const compact = Boolean(opts.compact);
+  const idPrefix = opts.idPrefix || "";
+  const tKey = _taskCode(t);
+  const isDone = t.status === "Completed";
+  const isFlag = _isTaskBlocked(t);
+  const typeCls = isDone ? "done" : (isFlag ? "bug" : "task");
+  const typeSym = isDone ? "✓" : (isFlag ? "!" : "◆");
+  const prioArrow = t.priority === "High" ? "↑ High" : (t.priority === "Medium" ? "= Med" : "↓ Low");
+
+  const empOptsForSwipe = (curId) => team.filter(u => u.role !== "auditor" && u.role !== "admin").map(u =>
+    `<option value="${u.id}" ${u.id === curId ? "selected" : ""}>${escapeHtml(u.full_name)}</option>`
+  ).join("");
+
+  const timeStrip = isDone
+    ? `<div class="sprint-time-strip done">
+         <div><b>Done:</b> ${escapeHtml(t.completed_label || t.deadline)}</div>
+         <div>Est: <b>${escapeHtml(t.expected_label || (t.estimated_hours + "h"))}</b> · Act: <b>${escapeHtml(t.actual_label || t.expected_label || "—")}</b></div>
+         <div style="opacity:0.88">${escapeHtml(t.time_variance_label || "Completed")}</div>
+       </div>`
+    : `<div class="sprint-time-strip">
+         <div>Due <b>${escapeHtml(t.deadline)}</b> · <b>${escapeHtml(t.project || "General")}</b> · ${escapeHtml(t.complexity || "Medium")}</div>
+       </div>`;
+
+  const actionRow = compact
+    ? `<div style="display:flex;align-items:center;justify-content:space-between;gap:0.4rem;margin-top:0.5rem;padding-top:0.42rem;border-top:1px solid var(--border)">
+         <div style="display:flex;align-items:center;gap:0.4rem;min-width:0">
+           <span class="sprint-avatar" title="${escapeHtml(t.assignee_name)}">${escapeHtml(_initials(t.assignee_name))}</span>
+           <span style="font-size:0.76rem;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(t.assignee_name)}</span>
+         </div>
+         <div style="display:flex;gap:0.3rem;align-items:center">
+           <span class="sprint-est-chip">${escapeHtml(t.expected_label || (t.estimated_hours + "h"))}</span>
+           <button type="button" class="btn btn-ghost btn-sm" style="padding:0.18rem 0.45rem;font-size:0.71rem" onclick="openTaskDetailDrawer('${t.id}')">Inspect</button>
+         </div>
+       </div>`
+    : `<div style="display:flex;align-items:center;justify-content:space-between;gap:0.4rem;margin-top:0.55rem;padding-top:0.45rem;border-top:1px solid var(--border)">
+         <div style="display:flex;align-items:center;gap:0.4rem;min-width:0">
+           <span class="sprint-avatar" title="${escapeHtml(t.assignee_name)}">${escapeHtml(_initials(t.assignee_name))}</span>
+           <span style="font-size:0.76rem;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(t.assignee_name)}</span>
+         </div>
+         <select class="input" style="width:auto;padding:0.18rem 0.35rem;font-size:0.73rem" onchange="mgrMoveTaskStatus('${t.id}', this.value)" title="Move column / update status">
+           ${["Pending","In Progress","Completed"].map(st => `<option ${t.status===st?"selected":""}>${st}</option>`).join("")}
+         </select>
+       </div>
+       <div id="${idPrefix}swipe-bar-${t.id}" style="display:flex;gap:0.3rem;align-items:center;margin-top:0.42rem">
+         <select class="input" id="${idPrefix}swipe-sel-${t.id}" style="flex:1;padding:0.2rem 0.35rem;font-size:0.73rem">${empOptsForSwipe(t.assignee_id)}</select>
+         <button class="btn btn-primary btn-sm" style="padding:0.22rem 0.5rem;font-size:0.72rem" onclick="swipeAssignTask('${t.id}', '${idPrefix}swipe-sel-${t.id}')" title="Reassign & Notify App + Teams">Assign</button>
+       </div>
+       <div style="display:flex;gap:0.28rem;flex-wrap:wrap;margin-top:0.42rem">
+         ${t.requires_manager_approval && !t.manager_approved && user?.role !== "sub_manager"
+           ? `<button class="btn btn-amber btn-sm" style="padding:0.2rem 0.45rem;font-size:0.71rem" onclick="approveSubTask('${t.id}')">Approve</button>` : ""}
+         <button class="btn btn-ghost btn-sm" style="padding:0.2rem 0.48rem;font-size:0.71rem" onclick="openTaskDetailDrawer('${t.id}')">Inspect</button>
+         <button class="btn btn-ghost btn-sm" style="padding:0.2rem 0.48rem;font-size:0.71rem" onclick="openEditTaskById('${t.id}')">Edit</button>
+         <button class="btn btn-dark btn-sm" style="padding:0.2rem 0.48rem;font-size:0.71rem" onclick="sendTaskToTeams('${t.id}')">Teams</button>
+         <button class="btn btn-danger btn-sm" style="padding:0.2rem 0.48rem;font-size:0.71rem;margin-left:auto" onclick="removeTask('${t.id}')">Del</button>
+       </div>`;
+
+  return `
+    <div class="sprint-card prio-${escapeHtml(t.priority)}" id="${idPrefix}task-card-${t.id}"
+         draggable="true"
+         ondragstart="event.dataTransfer.setData('text/plain', '${t.id}')">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:0.35rem;flex-wrap:wrap">
+        <div style="display:flex;align-items:center;gap:0.35rem">
+          <span class="task-type-badge ${typeCls}" title="Task Status Type">${typeSym}</span>
+          <span class="task-id-key" onclick="openTaskDetailDrawer('${t.id}')">${escapeHtml(tKey)}</span>
+        </div>
+        <div style="display:flex;gap:0.25rem;flex-wrap:wrap;align-items:center">
+          <span class="badge ${t.priority==='High'?'badge-crimson':(t.priority==='Medium'?'badge-amber':'badge-emerald')}">${prioArrow}</span>
+          ${!compact ? `<span class="sprint-est-chip">${escapeHtml(t.expected_label || (t.estimated_hours + "h"))}</span>` : ""}
+          ${t.is_overdue && !isDone ? `<span class="badge badge-crimson">Overdue</span>` : ""}
+          ${t.carry_forward_count > 0 ? `<span class="badge badge-amber">x${t.carry_forward_count}</span>` : ""}
+        </div>
+      </div>
+      <button type="button" class="sprint-card-title-btn" onclick="openTaskDetailDrawer('${t.id}')">${escapeHtml(t.title)}</button>
+      ${timeStrip}
+      ${t.issue_note ? `<div style="margin-top:0.35rem;font-size:0.74rem;color:var(--crimson-ink);background:var(--crimson-soft);padding:0.28rem 0.48rem;border-radius:6px"><b>Issue:</b> ${escapeHtml(t.issue_note)}</div>` : ""}
+      ${t.proof_of_work ? `<div style="margin-top:0.35rem;font-size:0.74rem;color:var(--proof-ink);background:var(--proof-bg);padding:0.28rem 0.48rem;border-radius:6px"><b>Proof:</b> ${escapeHtml(t.proof_of_work)}</div>` : ""}
+      ${actionRow}
+    </div>`;
+}
+
+function _buildSprintColumnsHtml(items, opts = {}) {
+  const compact = Boolean(opts.compact);
+  const idPrefix = opts.idPrefix || "";
+  const colTodo = items.filter(t => t.status === "Pending" && !_isTaskBlocked(t));
+  const colProg = items.filter(t => t.status === "In Progress" && !_isTaskBlocked(t));
+  const colIssue = items.filter(_isTaskBlocked);
+  const colDone = items.filter(t => t.status === "Completed");
+  const cols = [
+    { title: "To Do", dot: "todo", items: colTodo, dropStatus: "Pending", showAdd: true },
+    { title: "In Progress", dot: "prog", items: colProg, dropStatus: "In Progress" },
+    { title: "Blocked / Overdue", dot: "issue", items: colIssue, dropStatus: "In Progress" },
+    { title: "Done", dot: "done", items: colDone, dropStatus: "Completed" },
+  ];
+  return `
+    <div class="sprint-board">
+      ${cols.map(c => `
+        <div class="sprint-col"
+             ondragover="event.preventDefault(); this.classList.add('drag-over')"
+             ondragleave="this.classList.remove('drag-over')"
+             ondrop="event.preventDefault(); this.classList.remove('drag-over'); const tid = event.dataTransfer.getData('text/plain'); if (tid) mgrMoveTaskStatus(tid, '${c.dropStatus}');">
+          <div class="sprint-col-head">
+            <div class="sprint-col-title"><span class="sprint-dot ${c.dot}"></span>${c.title}</div>
+            <span class="badge badge-stone">${c.items.length}</span>
+          </div>
+          <div class="sprint-col-list">
+            ${c.items.length ? c.items.map(t => _buildSprintCardHtml(t, { compact, idPrefix })).join("") : `<div style="text-align:center;padding:1.4rem 0.5rem;font-size:0.78rem;color:var(--ink-light)">Drop tasks here</div>`}
+          </div>
+          ${c.showAdd ? `<button type="button" class="sprint-col-add-btn" onclick="openAddTaskModal()">+ Create Task</button>` : ""}
+        </div>
+      `).join("")}
+    </div>`;
+}
+
+function renderOverviewSprintHub() {
+  const stats = _computeSprintStats(allTasks);
+  const subEl = document.getElementById("mgr-sprint-sub");
+  const members = team.filter(u => u.role !== "auditor" && u.role !== "admin");
+  if (subEl) {
+    subEl.textContent = `${stats.total} task(s) · ${stats.estHrs}h estimated workload · ${members.length} team members`;
+  }
+  const wlEl = document.getElementById("mgr-workload-card");
+  if (wlEl) {
+    wlEl.innerHTML = members.length ? members.map(u => {
+      const ut = allTasks.filter(t => t.assignee_id === u.id);
+      const s = _computeSprintStats(ut);
+      const isAct = taskFilterEmp === u.id;
+      return `
+        <div class="sprint-wl-row ${isAct ? "active" : ""}" onclick="mgrOpenMemberOnBoard('${u.id}')">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;flex-wrap:wrap">
+            <div style="display:flex;align-items:center;gap:0.55rem">
+              <span class="sprint-avatar">${escapeHtml(_initials(u.full_name))}</span>
+              <div>
+                <div style="font-size:0.84rem;font-weight:700;color:var(--ink)">${escapeHtml(u.full_name)}</div>
+                <div style="font-size:0.73rem;color:var(--ink-muted)">${escapeHtml(u.department || "General")}${u.on_leave ? " · On Leave" : ""}</div>
+              </div>
+            </div>
+            <div style="display:flex;gap:0.35rem;align-items:center;flex-wrap:wrap">
+              ${s.issues ? `<span class="badge badge-crimson">${s.issues} Blocked</span>` : ""}
+              <span class="badge badge-stone">${s.total - s.done} open · ${s.done} done</span>
+              <span class="sprint-est-chip">${s.estHrs}h</span>
+            </div>
+          </div>
+        </div>`;
+    }).join("") : `<div class="empty-state">No team members found.</div>`;
+  }
+}
+
+function openTaskDetailDrawer(tid) {
+  const t = allTasks.find(x => x.id === tid);
+  if (!t) return;
+  document.getElementById("td-id").value = t.id;
+  document.getElementById("td-key").textContent = _taskCode(t);
+  document.getElementById("td-project-crumb").textContent = `${t.project || "General"} · ${t.assignee_department || "Team"}`;
+
+  const tb = document.getElementById("td-type-badge");
+  if (tb) {
+    const isDone = t.status === "Completed";
+    const isFlag = _isTaskBlocked(t);
+    tb.className = `task-type-badge ${isDone ? "done" : (isFlag ? "bug" : "task")}`;
+    tb.textContent = isDone ? "✓" : (isFlag ? "!" : "◆");
+  }
+
+  document.getElementById("td-title").value = t.title || "";
+  document.getElementById("td-notes").value = t.notes || "";
+  document.getElementById("td-status").value = t.status || "Pending";
+  document.getElementById("td-assignee").value = t.assignee_id || "";
+  document.getElementById("td-priority").value = t.priority || "Medium";
+  document.getElementById("td-complexity").value = t.complexity || "Medium";
+  document.getElementById("td-project").value = t.project || "General";
+  document.getElementById("td-deadline").value = t.deadline || "";
+
+  const issueBox = document.getElementById("td-issue-box");
+  if (t.issue_note) {
+    issueBox.style.display = "block";
+    issueBox.innerHTML = `<strong>Employee Issue / Blocker Note:</strong> ${escapeHtml(t.issue_note)}`;
+  } else issueBox.style.display = "none";
+
+  const proofBox = document.getElementById("td-proof-box");
+  if (t.proof_of_work) {
+    proofBox.style.display = "block";
+    proofBox.innerHTML = `<strong>Proof of Work Submitted:</strong> ${escapeHtml(t.proof_of_work)}${t.proof_verified_note ? `<div style="margin-top:0.25rem;opacity:0.86">${escapeHtml(t.proof_verified_note)}</div>` : ""}`;
+  } else proofBox.style.display = "none";
+
+  document.getElementById("td-timing-box").innerHTML = `
+    <div style="font-size:0.74rem;font-weight:800;text-transform:uppercase;letter-spacing:0.05em;color:var(--ink-muted);margin-bottom:0.45rem">Time Tracking &amp; Guardrails</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.45rem;font-size:0.82rem">
+      <div>Expected: <b>${escapeHtml(t.expected_label || (t.estimated_hours + "h"))}</b></div>
+      <div>Actual Logged: <b>${escapeHtml(t.actual_label || "In progress")}</b></div>
+      <div>Completed At: <b>${escapeHtml(t.completed_label || "—")}</b></div>
+      <div>Variance: <b>${escapeHtml(t.time_variance_label || (t.is_overdue ? "Overdue" : "Active"))}</b></div>
+    </div>`;
+
+  document.getElementById("td-workflow-badges").innerHTML = `
+    <span class="badge badge-violet">${escapeHtml(t.workflow_state || "Sent")}</span>
+    <span class="badge ${t.accepted ? "badge-emerald" : "badge-stone"}">${t.accepted ? "Accepted by Assignee" : "Awaiting Acceptance"}</span>
+    ${t.carry_forward_count > 0 ? `<span class="badge badge-amber">Carried Forward x${t.carry_forward_count}</span>` : ""}`;
+
+  const appWrap = document.getElementById("td-approve-wrap");
+  if (t.requires_manager_approval && !t.manager_approved && user?.role !== "sub_manager") {
+    appWrap.style.display = "block";
+    document.getElementById("td-approve-btn").onclick = async () => { await approveSubTask(t.id); closeTaskDetailDrawer(); };
+  } else appWrap.style.display = "none";
+
+  document.getElementById("td-teams-btn").onclick = () => sendTaskToTeams(t.id);
+  document.getElementById("td-del-btn").onclick = async () => { closeTaskDetailDrawer(); await removeTask(t.id); };
+  document.getElementById("task-detail-drawer").classList.add("open");
+}
+
+function closeTaskDetailDrawer() {
+  document.getElementById("task-detail-drawer")?.classList.remove("open");
+}
+
+async function saveTaskDetailDrawer() {
+  const id = document.getElementById("td-id").value;
+  if (!id) return;
+  const r = await apiFetch(`/tasks/${id}`, {
+    method: "PATCH", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      title: document.getElementById("td-title").value,
+      notes: document.getElementById("td-notes").value,
+      status: document.getElementById("td-status").value,
+      assignee_id: document.getElementById("td-assignee").value,
+      priority: document.getElementById("td-priority").value,
+      complexity: document.getElementById("td-complexity").value,
+      project: document.getElementById("td-project").value,
+      deadline: document.getElementById("td-deadline").value || null,
+    }),
+  });
+  const d = await r.json().catch(() => ({}));
+  if (r.ok) {
+    closeTaskDetailDrawer();
+    showToast(`Updated ${_taskCode(d.id ? d : { id })}`);
+    await refreshAll();
+  } else {
+    showToast(d.detail || "Could not save task updates", true);
+  }
+}
+
+async function taskDrawerQuickAssign() {
+  const id = document.getElementById("td-id").value;
+  const uid = document.getElementById("td-assignee").value;
+  if (!id || !uid) return;
+  const r = await apiFetch(`/tasks/${id}`, {
+    method: "PATCH", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ assignee_id: uid }),
+  });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) return showToast(d.detail || "Could not assign task", true);
+  if (!d.teams_webhook_sent && d.teams_chat_url) window.open(d.teams_chat_url, "_blank", "noopener");
+  showToast(`Assigned to ${d.assignee_name} — App & Teams notified!`);
+  await refreshAll();
+  openTaskDetailDrawer(id);
+}
+
+function openEditTaskById(tid) {
+  let t = allTasks.find(x => x.id === tid);
+  if (!t && _lastMeetingReport && Array.isArray(_lastMeetingReport.speaker_summaries)) {
+    for (const ss of _lastMeetingReport.speaker_summaries) {
+      t = (ss.assigned_tasks || []).find(x => x.id === tid);
+      if (t) break;
+    }
+  }
+  if (t) openEditTask(t);
+}
+
+async function mgrMoveTaskStatus(taskId, newStatus) {
+  const r = await apiFetch(`/tasks/${taskId}`, {
+    method: "PATCH", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ status: newStatus }),
+  });
+  if (r.ok) {
+    showToast(`Moved task to ${newStatus}`);
+    await refreshAll();
+  } else {
+    const d = await r.json().catch(() => ({}));
+    showToast(d.detail || "Could not update task status", true);
+  }
+}
+
+function renderTasksAndBroadcast() {
+  const box = document.getElementById("view-tasks");
+  const openTasks = allTasks.filter(t => t.status !== "Completed");
+  const openCount = openTasks.length;
+  const inProgressCount = allTasks.filter(t => t.status === "In Progress").length;
+  const issuesCount = allTasks.filter(_isTaskBlocked).length;
+  const completedCount = allTasks.filter(t => t.status === "Completed").length;
+  const filtered = _filterBoardTasks(taskSubTab, "");
+
+  const empOptsForSwipe = (curId) => team.filter(u => u.role !== "auditor" && u.role !== "admin").map(u =>
+    `<option value="${u.id}" ${u.id === curId ? "selected" : ""}>${escapeHtml(u.full_name)}</option>`
+  ).join("");
+
+  const empFilterOpts = `<option value="">All Employees</option>` + team.filter(u => u.role !== "auditor" && u.role !== "admin").map(u =>
+    `<option value="${u.id}" ${u.id === taskFilterEmp ? "selected" : ""}>${escapeHtml(u.full_name)}</option>`
+  ).join("");
+
+  let tasksAreaHtml = "";
+  if (taskBoardMode === "list") {
+    tasksAreaHtml = filtered.length ? `
+      <div class="table-wrap">
+        <table class="sprint-nav-table">
+          <thead>
+            <tr>
+              <th>Task Code</th><th>Summary</th><th>Assignee</th><th>Priority</th><th>Status</th><th>Timing</th><th>Quick Reassign &amp; Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${filtered.map(t => {
+              const tKey = _taskCode(t);
+              const isDone = t.status === "Completed";
+              return `
+                <tr id="task-card-${t.id}">
+                  <td>
+                    <div style="display:flex;align-items:center;gap:0.35rem">
+                      <span class="task-type-badge ${isDone ? "done" : (_isTaskBlocked(t) ? "bug" : "task")}">${isDone ? "✓" : (_isTaskBlocked(t) ? "!" : "◆")}</span>
+                      <span class="task-id-key" onclick="openTaskDetailDrawer('${t.id}')">${escapeHtml(tKey)}</span>
+                    </div>
+                  </td>
+                  <td style="min-width:210px">
+                    <button type="button" class="sprint-card-title-btn" style="margin:0" onclick="openTaskDetailDrawer('${t.id}')">${escapeHtml(t.title)}</button>
+                    <div style="font-size:0.74rem;color:var(--ink-muted)">${escapeHtml(t.project || "General")} · ${escapeHtml(t.complexity || "Medium")}${t.issue_note ? ` · <span style="color:var(--crimson)">${escapeHtml(t.issue_note)}</span>` : ""}</div>
+                  </td>
+                  <td>
+                    <div style="display:flex;align-items:center;gap:0.4rem">
+                      <span class="sprint-avatar">${escapeHtml(_initials(t.assignee_name))}</span>
+                      <span style="font-weight:700;font-size:0.8rem">${escapeHtml(t.assignee_name)}</span>
+                    </div>
+                  </td>
+                  <td><span class="badge ${t.priority==='High'?'badge-crimson':(t.priority==='Medium'?'badge-amber':'badge-emerald')}">${escapeHtml(t.priority)}</span></td>
+                  <td>
+                    <select class="input" style="width:auto;padding:0.2rem 0.4rem;font-size:0.76rem" onchange="mgrMoveTaskStatus('${t.id}', this.value)">
+                      ${["Pending","In Progress","Completed"].map(st => `<option ${t.status===st?"selected":""}>${st}</option>`).join("")}
+                    </select>
+                  </td>
+                  <td style="font-size:0.76rem;color:var(--ink-muted)">
+                    <div>Due: <b>${escapeHtml(t.deadline)}</b></div>
+                    <div>Est: <b>${escapeHtml(t.expected_label || (t.estimated_hours + "h"))}</b>${t.actual_label ? ` · Act: <b>${escapeHtml(t.actual_label)}</b>` : ""}</div>
+                  </td>
+                  <td>
+                    <div style="display:flex;gap:0.35rem;flex-wrap:wrap;align-items:center">
+                      <select class="input" id="swipe-sel-${t.id}" style="width:auto;padding:0.24rem 0.4rem;font-size:0.75rem">${empOptsForSwipe(t.assignee_id)}</select>
+                      <button class="btn btn-primary btn-sm" onclick="swipeAssignTask('${t.id}')">Assign</button>
+                      <button class="btn btn-ghost btn-sm" onclick="openTaskDetailDrawer('${t.id}')">Inspect</button>
+                      <button class="btn btn-dark btn-sm" onclick="sendTaskToTeams('${t.id}')">Teams</button>
+                      <button class="btn btn-danger btn-sm" onclick="removeTask('${t.id}')">Del</button>
+                    </div>
+                  </td>
+                </tr>`;
+            }).join("")}
+          </tbody>
+        </table>
+      </div>` : `<div class="empty-state">No tasks match the current filter.</div>`;
+  } else if (taskBoardMode === "swimlanes") {
+    const members = team.filter(u => u.role !== "auditor" && u.role !== "admin");
+    tasksAreaHtml = members.length ? members.map(u => {
+      const mTasks = filtered.filter(t => t.assignee_id === u.id);
+      if (!mTasks.length && taskFilterEmp && taskFilterEmp !== u.id) return "";
+      const s = _computeSprintStats(mTasks);
+      return `
+        <div class="sprint-swimlane">
+          <div class="sprint-swimlane-head">
+            <div style="display:flex;align-items:center;gap:0.55rem">
+              <span class="sprint-avatar">${escapeHtml(_initials(u.full_name))}</span>
+              <div>
+                <strong style="font-size:0.9rem">${escapeHtml(u.full_name)}</strong>
+                <span style="font-size:0.76rem;color:var(--ink-muted);margin-left:0.4rem">${escapeHtml(u.department || "General")}${u.on_leave ? " · On Leave" : ""}</span>
+              </div>
+            </div>
+            <div style="display:flex;gap:0.35rem;flex-wrap:wrap;align-items:center">
+              <span class="badge badge-stone">${mTasks.length} task(s)</span>
+              <span class="badge badge-emerald">${s.done} done</span>
+              ${s.issues ? `<span class="badge badge-crimson">${s.issues} blocked</span>` : ""}
+              <span class="sprint-est-chip">${s.estHrs}h est</span>
+            </div>
+          </div>
+          <div class="sprint-swimlane-grid">
+            ${mTasks.length ? mTasks.map(t => _buildSprintCardHtml(t, { compact: false, idPrefix: "sw-" })).join("") : `<div style="font-size:0.8rem;color:var(--ink-light);padding:0.4rem">No matching tasks in this sprint.</div>`}
+          </div>
+        </div>`;
+    }).join("") : `<div class="empty-state">No assignees available.</div>`;
+  } else {
+    tasksAreaHtml = _buildSprintColumnsHtml(filtered, { compact: false, idPrefix: "" });
+  }
+
+  box.innerHTML = `
+    <section class="kpi-grid" style="margin-bottom:1rem">
+      <div class="kpi-card espresso" style="cursor:pointer" onclick="setTaskSubTab('all')">
+        <div class="kpi-label">All Tasks</div><div class="kpi-val">${allTasks.length}</div>
+      </div>
+      <div class="kpi-card" style="cursor:pointer" onclick="setTaskSubTab('open')">
+        <div class="kpi-label">To Do / Open</div><div class="kpi-val">${openCount}</div>
+      </div>
+      <div class="kpi-card amber" style="cursor:pointer" onclick="setTaskSubTab('in_progress')">
+        <div class="kpi-label">In Progress</div><div class="kpi-val">${inProgressCount}</div>
+      </div>
+      <div class="kpi-card crimson" style="cursor:pointer" onclick="setTaskSubTab('issues')">
+        <div class="kpi-label">Blocked / Overdue</div><div class="kpi-val">${issuesCount}</div>
+      </div>
+      <div class="kpi-card emerald" style="cursor:pointer" onclick="setTaskSubTab('completed')">
+        <div class="kpi-label">Completed</div><div class="kpi-val">${completedCount}</div>
+      </div>
+    </section>
+
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <h3 class="card-title">Team Sprint Board, Broadcast &amp; Excel Reports Hub</h3>
+          <p style="margin:0.15rem 0 0;font-size:0.82rem;color:var(--ink-muted)">
+            Drag &amp; drop tasks across columns, click any task to inspect in the side drawer, track Expected vs Actual completion time, and download 6-Sheet Excel or PDF reports.
+          </p>
+        </div>
+        <div style="display:flex;gap:0.45rem;flex-wrap:wrap;align-items:center">
+          <button class="btn btn-primary btn-sm" onclick="openAddTaskModal()">+ Add Task</button>
+          <button class="btn btn-dark btn-sm" onclick="downloadExcel(false)">6-Sheet Excel</button>
+          <button class="btn btn-ghost btn-sm" onclick="downloadExcel(true)">Client Excel</button>
+          <button class="btn btn-ghost btn-sm" onclick="openModal('export-modal')">PDF Reports</button>
+          <button class="btn btn-ghost btn-sm" onclick="runCarryForward()">Carry Forward Overdue</button>
+          <button class="btn btn-danger btn-sm" id="btn-mgr-cleanup-7d" onclick="cleanupCompleted7d()" title="Delete completed tasks older than 7 days">Delete Completed (7+ Days)</button>
+          <select class="input" id="tpl-key" style="width:auto;padding:0.35rem 0.5rem;font-size:0.8rem">
+            <option value="qa_cycle">Template: QA Cycle</option>
+            <option value="weekly_report">Template: Weekly Report</option>
+            <option value="security_audit">Template: Security Audit</option>
+          </select>
+          <button class="btn btn-dark btn-sm" onclick="addFromTemplate()">+ Add Template</button>
+        </div>
+      </div>
+
+      <!-- Broadcast & Notification Bar -->
+      <div style="display:flex;gap:0.5rem;flex-wrap:wrap;align-items:center;margin-bottom:0.85rem;padding:0.75rem;background:var(--bg-subtle);border-radius:10px;border:1.5px solid var(--border-strong)">
+        <input class="input" id="broadcast-note" placeholder="Manager broadcast note or update to send to assignees…" style="flex:1;min-width:190px;padding:0.4rem 0.65rem"/>
+        <input class="input" type="datetime-local" id="broadcast-sched" title="Optional scheduled send time" style="width:auto;padding:0.36rem"/>
+        <button class="btn btn-orange btn-sm" onclick="broadcastOpenTasks()" style="font-weight:800">Broadcast to Team</button>
+        <button class="btn btn-dark btn-sm" onclick="sendTaskBroadcastToTeams()">Send to Teams</button>
+      </div>
+
+      <!-- Filter, Board/Swimlanes/List Switch & Avatar Bar -->
+      <div class="sprint-toolbar">
+        <div class="sprint-search-wrap">
+          <svg class="sprint-search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input class="input" id="task-filter-search" value="${escapeHtml(taskSearchText)}" oninput="mgrSetTaskSearch(this.value, 'tasks', 'task-filter-search')" placeholder="Search tasks, project, or assignee…"/>
+        </div>
+        <div class="sprint-avatar-stack">${_renderAvatarFilterChips("tasks")}</div>
+        <select class="input" style="width:auto;padding:0.36rem 0.55rem" onchange="taskFilterPrio=this.value;renderTasksAndBroadcast()">
+          <option value="">All Priorities</option>
+          <option value="High" ${taskFilterPrio==="High"?"selected":""}>High Priority</option>
+          <option value="Medium" ${taskFilterPrio==="Medium"?"selected":""}>Medium Priority</option>
+          <option value="Low" ${taskFilterPrio==="Low"?"selected":""}>Low Priority</option>
+        </select>
+        <div class="sprint-seg-group">
+          <button type="button" class="sprint-seg-btn ${taskBoardMode==='board'?'active':''}" onclick="setTaskBoardMode('board')">Sprint Board</button>
+          <button type="button" class="sprint-seg-btn ${taskBoardMode==='swimlanes'?'active':''}" onclick="setTaskBoardMode('swimlanes')">By Assignee</button>
+          <button type="button" class="sprint-seg-btn ${taskBoardMode==='list'?'active':''}" onclick="setTaskBoardMode('list')">List View</button>
+        </div>
+      </div>
+
+      <div class="tabs">
+        <button class="tab-pill ${taskSubTab==='all'?'active':''}" onclick="setTaskSubTab('all')">All Tasks (${allTasks.length})</button>
+        <button class="tab-pill ${taskSubTab==='open'?'active':''}" onclick="setTaskSubTab('open')">Open Tasks (${openCount})</button>
+        <button class="tab-pill ${taskSubTab==='in_progress'?'active':''}" onclick="setTaskSubTab('in_progress')">In Progress (${inProgressCount})</button>
+        <button class="tab-pill ${taskSubTab==='issues'?'active':''}" onclick="setTaskSubTab('issues')">Blocked / Overdue (${issuesCount})</button>
+        <button class="tab-pill ${taskSubTab==='completed'?'active':''}" onclick="setTaskSubTab('completed')">Completed (${completedCount})</button>
+      </div>
+      ${tasksAreaHtml}
+    </div>`;
+}
+
+async function sendTaskBroadcastToTeams() {
+  const note = (document.getElementById("broadcast-note")?.value || "").trim();
+  const selUid = document.getElementById("add-assignee")?.value || team.find(u => u.role === "employee")?.id;
+  const customMsg = prompt("Message to post to Microsoft Teams:", note || `TaskMeet Stand-Up Update: ${allTasks.filter(t=>t.status!=='Completed').length} open tasks, ${allTasks.filter(t=>t.status==='Completed').length} completed.`);
+  if (!customMsg) return;
+  const r = await apiFetch("/integrations/teams/send", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      title: `TaskMeet Team Update (${user?.full_name || "Manager"})`,
+      message: customMsg,
+      recipient_user_id: selUid || null,
+    }),
+  });
+  const d = await r.json();
+  if (!r.ok) return showToast(d.detail || "Employee has no Teams ID and no Teams channel is connected", true);
+  if (!d.webhook_sent && d.teams_chat_url) window.open(d.teams_chat_url, "_blank", "noopener");
+  showToast(d.detail || "Sent to Microsoft Teams!");
+}
+
+async function swipeAssignTask(tid, selId = null) {
+  const uid = document.getElementById(selId || `swipe-sel-${tid}`)?.value;
+  if (!uid) return showToast("Select an employee", true);
+  const r = await apiFetch(`/tasks/${tid}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ assignee_id: uid }),
+  });
+  const d = await r.json();
+  if (!r.ok) return showToast(d.detail || "Could not reassign task", true);
+  if (!d.teams_webhook_sent && d.teams_chat_url) {
+    window.open(d.teams_chat_url, "_blank", "noopener");
+  }
+  showToast(`Task assigned to ${d.assignee_name} — App & Teams notified!`);
+  await refreshAll();
+}
+
+async function sendTaskToTeams(tid) {
+  const t = allTasks.find(x => x.id === tid);
+  if (!t) return;
+  const r = await apiFetch("/integrations/teams/send", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      title: `Task Assigned: ${t.title}`,
+      message: `Priority: ${t.priority} | Project: ${t.project} | Due: ${t.deadline}\n${t.notes || ""}`.trim(),
+      recipient_user_id: t.assignee_id,
+    }),
+  });
+  const d = await r.json();
+  if (!r.ok) return showToast(d.detail || "Employee has no Teams ID and no Teams channel is connected", true);
+  if (!d.webhook_sent && d.teams_chat_url) window.open(d.teams_chat_url, "_blank", "noopener");
+  showToast(d.detail || `Sent to ${t.assignee_name} on Teams!`);
+}
+
+async function toggleTaskCheck(tid, val) {
+  const r = await apiFetch(`/tasks/${tid}/check`, {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ checked: val }),
+  });
+  if (r.ok) {
+    await refreshAll();
+    if (_lastMeetingReport && document.getElementById("latest-card")?.style.display !== "none") {
+      renderMeetingStagingCard();
+    }
+  }
+}
+
+async function approveSubTask(tid) {
+  const r = await apiFetch(`/tasks/${tid}/approve`, { method: "POST" });
+  if (r.ok) { showToast("High-priority sub-manager task approved"); await refreshAll(); }
+}
+
+async function broadcastOpenTasks() {
+  const openIds = allTasks.filter(t => t.status !== "Completed").map(t => t.id);
+  const sched = document.getElementById("broadcast-sched")?.value || null;
+  const note = (document.getElementById("broadcast-note")?.value || "").trim();
+  if (!openIds.length) {
+    if (note) return sendTaskBroadcastToTeams();
+    return showToast("No active tasks to broadcast", true);
+  }
+  const r = await apiFetch("/tasks/broadcast", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ task_ids: openIds, manager_note: note, scheduled_send_at: sched, require_all_checked: false }),
+  });
+  const d = await r.json();
+  if (r.ok) {
+    let msg = d.scheduled_count ? `Scheduled ${d.scheduled_count} task(s)` : `Broadcasted ${d.broadcast_count} task update(s) to assignees!`;
+    showToast(msg);
+    await refreshAll();
+  } else {
+    showToast(d.detail || "Could not broadcast updates", true);
+  }
+}
+
+async function runCarryForward() {
+  const r = await apiFetch("/tasks/carry-forward", { method: "POST" });
+  const d = await r.json();
+  if (r.ok) { showToast(`Carried forward ${d.carried_forward_count} overdue task(s)`); await refreshAll(); }
+}
+
+async function addFromTemplate() {
+  const tpl = document.getElementById("tpl-key").value;
+  const uid = document.getElementById("add-assignee").value || (team.find(u => u.role === "employee")?.id) || team[0]?.id;
+  if (!uid) return showToast("Create an employee first", true);
+  const r = await apiFetch("/tasks/from-template", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ template_key: tpl, assignee_id: uid, as_draft: false }),
+  });
+  if (r.ok) { showToast("Template task assigned directly"); await refreshAll(); }
+  else { const d = await r.json().catch(() => ({})); showToast(d.detail || "Could not assign template task", true); }
+}
+
+function renderAnalytics() {
+  if (!analytics || typeof Chart === "undefined") return;
+  const destroyChart = (key) => { if (chartInstances[key]) { chartInstances[key].destroy(); } };
+  const isDark = document.documentElement.getAttribute("data-theme") !== "light";
+  const tickInk = isDark ? "#CDC2C9" : "#533F4D";
+  const gridInk = isDark ? "rgba(83,63,77,0.35)" : "rgba(83,63,77,0.14)";
+
+  destroyChart("outcomes");
+  const cMap = analytics.identifications.counts || {};
+  chartInstances.outcomes = new Chart(document.getElementById("chart-outcomes"), {
+    type: "doughnut",
+    data: {
+      labels: ["ACCEPT", "STEP_UP", "REJECT", "UNKNOWN"],
+      datasets: [{
+        data: [cMap.ACCEPT || 0, cMap.STEP_UP || 0, cMap.REJECT || 0, cMap.UNKNOWN_SPEAKER || 0],
+        backgroundColor: ["#EE7C53", "#A3492F", "#E11D48", "#533F4D"],
+        borderColor: isDark ? "#1B191D" : "#FFFFFF",
+      }]
+    },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: tickInk } } } }
+  });
+
+  destroyChart("scores");
+  const hist = analytics.score_histogram;
+  chartInstances.scores = new Chart(document.getElementById("chart-scores"), {
+    type: "bar",
+    data: {
+      labels: hist.bins,
+      datasets: [
+        { label: "Accepted", data: hist.accept, backgroundColor: "#EE7C53" },
+        { label: "Rejected / Uncertain", data: hist.other, backgroundColor: "#533F4D" }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { labels: { color: tickInk } } },
+      scales: {
+        x: { ticks: { color: tickInk }, grid: { color: gridInk } },
+        y: { beginAtZero: true, ticks: { color: tickInk }, grid: { color: gridInk } }
+      }
+    }
+  });
+
+  destroyChart("frr");
+  const tr = analytics.far_frr_trend || [];
+  chartInstances.frr = new Chart(document.getElementById("chart-frr"), {
+    type: "line",
+    data: {
+      labels: tr.length ? tr.map(x => x.date) : ["Today"],
+      datasets: [{
+        label: "Estimated FRR / Rejection Ratio",
+        data: tr.length ? tr.map(x => x.est_frr) : [0],
+        borderColor: "#EE7C53",
+        backgroundColor: "rgba(238,124,83,0.18)",
+        fill: true,
+        tension: 0.3
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { labels: { color: tickInk } } },
+      scales: {
+        x: { ticks: { color: tickInk }, grid: { color: gridInk } },
+        y: { beginAtZero: true, max: 1, ticks: { color: tickInk }, grid: { color: gridInk } }
+      }
+    }
+  });
+
+  const sys = analytics.system_health || {};
+  const enr = analytics.enrollment || {};
+  document.getElementById("analytics-health-card").innerHTML = `
+    <div class="card-header"><h3 class="card-title">System Health &amp; Quality</h3></div>
+    <p style="margin:0.25rem 0"><b>Enrollment Completion:</b> ${enr.completion_pct}% (${enr.enrolled_users}/${enr.total_users})</p>
+    <p style="margin:0.25rem 0"><b>Avg Enrollment Quality:</b> ${enr.avg_enrollment_quality}/100 · <b>Avg Probe Quality:</b> ${analytics.avg_probe_quality}/100</p>
+    <p style="margin:0.25rem 0"><b>ECAPA Model Loaded:</b> ${sys.ecapa_loaded ? `Yes (${sys.ecapa_load_ms} ms)` : "On First Use"} · <b>Whisper Loaded:</b> ${sys.whisper_loaded ? `Yes (${sys.whisper_load_ms} ms)` : "On First Use"}</p>
+    <p style="margin:0.25rem 0"><b>Misidentification Reports:</b> ${analytics.misidentifications_count}</p>`;
+
+  // Fair Scores + Project Health + Leave Reassignment + 28-Day Team Heatmap
+  if (fairData) {
+    const scoresHtml = (fairData.scores || []).map(sc => `<tr>
+      <td><b>${escapeHtml(sc.full_name)}</b><div style="font-size:0.74rem;color:var(--ink-muted)">${escapeHtml(sc.department)}</div></td>
+      <td><span class="badge badge-emerald">${sc.overall_score}/100</span></td>
+      <td>${sc.breakdown.delivery}%</td>
+      <td>${sc.breakdown.complexity}</td>
+      <td>${sc.breakdown.quality}</td>
+      <td>${sc.breakdown.reliability}</td>
+      <td>${sc.breakdown.external_blockers_excluded}</td>
+      <td>${sc.delay_risk_tasks ? `<span class="badge badge-crimson">${sc.delay_risk_tasks} Risk</span>` : `<span class="badge badge-stone">Low</span>`}</td>
+    </tr>`).join("");
+
+    const projHtml = (fairData.project_health || []).map(p => `
+      <span class="badge ${p.health==='Red'?'badge-crimson':(p.health==='Amber'?'badge-amber':'badge-emerald')}" style="margin:0.2rem">
+        ${escapeHtml(p.project)}: ${p.health} (${p.completed}/${p.total_tasks})
+      </span>`).join("");
+
+    const leaveHtml = (fairData.leave_reassignments || []).map(lr => `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;padding:0.55rem 0;border-bottom:1px solid var(--border)">
+        <div style="font-size:0.83rem"><b>${escapeHtml(lr.task_title)}</b> — ${escapeHtml(lr.reason)}</div>
+        <button class="btn btn-amber btn-sm" onclick="quickReassign('${lr.task_id}', '${lr.suggested_assignee_id}')">Reassign → ${escapeHtml(lr.suggested_assignee_name)}</button>
+      </div>`).join("");
+
+    const hmHtml = (fairData.heatmap || []).map(c => {
+      const lv = c.count >= 3 ? "lv3" : (c.count === 2 ? "lv2" : (c.count === 1 ? "lv1" : ""));
+      return `<div class="hm-cell ${lv}" title="${c.date} (${c.weekday}): ${c.count} updates"></div>`;
+    }).join("");
+
+    document.getElementById("fair-scores-section").innerHTML = `
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h3 class="card-title">Fair &amp; Explainable Performance Scorecard</h3>
+            <p style="margin:0.15rem 0 0;font-size:0.8rem;color:var(--ink-muted)">Weighs Delivery, Complexity, Quality, Reliability &amp; Collaboration — external blockers are excluded from delay penalties.</p>
+          </div>
+          <div>${projHtml}</div>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead><tr><th>Employee</th><th>Fair Score</th><th>Delivery</th><th>Complexity</th><th>Quality</th><th>Reliability</th><th>Blockers Excluded</th><th>Delay Risk</th></tr></thead>
+            <tbody>${scoresHtml}</tbody>
+          </table>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="card" style="margin-bottom:1.25rem">
+          <div class="card-header"><h3 class="card-title">28-Day Team Activity Heatmap</h3></div>
+          <div class="heatmap-grid">${hmHtml}</div>
+        </div>
+        <div class="card" style="margin-bottom:1.25rem">
+          <div class="card-header"><h3 class="card-title">What-If Leave Auto-Reassignment Planner</h3></div>
+          ${leaveHtml || `<div class="empty-state" style="padding:1rem">All high-priority tasks are covered cleanly — no absent assignee conflicts.</div>`}
+        </div>
+      </div>`;
+  }
+
+  const canDelMis = user && ["manager", "admin"].includes(user.role);
+  const misRows = misidLogs.length ? `
+    <div class="table-wrap" style="margin-top:0.85rem">
+      <table class="data-table">
+        <thead><tr><th>Date</th><th>Actual Speaker</th><th>Predicted</th><th>Feedback Notes</th>${canDelMis ? "<th>Action</th>" : ""}</tr></thead>
+        <tbody>
+          ${misidLogs.map(m => `
+            <tr>
+              <td>${escapeHtml((m.created_at || "").slice(0, 16).replace("T", " "))}</td>
+              <td><b>${escapeHtml(m.true_user_name)}</b></td>
+              <td>${escapeHtml(m.predicted_name)}</td>
+              <td>${escapeHtml(m.admin_feedback || "")}</td>
+              ${canDelMis ? `<td><button class="btn btn-danger btn-sm" onclick="deleteMisidFeedback('${m.id}')">Delete</button></td>` : ""}
+            </tr>`).join("")}
+        </tbody>
+      </table>
+    </div>` : `<div style="font-size:0.82rem;color:var(--ink-muted);margin-top:0.65rem">No misidentification feedback entries logged yet.</div>`;
+
+  document.getElementById("analytics-actions-card").innerHTML = `
+    <div class="card-header">
+      <div>
+        <h3 class="card-title">Calibration Feedback &amp; Accuracy Notice</h3>
+        <p style="margin:0.2rem 0 0;font-size:0.82rem;color:var(--ink-muted)">100% accuracy is impossible; log or delete misidentification feedback below for calibration via <code>scripts/calibrate.py</code>.</p>
+      </div>
+      <button class="btn btn-amber btn-sm" onclick="openModal('misid-modal')">Report Misidentification</button>
+    </div>
+    ${misRows}`;
+}
+
+function setMgrTeamFilter(f, btn) {
+  mgrTeamFilter = f;
+  document.querySelectorAll("#mgr-team-filters .sprint-qpill").forEach(b => b.classList.remove("active"));
+  if (btn) btn.classList.add("active");
+  renderTeamDirectory();
+}
+
+function mgrSetTeamSearch(val) {
+  mgrTeamSearch = val || "";
+  renderTeamDirectory();
+  const si = document.getElementById("mgr-team-search-inp");
+  if (si) {
+    si.focus();
+    const len = si.value.length;
+    try { si.setSelectionRange(len, len); } catch (_) {}
+  }
+}
+
+function renderTeamDirectory() {
+  const box = document.getElementById("view-team");
+  if (!box) return;
+  const isMgr = user?.role === "manager";
+  const members = team.filter(u => u.role !== "auditor" && u.role !== "admin");
+  const empCnt = members.filter(u => u.role === "employee").length;
+  const subCnt = members.filter(u => u.role === "sub_manager").length;
+  const enrCnt = members.filter(u => u.voice_registered).length;
+  const leaveCnt = members.filter(u => u.on_leave).length;
+
+  const q = (mgrTeamSearch || "").trim().toLowerCase();
+  const filtered = members.filter(u => {
+    if (mgrTeamFilter === "employee" && u.role !== "employee") return false;
+    if (mgrTeamFilter === "sub_manager" && u.role !== "sub_manager") return false;
+    if (mgrTeamFilter === "pending" && u.voice_registered) return false;
+    if (mgrTeamFilter === "leave" && !u.on_leave) return false;
+    if (!q) return true;
+    return (u.full_name || "").toLowerCase().includes(q)
+      || (u.username || "").toLowerCase().includes(q)
+      || (u.email || "").toLowerCase().includes(q)
+      || (u.department || "").toLowerCase().includes(q)
+      || (u.teams_id || "").toLowerCase().includes(q);
+  });
+
+  box.innerHTML = `
+    <section class="kpi-grid">
+      <div class="kpi-card"><div class="kpi-label">Active Team</div><div class="kpi-val">${members.length}</div></div>
+      <div class="kpi-card espresso"><div class="kpi-label">Employees</div><div class="kpi-val">${empCnt}</div></div>
+      <div class="kpi-card terra"><div class="kpi-label">Sub-Managers</div><div class="kpi-val">${subCnt}</div></div>
+      <div class="kpi-card emerald"><div class="kpi-label">Voice Enrolled</div><div class="kpi-val">${enrCnt}</div></div>
+      <div class="kpi-card amber"><div class="kpi-label">On Leave</div><div class="kpi-val">${leaveCnt}</div></div>
+    </section>
+
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <h3 class="card-title">Employee &amp; Team Member Details</h3>
+          <p style="margin:0.15rem 0 0;font-size:0.82rem;color:var(--ink-muted)">
+            ${isMgr ? "Edit employee details (name, email, Teams ID, department, role, leave status, password) or manage voice profiles." : "Department team members directory (read-only view for Sub-Managers)."}
+          </p>
+        </div>
+        ${isMgr ? `<button class="btn btn-primary btn-sm" onclick="openAddUserModal()">+ Add Employee</button>` : ""}
+      </div>
+
+      <div class="sprint-toolbar">
+        <div class="sprint-search-wrap" style="max-width:340px">
+          <svg class="sprint-search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input class="input" id="mgr-team-search-inp" value="${escapeHtml(mgrTeamSearch)}" placeholder="Search employee name, email, dept…" oninput="mgrSetTeamSearch(this.value)" aria-label="Search employees"/>
+        </div>
+        <div style="display:flex;gap:0.35rem;flex-wrap:wrap" id="mgr-team-filters">
+          <button type="button" class="sprint-qpill ${mgrTeamFilter==="all"?"active":""}" onclick="setMgrTeamFilter('all', this)">All</button>
+          <button type="button" class="sprint-qpill ${mgrTeamFilter==="employee"?"active":""}" onclick="setMgrTeamFilter('employee', this)">Employees</button>
+          <button type="button" class="sprint-qpill ${mgrTeamFilter==="sub_manager"?"active":""}" onclick="setMgrTeamFilter('sub_manager', this)">Sub-Managers</button>
+          <button type="button" class="sprint-qpill ${mgrTeamFilter==="pending"?"active":""}" onclick="setMgrTeamFilter('pending', this)">Pending Voice</button>
+          <button type="button" class="sprint-qpill ${mgrTeamFilter==="leave"?"active":""}" onclick="setMgrTeamFilter('leave', this)">On Leave</button>
+        </div>
+      </div>
+
+      ${filtered.map(u => {
+        const canEditThis = isMgr && ["employee", "sub_manager"].includes(u.role);
+        const authBadge = u.voice_registered
+          ? (u.non_voice_method ? `Enrolled (${u.non_voice_method.toUpperCase()})` : "Voice Enrolled")
+          : "Pending Enrollment";
+        return `
+          <div class="admin-user-row role-${u.role}">
+            <div style="display:flex;align-items:center;gap:0.78rem;min-width:250px;flex:1">
+              <div class="admin-avatar-lg">${escapeHtml(_initials(u.full_name))}</div>
+              <div>
+                <div style="display:flex;align-items:center;gap:0.4rem;flex-wrap:wrap">
+                  <strong>${escapeHtml(u.full_name)}</strong>
+                  <span class="badge badge-terra">${escapeHtml(u.role.replace("_", " ").toUpperCase())}</span>
+                  ${u.on_leave ? `<span class="badge badge-amber">ON LEAVE</span>` : ""}
+                  ${u.streak_count ? `<span class="badge badge-emerald">Streak ${u.streak_count}d</span>` : ""}
+                </div>
+                <div style="font-size:0.79rem;color:var(--ink-muted);margin-top:0.2rem">
+                  @${escapeHtml(u.username)} · ${escapeHtml(u.email)} · ${escapeHtml(u.department || "General")} · Teams: <b>${escapeHtml(u.teams_id || "Not set")}</b>
+                </div>
+              </div>
+            </div>
+            <div style="display:flex;gap:0.4rem;flex-wrap:wrap;align-items:center">
+              <span class="badge ${u.voice_registered ? "badge-emerald" : "badge-amber"}">${escapeHtml(authBadge)}</span>
+              ${canEditThis ? `<button class="btn btn-primary btn-sm" onclick="openEditUserModal('${u.id}')">Edit Details</button>` : ""}
+              ${canEditThis && u.voice_registered ? `<button class="btn btn-ghost btn-sm" onclick="mgrResetEmpVoice('${u.id}')">Reset Voice</button>` : ""}
+              ${canEditThis && u.id !== user.id ? `<button class="btn btn-danger btn-sm" onclick="mgrRemoveEmployee('${u.id}', '${escapeHtml(u.full_name).replace(/'/g, "&#39;")}')">Remove</button>` : ""}
+            </div>
+          </div>`;
+      }).join("") || `<div class="empty-state">No matching team members found.</div>`}
+    </div>`;
+
+  const si = document.getElementById("mgr-team-search-inp");
+  if (si && document.activeElement?.id !== "mgr-team-search-inp" && mgrTeamSearch) {
+    // preserve cursor cleanly if triggered by input
+  }
+}
+
+function openEditUserModal(uid) {
+  const u = team.find(x => x.id === uid);
+  if (!u) return showToast("Member record not loaded yet — refreshing…", true);
+  document.getElementById("eu-id").value = u.id;
+  document.getElementById("eu-name").value = u.full_name || "";
+  document.getElementById("eu-user").value = u.username || "";
+  document.getElementById("eu-email").value = u.email || "";
+  document.getElementById("eu-teams").value = u.teams_id || "";
+  document.getElementById("eu-dept").value = u.department || "";
+  document.getElementById("eu-pw").value = "";
+  const roleSel = document.getElementById("eu-role");
+  roleSel.value = ["employee", "sub_manager"].includes(u.role) ? u.role : "employee";
+  document.getElementById("eu-leave").checked = Boolean(u.on_leave);
+  document.getElementById("eu-sub").textContent = `Editing @${u.username} (${u.role.replace("_", " ").toUpperCase()})`;
+  const btn = document.getElementById("eu-save-btn");
+  if (btn) btn.disabled = false;
+  openModal("edit-user-modal");
+}
+
+async function submitEditUser() {
+  const uid = document.getElementById("eu-id").value;
+  const fullName = document.getElementById("eu-name").value.trim();
+  const uname = document.getElementById("eu-user").value.trim().toLowerCase();
+  const email = document.getElementById("eu-email").value.trim().toLowerCase();
+  if (fullName.length < 2) return showToast("Full Name must be at least 2 characters", true);
+  if (uname.length < 2 || /\s/.test(uname)) return showToast("Username must be 2+ chars without spaces", true);
+  if (!email.includes("@")) return showToast("Enter a valid Work Email", true);
+
+  const payload = {
+    full_name: fullName,
+    username: uname,
+    email,
+    teams_id: document.getElementById("eu-teams").value.trim(),
+    department: document.getElementById("eu-dept").value.trim(),
+    role: document.getElementById("eu-role").value,
+    on_leave: document.getElementById("eu-leave").checked,
+  };
+  const pw = document.getElementById("eu-pw").value;
+  if (pw && pw.trim()) payload.new_password = pw;
+
+  const btn = document.getElementById("eu-save-btn");
+  if (btn) btn.disabled = true;
+  try {
+    const r = await apiFetch(`/users/${uid}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) {
+      const msg = typeof tmFormatApiError === "function"
+        ? tmFormatApiError(d.detail, "Could not update employee")
+        : (d.detail || "Could not update employee");
+      return showToast(msg, true);
+    }
+    const idx = team.findIndex(x => x.id === uid);
+    if (idx >= 0) team[idx] = d;
+    renderTeamDirectory();
+    closeModal("edit-user-modal");
+    showToast(`Updated details for @${d.username}`);
+    await refreshAll();
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+async function mgrResetEmpVoice(uid) {
+  if (!confirm("Reset this employee's voice template?")) return;
+  const r = await apiFetch(`/users/${uid}/reset-voice`, { method: "POST" });
+  if (r.ok) { showToast("Employee voice template reset"); await refreshAll(); }
+  else showToast("Could not reset voice", true);
+}
+
+async function mgrRemoveEmployee(uid, name) {
+  if (!confirm(`Remove '${name}' (Left Office)? Login will be removed, username/email freed, and open tasks unassigned.`)) return;
+  const r = await apiFetch(`/users/${uid}?reason=left_office`, { method: "DELETE" });
+  const d = await r.json().catch(() => ({}));
+  if (r.ok) {
+    team = team.filter(u => u.id !== uid);
+    renderTeamDirectory();
+    showToast(d.detail || `Removed ${name}`);
+    await refreshAll();
+  } else {
+    const msg = typeof tmFormatApiError === "function"
+      ? tmFormatApiError(d.detail, "Could not remove member")
+      : (d.detail || "Could not remove member");
+    showToast(msg, true);
+  }
+}
+window.addEventListener("tm-theme-change", () => { if (currentMgrView === "analytics") renderAnalytics(); });
+
+async function quickReassign(tid, uid) {
+  const r = await apiFetch(`/tasks/${tid}`, {
+    method: "PATCH", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ assignee_id: uid }),
+  });
+  if (r.ok) { showToast("Task reassigned to available teammate"); await refreshAll(); }
+}
+
+function renderSecurity() { /* Moved exclusively to Admin Control Center (admin.html) */ }
+
+// ── Actions ──────────────────────────────────────────────────────────────────
+async function openAddTaskModal() {
+  openModal("add-task-modal");
+  const strip = document.getElementById("smart-assign-strip");
+  const r = await apiFetch("/analytics/smart-assign");
+  if (r.ok) {
+    const d = await r.json();
+    const top = d.recommendations?.[0];
+    if (top) {
+      strip.innerHTML = `<b>AI Smart-Assign Suggestion:</b> ${escapeHtml(top.full_name)} (Fit ${top.fit_score}%) — ${escapeHtml(top.reason)}`;
+      document.getElementById("add-assignee").value = top.user_id;
+    }
+  }
+}
+
+function openEditTask(t) {
+  document.getElementById("edit-id").value       = t.id;
+  document.getElementById("edit-title").value    = t.title;
+  document.getElementById("edit-assignee").value = t.assignee_id;
+  document.getElementById("edit-prio").value     = t.priority;
+  document.getElementById("edit-status").value   = t.status;
+  document.getElementById("edit-project").value  = t.project;
+  document.getElementById("edit-deadline").value = t.deadline;
+  document.getElementById("edit-notes").value    = t.notes || "";
+  openModal("edit-task-modal");
+}
+
+async function saveTaskEdit() {
+  const id = document.getElementById("edit-id").value;
+  const r = await apiFetch(`/tasks/${id}`, {
+    method: "PATCH", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      title: document.getElementById("edit-title").value,
+      assignee_id: document.getElementById("edit-assignee").value,
+      priority: document.getElementById("edit-prio").value,
+      status: document.getElementById("edit-status").value,
+      project: document.getElementById("edit-project").value,
+      deadline: document.getElementById("edit-deadline").value,
+      notes: document.getElementById("edit-notes").value,
+    }),
+  });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) return showToast(d.detail || "Could not update task", true);
+  closeModal("edit-task-modal");
+  if (!d.teams_webhook_sent && d.teams_chat_url && (d.workflow_state === "Sent" || d.workflow_state === "Accepted")) {
+    window.open(d.teams_chat_url, "_blank", "noopener");
+    showToast(`Task updated & Microsoft Teams chat opened for ${d.assignee_name || "assignee"}`);
+  } else if (d.teams_webhook_sent) {
+    showToast(`Task updated & Microsoft Teams notified (${d.assignee_name || "team"})`);
+  } else {
+    showToast("Task updated");
+  }
+  await refreshAll();
+  if (_lastMeetingReport && document.getElementById("latest-card")?.style.display !== "none") {
+    renderMeetingStagingCard();
+  }
+}
+
+async function createNewTask() {
+  const r = await apiFetch("/tasks", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      title: document.getElementById("add-title").value,
+      assignee_id: document.getElementById("add-assignee").value,
+      priority: document.getElementById("add-prio").value,
+      complexity: document.getElementById("add-complexity").value,
+      deadline: document.getElementById("add-deadline").value || null,
+      project: document.getElementById("add-project").value,
+      notes: document.getElementById("add-notes").value,
+      as_draft: false,
+    }),
+  });
+  const d = await r.json();
+  if (r.ok) {
+    closeModal("add-task-modal");
+    showToast("Task assigned to employee");
+    refreshAll();
+  } else {
+    showToast(d.detail || "Failed", true);
+  }
+}
+
+async function removeTask(id) {
+  if (!confirm("Delete this task?")) return;
+  const r = await apiFetch(`/tasks/${id}`, { method: "DELETE" });
+  if (r.ok) { showToast("Task deleted"); refreshAll(); }
+}
+
+async function cleanupCompleted7d() {
+  const r = await apiFetch("/tasks/completed/cleanup?older_than_days=7", { method: "DELETE" });
+  const d = await r.json();
+  if (!r.ok) return showToast(d.detail || "Cleanup failed", true);
+  if (d.deleted_count > 0) {
+    showToast(`Deleted ${d.deleted_count} completed task(s) older than 7 days`);
+    refreshAll();
+  } else {
+    showToast(`No completed tasks older than 7 days (${d.remaining_completed} recent completed kept)`);
+  }
+}
+
+function openAddUserModal() {
+  const roleSel = document.getElementById("nu-role");
+  roleSel.innerHTML = `<option value="employee">Employee</option><option value="sub_manager">Sub-Manager</option>`;
+  ["nu-name", "nu-user", "nu-email", "nu-teams", "nu-pw"].forEach(id => {
+    const el = document.getElementById(id); if (el) el.value = "";
+  });
+  const deptEl = document.getElementById("nu-dept");
+  if (deptEl && !deptEl.value) deptEl.value = "Engineering";
+  const btn = document.getElementById("nu-save-btn");
+  if (btn) btn.disabled = false;
+  openModal("add-user-modal");
+}
+
+async function createUser() {
+  const fullName = document.getElementById("nu-name").value.trim();
+  const uname = document.getElementById("nu-user").value.trim().toLowerCase();
+  const email = document.getElementById("nu-email").value.trim().toLowerCase();
+  const teamsId = (document.getElementById("nu-teams")?.value || "").trim() || null;
+  const roleVal = document.getElementById("nu-role").value;
+  const dept = document.getElementById("nu-dept").value.trim() || "Engineering";
+  const pw = document.getElementById("nu-pw").value;
+  if (!fullName || uname.length < 3 || !email.includes("@") || !pw) {
+    return showToast("Fill Name, Username (3+ chars), valid Email & Password", true);
+  }
+  const btn = document.getElementById("nu-save-btn");
+  if (btn) btn.disabled = true;
+  try {
+    const r = await apiFetch("/auth/register", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        full_name: fullName,
+        username: uname,
+        email,
+        teams_id: teamsId,
+        role: roleVal,
+        department: dept,
+        password: pw,
+      }),
+    });
+    const d = await r.json().catch(() => ({}));
+    if (r.ok) {
+      closeModal("add-user-modal");
+      ["nu-name", "nu-user", "nu-email", "nu-teams", "nu-pw"].forEach(id => {
+        const el = document.getElementById(id); if (el) el.value = "";
+      });
+      lastCreatedBanner = `<b>Account Created:</b> <code>@${escapeHtml(d.username)}</code> (${escapeHtml(roleVal)}). Have them sign in at <b>${escapeHtml(location.origin)}</b> — TaskMeet will automatically guide them to record &amp; store their 6-sample Voice Profile on first login!`;
+      showToast(`Member '@${d.username}' created!`);
+      await refreshAll();
+    } else {
+      const msg = typeof tmFormatApiError === "function"
+        ? tmFormatApiError(d.detail, "Could not create team member")
+        : (d.detail || "Failed");
+      showToast(msg, true);
+    }
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+async function submitMisid() {
+  const r = await apiFetch("/analytics/misidentification", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      true_user_id: document.getElementById("mis-true").value,
+      predicted_id: document.getElementById("mis-pred").value,
+      admin_feedback: document.getElementById("mis-fb").value,
+    }),
+  });
+  if (r.ok) { closeModal("misid-modal"); showToast("Misidentification feedback logged"); refreshAll(); }
+}
+
+async function runRetention() {
+  const r = await apiFetch("/privacy/run-retention", { method: "POST" });
+  const d = await r.json();
+  if (r.ok) { showToast(`Retention cleanup complete (${d.expired_fingerprints_deleted} fingerprints purged)`); refreshAll(); }
+}
+
+async function downloadExcel(clientReady) {
+  const r = await apiFetch(`/tasks/export-excel?client_ready=${clientReady ? "true" : "false"}`);
+  if (!r.ok) return showToast("Export failed", true);
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(await r.blob());
+  a.download = clientReady ? "TaskMeet_Client_Status_Report.xlsx" : "TaskMeet_6Sheet_Team_Report.xlsx";
+  a.click();
+}
+
+async function downloadPdf(period, clientReady) {
+  const r = await apiFetch(`/tasks/export-pdf?period=${period}&client_ready=${clientReady ? "true" : "false"}`);
+  if (!r.ok) return showToast("PDF export failed", true);
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(await r.blob());
+  a.download = `TaskMeet_${clientReady ? "Client_" : ""}${period}_Report.pdf`;
+  a.click();
+}
+
+async function uploadExtraSample() {
+  const f = document.getElementById("extra-sample-file").files[0];
+  if (!f) return showToast("Choose an audio file", true);
+  const form = new FormData(); form.append("file", f, f.name);
+  const r = await apiFetch("/me/add-samples", { method: "POST", body: form });
+  const d = await r.json();
+  if (r.ok) { closeModal("add-sample-modal"); showToast("Extra audio sample added & centroid updated"); refreshAll(); }
+  else showToast(d.detail || "Rejected", true);
+}
+
+async function doReRecord() {
+  const pw = document.getElementById("rerecord-pw").value;
+  const form = new FormData(); form.append("password", pw);
+  const r = await apiFetch("/me/re-record", { method: "POST", body: form });
+  if (r.ok) window.location.href = "/pages/enroll.html";
+  else showToast("Incorrect password", true);
+}
+
+// ── Ask-AI (Text & Voice) ────────────────────────────────────────────────────
+function quickAsk(q) { document.getElementById("ask-input").value = q; runAskAI(); }
+
+async function runAskAI() {
+  const q = document.getElementById("ask-input").value.trim();
+  if (!q) return showToast("Type a question first", true);
+  const btn = document.getElementById("btn-ask-ai");
+  if (btn) { btn.disabled = true; btn.textContent = "Thinking…"; }
+  try {
+    const r = await apiFetch("/analytics/ask-ai", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ question: q }),
+    });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) return renderAskResult({ answer: d.detail || "Sorry, I could not answer that right now. Please try again." });
+    renderAskResult(d);
+  } catch (_) {
+    renderAskResult({ answer: "Could not reach the server. Please check your connection and try again." });
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = "Ask AI"; }
+  }
+}
+
+function renderAskResult(d) {
+  const labels = { task: "Task", meeting_summary: "Report", user: "Person", spoof_event: "Alert" };
+  document.getElementById("ask-answer-box").style.display = "block";
+  document.getElementById("ask-answer-text").textContent = (d.transcribed_question ? `Heard: "${d.transcribed_question}"\n\n` : "") + (d.answer || "No answer.");
+  document.getElementById("ask-sources").innerHTML = (d.sources || []).filter(s => s.title || s.employee || s.name)
+    .map(s => `<span class="badge badge-stone">${escapeHtml(labels[s.type] || s.type)}: ${escapeHtml(s.title || s.employee || s.name)}</span>`).join("");
+}
+
+async function startAskVoice() {
+  try { askMic = await getPreferredMicStream(); }
+  catch { return showToast("Audio input access denied", true); }
+  askChunks = [];
+  askRec = new MediaRecorder(askMic);
+  askRec.ondataavailable = e => { if (e.data.size) askChunks.push(e.data); };
+  askRec.onstop = async () => {
+    const form = new FormData();
+    form.append("file", new Blob(askChunks, { type: "audio/webm" }), "ask.webm");
+    form.append("language_hint", document.getElementById("asr-lang").value);
+    const r = await apiFetch("/analytics/ask-ai-voice", { method: "POST", body: form });
+    const d = await r.json().catch(() => ({}));
+    if (r.ok) { renderAskResult(d); speakPrompt(d.answer); }
+    else renderAskResult({ answer: d.detail || "Sorry, I could not understand the voice question. Please try again or type it." });
+  };
+  askRec.start(150);
+  document.getElementById("btn-ask-voice").style.display = "none";
+  document.getElementById("btn-ask-voice-stop").style.display = "inline-flex";
+}
+
+function stopAskVoice() {
+  if (askRec && askRec.state !== "inactive") askRec.stop();
+  if (askMic) askMic.getTracks().forEach(t => t.stop());
+  document.getElementById("btn-ask-voice-stop").style.display = "none";
+  document.getElementById("btn-ask-voice").style.display = "inline-flex";
+}
+
+// ── Split Recording Modes: Save-Only (Speaker) vs Live Stream Meeting (Listen + Auto-Assign) · 5:00 Capacity ──
+const MAX_REC_SECONDS = 300;
+let _lastUnknownTurns = [];
+
+function _fmtMMSS(totalSec) {
+  const s = Math.max(0, Math.floor(totalSec));
+  return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+}
+
+let _suppressLiveMicUntil = 0;
+let _lastInterruptAlertAt = 0;
+let _wakeMic = null, _wakeRec = null, _wakeActive = false, _wakeLoopTimer = null, _wakeBusy = false, _wakeEpoch = 0;
+let _wakeUserPaused = (() => { try { return sessionStorage.getItem("tm_wake_paused") === "1"; } catch (_) { return false; } })();
+
+function syncMgrLiveFeatureControls() {
+  const bar = document.getElementById("mgr-live-feature-bar");
+  const liveCfg = sysSettings?.live || {};
+  const dndOn = Boolean(liveCfg.interrupt_alert_enabled);
+  const wakeOn = Boolean(liveCfg.ok_taskmeet_wake_enabled);
+  if (bar) {
+    const wakeBadgeCls = wakeOn ? (_wakeActive ? "badge-emerald" : (_wakeUserPaused ? "badge-stone" : "badge-amber")) : "badge-stone";
+    const wakeBadgeTxt = !wakeOn
+      ? "OFF (Enable in Admin)"
+      : (_wakeActive ? "Armed & Listening" : (_wakeUserPaused ? "Paused" : "Enabled"));
+    bar.innerHTML = `
+      <span class="badge ${dndOn ? "badge-emerald" : "badge-stone"}">
+        Don't Disturb Alert (Flo Voice): ${dndOn ? "ON" : "OFF"}
+      </span>
+      <span class="badge ${wakeBadgeCls}">
+        "OK TaskMeet" Wake: ${wakeBadgeTxt}
+      </span>
+      ${wakeOn ? `<button type="button" class="btn btn-dark btn-sm" style="padding:0.2rem 0.6rem;font-size:0.74rem" onclick="toggleOkTaskmeetWake()">${_wakeActive ? "Pause Wake Listener" : 'Arm "OK TaskMeet" Mic'}</button>` : ""}
+    `;
+  }
+  if (!wakeOn && _wakeActive) {
+    stopOkTaskmeetWakeListener(false);
+  } else if (wakeOn && !_wakeActive && !_wakeUserPaused && (!rec || rec.state === "inactive") && navigator.permissions?.query) {
+    navigator.permissions.query({ name: "microphone" }).then(p => {
+      if (p.state === "granted" && !_wakeActive && !_wakeUserPaused && (sysSettings?.live?.ok_taskmeet_wake_enabled)) {
+        startOkTaskmeetWakeListener(false);
+      }
+    }).catch(() => {});
+  }
+}
+
+async function startOkTaskmeetWakeListener(manual = false) {
+  if (manual) {
+    _wakeUserPaused = false;
+    try { sessionStorage.removeItem("tm_wake_paused"); } catch (_) {}
+  }
+  if (_wakeActive || _wakeUserPaused || !sysSettings?.live?.ok_taskmeet_wake_enabled) {
+    syncMgrLiveFeatureControls();
+    return;
+  }
+  if (rec && rec.state === "recording") return;
+  try {
+    _wakeMic = await getPreferredMicStream();
+  } catch {
+    return showToast("Allow microphone access to use 'OK TaskMeet' wake phrase", true);
+  }
+  if (_wakeUserPaused) {
+    try { if (_wakeMic) _wakeMic.getTracks().forEach(t => t.stop()); } catch (_) {}
+    _wakeMic = null;
+    syncMgrLiveFeatureControls();
+    return;
+  }
+  const myEpoch = ++_wakeEpoch;
+  _wakeActive = true;
+  syncMgrLiveFeatureControls();
+
+  const _cycleWake = () => {
+    if (myEpoch !== _wakeEpoch || !_wakeActive || !_wakeMic || (rec && rec.state === "recording")) return;
+    const wChunks = [];
+    try {
+      _wakeRec = new MediaRecorder(_wakeMic);
+    } catch {
+      stopOkTaskmeetWakeListener(false);
+      return;
+    }
+    _wakeRec.ondataavailable = ev => { if (ev.data.size) wChunks.push(ev.data); };
+    _wakeRec.onstop = async () => {
+      if (myEpoch !== _wakeEpoch || !_wakeActive || _wakeBusy || (rec && rec.state === "recording")) {
+        if (myEpoch === _wakeEpoch && _wakeActive) _wakeLoopTimer = setTimeout(_cycleWake, 300);
+        return;
+      }
+      const blob = new Blob(wChunks, { type: "audio/webm" });
+      if (blob.size > 1500) {
+        _wakeBusy = true;
+        try {
+          const fd = new FormData();
+          fd.append("file", blob, "wake.webm");
+          const resp = await apiFetch("/live/check-wake", { method: "POST", body: fd });
+          if (myEpoch !== _wakeEpoch || !_wakeActive) {
+            _wakeBusy = false;
+            return;
+          }
+          if (resp.ok) {
+            const wd = await resp.json();
+            if (wd.wake_detected && _wakeActive && myEpoch === _wakeEpoch) {
+              stopOkTaskmeetWakeListener(false);
+              showToast(`"OK TaskMeet" heard! Starting Live Stream Meeting…`);
+              let _startedAfterAck = false;
+              const _beginLive = () => { if (!_startedAfterAck) { _startedAfterAck = true; startMeetingRec(); } };
+              setTimeout(_beginLive, 3200);
+              playSoftFemaleAlert("wake_ack", "Yes, starting your live TaskMeet session now.", () => setTimeout(_beginLive, 250));
+              _wakeBusy = false;
+              return;
+            }
+          }
+        } catch (_) {}
+        _wakeBusy = false;
+      }
+      if (myEpoch === _wakeEpoch && _wakeActive) _wakeLoopTimer = setTimeout(_cycleWake, 250);
+    };
+    _wakeRec.start(200);
+    _wakeLoopTimer = setTimeout(() => {
+      if (myEpoch === _wakeEpoch && _wakeRec && _wakeRec.state !== "inactive") _wakeRec.stop();
+    }, 2200);
+  };
+  _cycleWake();
+}
+
+function stopOkTaskmeetWakeListener(byUser = false) {
+  _wakeEpoch++;
+  _wakeActive = false;
+  _wakeBusy = false;
+  if (byUser) {
+    _wakeUserPaused = true;
+    try { sessionStorage.setItem("tm_wake_paused", "1"); } catch (_) {}
+  }
+  clearTimeout(_wakeLoopTimer);
+  _wakeLoopTimer = null;
+  if (_wakeRec) {
+    try {
+      _wakeRec.ondataavailable = null;
+      _wakeRec.onstop = null;
+      _wakeRec.onerror = null;
+      if (_wakeRec.state !== "inactive") _wakeRec.stop();
+    } catch (_) {}
+  }
+  try { if (_wakeMic) _wakeMic.getTracks().forEach(t => t.stop()); } catch (_) {}
+  _wakeRec = null;
+  _wakeMic = null;
+  syncMgrLiveFeatureControls();
+}
+
+function toggleOkTaskmeetWake() {
+  if (_wakeActive) {
+    stopOkTaskmeetWakeListener(true);
+    showToast('"OK TaskMeet" wake listener paused');
+  } else {
+    startOkTaskmeetWakeListener(true);
+  }
+}
+
+async function startRecorder(mode) {
+  stopOkTaskmeetWakeListener(false);
+  recMode = mode;
+  document.getElementById("clarify-box").style.display = "none";
+  const feedEl = document.getElementById("live-feed-box");
+  if (mode === "meeting") {
+    _liveSpeakerHints = [];
+    _liveMergedSpeakers = {};
+    _lastMeetingReport = null;
+    _lastMeetingTeamsLinks = [];
+    initLiveSummaryCard();
+    if (feedEl) {
+      feedEl.style.display = "block";
+      feedEl.innerHTML = `<div style="opacity:0.85"><strong>Live Listening Feed (5:00 capacity):</strong> Speak naturally — matching voices continuously, merging each speaker's turns, and staging approvals on stop.</div>`;
+    }
+  } else if (feedEl) {
+    feedEl.style.display = "none";
+    feedEl.innerHTML = "";
+  }
+
+  try { mic = await getPreferredMicStream(); }
+  catch {
+    if (mode === "single") { document.getElementById("btn-stop-single").style.display="none"; document.getElementById("btn-rec-single").style.display="inline-flex"; }
+    else { document.getElementById("btn-stop-meeting").style.display="none"; document.getElementById("btn-rec-meeting").style.display="inline-flex"; }
+    return showToast("Audio input permission denied", true);
+  }
+  ctx = new AudioContext(); analyser = ctx.createAnalyser(); analyser.fftSize = 128;
+  ctx.createMediaStreamSource(mic).connect(analyser);
+  const buf = new Uint8Array(analyser.frequencyBinCount);
+  const freqBuf = new Uint8Array(analyser.frequencyBinCount);
+  const waveCv = document.getElementById("voice-wave-canvas");
+  const wCtx = waveCv ? waveCv.getContext("2d") : null;
+  if (waveCv) waveCv.style.display = "block";
+  (function loop() {
+    animId = requestAnimationFrame(loop);
+    analyser.getByteTimeDomainData(buf);
+    let s = 0; for (let v of buf) s += Math.abs(v - 128);
+    document.getElementById("voice-level").style.width = Math.min(100, (s / buf.length) * 3) + "%";
+    if (wCtx && waveCv) {
+      analyser.getByteFrequencyData(freqBuf);
+      const W = waveCv.width, H = waveCv.height;
+      wCtx.clearRect(0, 0, W, H);
+      const bars = 44, bw = (W / bars) - 3;
+      const grad = wCtx.createLinearGradient(0, H, 0, 0);
+      grad.addColorStop(0, "#A3492F");
+      grad.addColorStop(1, "#EE7C53");
+      wCtx.fillStyle = grad;
+      for (let i = 0; i < bars; i++) {
+        const mag = freqBuf[i] || 0;
+        const bh = Math.max(4, (mag / 255) * (H - 6));
+        wCtx.fillRect(i * (bw + 3) + 2, H - bh, bw, bh);
+      }
+    }
+  })();
+
+  if (mode === "meeting") {
+    startLiveWSOnStream(mic);
+  } else {
+    stopLiveWS();
+    document.getElementById("ws-dot")?.classList.add("on");
+    const lbl = document.getElementById("ws-label");
+    if (lbl) lbl.textContent = "Recording (Save Only)";
+  }
+
+  chunks = [];
+  rec = new MediaRecorder(mic);
+  rec.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
+  rec.onstop = async () => {
+    const blob = new Blob(chunks, { type: "audio/webm" });
+    if (recMode === "single") {
+      document.getElementById("voice-status").textContent = "Saving dated speaker audio recording…";
+      await saveDatedRecording(blob, "speaker");
+      document.getElementById("voice-status").textContent = "";
+    } else {
+      await processMeetingAudio(blob, "meeting.webm");
+    }
+  };
+  rec.start(150);
+  sec = 0;
+  document.getElementById("voice-timer").textContent = "0:00";
+  clearInterval(timer);
+  timer = setInterval(() => {
+    sec++;
+    document.getElementById("voice-timer").textContent = `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
+    const left = Math.max(0, MAX_REC_SECONDS - sec);
+    document.getElementById("host-timer-pill").textContent = `AI Host Timer: ${_fmtMMSS(left)}`;
+    if (sec >= MAX_REC_SECONDS) {
+      if (recMode === "single") stopSingleRec();
+      else stopMeetingRec();
+    }
+  }, 1000);
+  document.getElementById("voice-status").textContent = mode === "single"
+    ? "Recording speaker audio only (auto-saves with date, max 5:00 — no tasks assigned)…"
+    : "Live meeting listening… streaming speakers & live speech for auto-summary & task assignment (max 5:00)…";
+}
+
+function stopRecorder() {
+  clearInterval(timer); cancelAnimationFrame(animId);
+  const waveCv = document.getElementById("voice-wave-canvas");
+  if (waveCv) waveCv.style.display = "none";
+  document.getElementById("voice-level").style.width = "0%";
+  document.getElementById("host-timer-pill").textContent = "AI Host Timer: 05:00";
+  stopLiveWS();
+  if (rec && rec.state !== "inactive") rec.stop();
+  if (mic) mic.getTracks().forEach(t => t.stop());
+  setTimeout(() => { syncMgrLiveFeatureControls(); }, 1000);
+}
+
+async function saveDatedRecording(blob, mode) {
+  try {
+    const form = new FormData();
+    form.append("file", blob, `${mode}.webm`);
+    form.append("mode", mode);
+    const r = await apiFetch("/live/recordings", { method: "POST", body: form });
+    if (r.ok) {
+      const d = await r.json();
+      showToast(`Saved dated recording: ${d.filename}`);
+      await loadSavedRecordings();
+    }
+  } catch (_) {}
+}
+
+async function loadSavedRecordings() {
+  const card = document.getElementById("saved-recordings-card");
+  const listEl = document.getElementById("saved-recordings-list");
+  if (!card || !listEl) return;
+  const r = await apiFetch("/live/recordings");
+  if (!r.ok) return;
+  const d = await r.json();
+  const items = d.items || [];
+  card.style.display = items.length ? "block" : "none";
+  listEl.innerHTML = items.map(it => `
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:0.6rem;flex-wrap:wrap;padding:0.55rem 0;border-bottom:1px solid var(--border)">
+      <div>
+        <span class="badge badge-stone">${escapeHtml(it.date)}</span>
+        <strong style="margin-left:0.35rem;font-size:0.86rem">${escapeHtml(it.filename)}</strong>
+        <span style="font-size:0.78rem;color:var(--ink-muted);margin-left:0.4rem">${it.size_kb} KB · ${escapeHtml(it.created_at)}</span>
+      </div>
+      <div style="display:flex;gap:0.4rem;flex-wrap:wrap;align-items:center">
+        <button class="btn btn-primary btn-sm" onclick="playDatedRecording('${escapeHtml(it.download_url)}', this)">Play</button>
+        <button class="btn btn-ghost btn-sm" onclick="downloadDatedRecording('${escapeHtml(it.download_url)}', '${escapeHtml(it.filename)}')">Download</button>
+        <button class="btn btn-danger btn-sm" onclick="deleteDatedRecording('${escapeHtml(it.download_url)}')">Delete</button>
+      </div>
+    </div>`).join("");
+}
+
+async function playDatedRecording(url, btn) {
+  const r = await apiFetch(url);
+  if (!r.ok) return showToast("Could not load recording", true);
+  const blobUrl = URL.createObjectURL(await r.blob());
+  const audio = new Audio(blobUrl);
+  audio.play();
+  if (btn) btn.textContent = "Playing…";
+  audio.onended = () => { if (btn) btn.textContent = "Play"; URL.revokeObjectURL(blobUrl); };
+}
+
+async function downloadDatedRecording(url, fname) {
+  const r = await apiFetch(url);
+  if (!r.ok) return showToast("Download failed", true);
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(await r.blob());
+  a.download = fname;
+  a.click();
+}
+
+async function deleteDatedRecording(url) {
+  const r = await apiFetch(url, { method: "DELETE" });
+  if (r.ok) { showToast("Recording deleted"); await loadSavedRecordings(); }
+}
+
+function startSingleRec() { document.getElementById("btn-rec-single").style.display="none"; document.getElementById("btn-stop-single").style.display="inline-flex"; startRecorder("single"); }
+function stopSingleRec()  { document.getElementById("btn-stop-single").style.display="none"; document.getElementById("btn-rec-single").style.display="inline-flex"; stopRecorder(); }
+function startMeetingRec() { document.getElementById("btn-rec-meeting").style.display="none"; document.getElementById("btn-stop-meeting").style.display="inline-flex"; startRecorder("meeting"); }
+function stopMeetingRec()  { document.getElementById("btn-stop-meeting").style.display="none"; document.getElementById("btn-rec-meeting").style.display="inline-flex"; stopRecorder(); }
+
+async function uploadSingleAudio(inp)  { const f = inp.files[0]; if (f) await processSingleAudio(f, f.name); inp.value = ""; }
+async function uploadMeetingAudio(inp) { const f = inp.files[0]; if (f) await processMeetingAudio(f, f.name); inp.value = ""; }
+
+async function processSingleAudio(blob, fname) {
+  document.getElementById("voice-status").textContent = "Identifying speaker, translating speech to English & generating report…";
+  const form = new FormData();
+  form.append("file", blob, fname);
+  form.append("language_hint", document.getElementById("asr-lang").value);
+  form.append("as_draft", "false");
+  const r = await apiFetch("/voice/process-update", { method: "POST", body: form });
+  const d = await r.json();
+  document.getElementById("voice-status").textContent = "";
+  if (!r.ok) return showToast(d.detail || "Voice processing failed", true);
+  handleSingleResult(d);
+}
+
+function _collectMeetingTasks() {
+  if (!_lastMeetingReport || !Array.isArray(_lastMeetingReport.speaker_summaries)) return [];
+  const list = [];
+  for (const ss of _lastMeetingReport.speaker_summaries) {
+    for (const st of (ss.assigned_tasks || [])) {
+      const live = allTasks.find(x => x.id === st.id) || st;
+      list.push(live);
+    }
+  }
+  return list;
+}
+
+async function saveMeetingSummaryEdit(summaryId) {
+  const ta = document.getElementById(`mtg-sum-${summaryId}`);
+  if (!ta) return;
+  const txt = ta.value.trim();
+  if (!txt) return showToast("Summary cannot be empty", true);
+  const r = await apiFetch(`/tasks/summaries/${summaryId}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ english_summary: txt }),
+  });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) return showToast(d.detail || "Could not update summary", true);
+  if (_lastMeetingReport && Array.isArray(_lastMeetingReport.speaker_summaries)) {
+    for (const ss of _lastMeetingReport.speaker_summaries) {
+      if (ss.summary_id === summaryId) ss.english_summary = d.english_summary || txt;
+    }
+  }
+  showToast("Speaker summary updated!");
+  await refreshAll();
+  renderMeetingStagingCard();
+}
+
+async function checkAllStagedTasks(checkedVal = true) {
+  const tasks = _collectMeetingTasks().filter(t => (t.workflow_state || "Draft") !== "Sent" && t.workflow_state !== "Accepted");
+  if (!tasks.length) return showToast("All staged tasks are already sent");
+  let updated = 0;
+  for (const t of tasks) {
+    if (Boolean(t.checked) === checkedVal) continue;
+    const r = await apiFetch(`/tasks/${t.id}/check`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ checked: checkedVal }),
+    });
+    if (r.ok) updated++;
+  }
+  await refreshAll();
+  renderMeetingStagingCard();
+  showToast(updated ? `Marked ${updated} task(s) ready for approval` : "All staged tasks already checked");
+}
+
+async function approveAndNotifyMeetingTasks() {
+  const tasks = _collectMeetingTasks();
+  const pendingToSend = tasks.filter(t => (t.workflow_state || "Draft") !== "Sent" && t.workflow_state !== "Accepted");
+  const checkedPending = pendingToSend.filter(t => t.checked || t.workflow_state === "Checked");
+  if (!checkedPending.length) {
+    return showToast(pendingToSend.length ? "Check at least one task box (or click Check All Drafts) before Done" : "All tasks from this meeting are already sent", true);
+  }
+  const r = await apiFetch("/tasks/broadcast", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      task_ids: checkedPending.map(t => t.id),
+      require_all_checked: false,
+      notify_teams: true,
+    }),
+  });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) return showToast(d.detail || "Could not approve & send tasks", true);
+  _lastMeetingTeamsLinks = Array.isArray(d.teams_chat_links) ? d.teams_chat_links : [];
+  showToast(`Done! ${d.broadcast_count || checkedPending.length} task(s) approved & sent to team${d.teams_sent ? " + Teams channel" : ""}`);
+  await refreshAll();
+  renderMeetingStagingCard();
+}
+
+function renderMeetingStagingCard() {
+  const d = _lastMeetingReport;
+  if (!d) return;
+  const card = document.getElementById("latest-card");
+  if (!card) return;
+  card.style.display = "block";
+  const allStaged = _collectMeetingTasks();
+  const sentCount = allStaged.filter(t => t.workflow_state === "Sent" || t.workflow_state === "Accepted").length;
+  const checkedCount = allStaged.filter(t => t.checked && t.workflow_state !== "Sent" && t.workflow_state !== "Accepted").length;
+  const draftCount = Math.max(0, allStaged.length - sentCount);
+
+  document.getElementById("latest-title").textContent = `Meeting Per-Speaker Summaries & Approval Queue (${(d.segments || []).length} turns · ${d.latency_ms || 0} ms)`;
+  document.getElementById("latest-badge").textContent = `${(d.speaker_summaries || []).length} Speaker(s) · ${sentCount}/${allStaged.length} Sent`;
+
+  const teamsPills = _lastMeetingTeamsLinks.length ? `
+    <div style="display:flex;gap:0.4rem;flex-wrap:wrap;margin-top:0.55rem">
+      <span style="font-size:0.76rem;font-weight:700;color:var(--ink-muted)">Open Microsoft Teams DM:</span>
+      ${_lastMeetingTeamsLinks.map(lk => `<a class="btn btn-dark btn-sm" href="${escapeHtml(lk.chat_url)}" target="_blank" rel="noopener">Teams → ${escapeHtml(lk.assignee_name)}</a>`).join("")}
+    </div>` : "";
+
+  const actionBar = `
+    <div style="padding:0.75rem 0.9rem;background:var(--bg-subtle);border:1px solid var(--border-strong);border-radius:10px;margin-bottom:0.85rem">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:0.6rem;flex-wrap:wrap">
+        <div style="font-size:0.84rem;color:var(--ink)">
+          <strong>Check for Approval → Edit → Done &amp; Send:</strong>
+          <span>${draftCount} staged (${checkedCount} checked) · ${sentCount} already sent to assignees</span>
+        </div>
+        <div style="display:flex;gap:0.45rem;flex-wrap:wrap">
+          ${draftCount ? `<button class="btn btn-ghost btn-sm" onclick="checkAllStagedTasks(true)">Check All Drafts</button>` : ""}
+          <button class="btn btn-orange btn-sm" onclick="approveAndNotifyMeetingTasks()" style="font-weight:800">Done — Approve Checked &amp; Send to Team (App + Teams)</button>
+        </div>
+      </div>
+      ${teamsPills}
+    </div>`;
+
+  const sumHtml = (d.speaker_summaries || []).map(ss => {
+    const tasks = (ss.assigned_tasks || []).map(st => allTasks.find(x => x.id === st.id) || st);
+    const taskRows = tasks.length ? tasks.map(t => {
+      const wf = t.workflow_state || "Draft";
+      const isLocked = wf === "Sent" || wf === "Accepted";
+      const isChecked = isLocked || Boolean(t.checked) || wf === "Checked";
+      return `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:0.55rem;flex-wrap:wrap;padding:0.45rem 0.6rem;border:1px solid var(--border);border-radius:8px;margin-top:0.35rem;background:var(--surface)">
+          <label style="display:flex;align-items:center;gap:0.45rem;flex:1;min-width:210px;cursor:pointer">
+            <input type="checkbox" ${isChecked ? "checked" : ""} ${isLocked ? "disabled" : ""} onchange="toggleTaskCheck('${t.id}', this.checked)" style="accent-color:var(--coral);width:15px;height:15px"/>
+            <span style="font-size:0.84rem;font-weight:600">${escapeHtml(t.title)}</span>
+          </label>
+          <div style="display:flex;gap:0.35rem;align-items:center;flex-wrap:wrap">
+            <span class="badge ${t.priority === "High" ? "badge-crimson" : (t.priority === "Low" ? "badge-stone" : "badge-amber")}">${escapeHtml(t.priority || "Medium")}</span>
+            <span class="badge ${isLocked ? "badge-emerald" : "badge-violet"}">${escapeHtml(wf)}</span>
+            <button class="btn btn-ghost btn-sm" style="padding:0.18rem 0.5rem;font-size:0.74rem" onclick="openEditTaskById('${t.id}')">Edit</button>
+            ${isLocked ? `<button class="btn btn-dark btn-sm" style="padding:0.18rem 0.5rem;font-size:0.74rem" onclick="sendTaskToTeams('${t.id}')">Teams DM</button>` : ""}
+          </div>
+        </div>`;
+    }).join("") : `<div style="font-size:0.8rem;color:var(--ink-muted);margin-top:0.35rem">No actionable tasks extracted for this speaker (greetings/discussion filtered cleanly).</div>`;
+
+    const canEditSummary = user && ["manager", "admin"].includes(user.role);
+    const summaryEditor = (ss.summary_id && canEditSummary) ? `
+      <div style="margin-top:0.45rem">
+        <textarea class="input" id="mtg-sum-${escapeHtml(ss.summary_id)}" rows="2" style="width:100%;font-size:0.85rem;line-height:1.45">${escapeHtml(ss.english_summary || "")}</textarea>
+        <div style="display:flex;justify-content:flex-end;margin-top:0.35rem">
+          <button class="btn btn-ghost btn-sm" onclick="saveMeetingSummaryEdit('${escapeHtml(ss.summary_id)}')">Save Summary Edit</button>
+        </div>
+      </div>` : `<p style="margin:0.3rem 0;font-size:0.86rem">${escapeHtml(ss.english_summary || "")}</p>`;
+
+    return `
+      <div class="summary-box" style="margin-top:0.7rem;border-left:4px solid var(--coral)">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;flex-wrap:wrap">
+          <h4 style="margin:0">${escapeHtml(ss.speaker_name)} · <span style="font-weight:500;color:var(--ink-muted)">${escapeHtml(ss.department || "Team")}</span></h4>
+          <div style="display:flex;gap:0.35rem;flex-wrap:wrap">
+            <span class="badge badge-stone">${Number(ss.turn_count || 1)} merged turn(s)</span>
+            <span class="badge badge-violet">${tasks.length} task(s)</span>
+            ${ss.teams_id ? `<span class="badge badge-emerald">Teams Ready</span>` : ""}
+          </div>
+        </div>
+        ${summaryEditor}
+        ${(Array.isArray(ss.completed_work) && ss.completed_work.length) || (Array.isArray(ss.pending_work) && ss.pending_work.length) || (Array.isArray(ss.tomorrow_plan) && ss.tomorrow_plan.length) ? `
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:0.45rem;margin-top:0.45rem;font-size:0.79rem;color:var(--ink-muted)">
+            <div><b>Completed:</b> ${escapeHtml((ss.completed_work || []).join("; ") || "—")}</div>
+            <div><b>Pending:</b> ${escapeHtml((ss.pending_work || []).join("; ") || "—")}</div>
+            <div><b>Tomorrow:</b> ${escapeHtml((ss.tomorrow_plan || []).join("; ") || "—")}</div>
+          </div>` : ""}
+        <div style="margin-top:0.55rem">
+          <div style="font-size:0.72rem;font-weight:800;text-transform:uppercase;color:var(--ink-muted)">Tasks for Approval (${escapeHtml(ss.speaker_name)})</div>
+          ${taskRows}
+        </div>
+      </div>`;
+  }).join("");
+
+  const empOpts = team.filter(u => u.role !== "auditor" && u.role !== "admin").map(u =>
+    `<option value="${u.id}">${escapeHtml(u.full_name)} (${escapeHtml(u.department || "General")})</option>`
+  ).join("");
+  const unkAssignHtml = (_lastUnknownTurns || []).filter(u => (u.english_text || "").trim()).map((u, idx) => `
+    <div style="margin-top:0.65rem;padding:0.65rem 0.85rem;background:var(--accent-soft);border:1px solid var(--border-strong);border-radius:10px;display:flex;gap:0.6rem;flex-wrap:wrap;align-items:center;justify-content:space-between">
+      <div style="flex:1;min-width:220px">
+        <strong style="font-size:0.84rem">${escapeHtml(u.speaker_label)} (${u.start_sec}s–${u.end_sec}s):</strong>
+        <div style="font-size:0.84rem">${escapeHtml(u.english_text)}</div>
+      </div>
+      <div style="display:flex;gap:0.4rem;align-items:center">
+        <select class="input" id="unk-turn-emp-${idx}" style="width:auto;padding:0.28rem 0.5rem;font-size:0.8rem">${empOpts}</select>
+        <button class="btn btn-primary btn-sm" onclick="assignUnknownTurn(${idx})">Assign Heard Task</button>
+      </div>
+    </div>`).join("");
+
+  const turnsHtml = (d.segments || []).map(s => `
+    <div class="timeline-row ${s.identified ? "" : "unknown"} ${s.overlap_suspected ? "overlap" : ""}">
+      <div style="min-width:95px;font-size:0.78rem;font-weight:700;color:var(--ink-muted)">${s.start_sec}s – ${s.end_sec}s</div>
+      <div style="flex:1">
+        <div style="display:flex;gap:0.4rem;flex-wrap:wrap;margin-bottom:0.25rem">
+          <strong>${escapeHtml(s.speaker_name)}</strong>
+          <span class="badge ${s.identified ? "badge-emerald" : "badge-amber"}">${s.confidence_pct}%</span>
+          <span class="badge badge-stone">${escapeHtml((s.source_language || "en").toUpperCase())} → EN</span>
+          ${s.overlap_suspected ? `<span class="badge badge-crimson">Overlap Flagged</span>` : ""}
+        </div>
+        <div style="font-size:0.86rem">${escapeHtml(s.english_text || "(No intelligible speech)")}</div>
+      </div>
+    </div>`).join("");
+
+  document.getElementById("latest-content").innerHTML = actionBar + sumHtml + unkAssignHtml + `
+    <details style="margin-top:0.8rem">
+      <summary style="cursor:pointer;font-weight:700;font-size:0.83rem;color:var(--ink-muted)">View Chronological Interleaved Voice Timeline (${(d.segments || []).length} turns)</summary>
+      <div style="margin-top:0.5rem">${turnsHtml}</div>
+    </details>`;
+}
+
+async function processMeetingAudio(blob, fname) {
+  document.getElementById("voice-status").textContent = "Finalizing meeting: matching speakers, merging turns per voice, summarizing & staging drafts for approval…";
+  const form = new FormData();
+  form.append("file", blob, fname);
+  form.append("language_hint", document.getElementById("asr-lang").value);
+  form.append("auto_assign", "true");
+  form.append("stage_as_draft", "true");
+  if (_liveSpeakerHints.length) {
+    form.append("live_hints_json", JSON.stringify(_liveSpeakerHints.slice(-240)));
+  }
+  _liveSpeakerHints = [];
+  const r = await apiFetch("/live/diarize-meeting", { method: "POST", body: form });
+  const d = await r.json();
+  document.getElementById("voice-status").textContent = "";
+  if (!r.ok) return showToast(d.detail || "Meeting processing failed", true);
+
+  _lastUnknownTurns = d.unknown_turns || [];
+  _lastMeetingReport = d;
+  _lastMeetingTeamsLinks = [];
+  await refreshAll();
+  renderMeetingStagingCard();
+
+  const totalStaged = (d.speaker_summaries || []).reduce((acc, s) => acc + (s.assigned_tasks?.length || 0), 0);
+  if (totalStaged > 0) {
+    showToast(`Meeting merged & summarized for ${d.speaker_summaries.length} speaker(s): check tasks & click Done to send!`);
+  } else if (d.has_unknown_speakers) {
+    showToast(`Meeting heard (${d.segments.length} turns) — pick an employee below to assign unmatched speech`);
+  } else {
+    showToast(`Meeting summarized: ${(d.speaker_summaries || []).length} speaker(s)`);
+  }
+}
+
+async function assignUnknownTurn(idx) {
+  const turn = _lastUnknownTurns[idx];
+  const empId = document.getElementById(`unk-turn-emp-${idx}`)?.value;
+  if (!turn || !empId) return showToast("Pick an employee first", true);
+  const title = (turn.english_text || "Follow-up task from live meeting").slice(0, 120);
+  const r = await apiFetch("/tasks", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      title,
+      assignee_id: empId,
+      priority: "Medium",
+      project: "Live Meeting",
+      notes: `Assigned from live meeting speech: ${turn.english_text}`,
+      as_draft: false,
+    }),
+  });
+  if (r.ok) {
+    showToast("Task assigned from live meeting speech!");
+    await refreshAll();
+  } else {
+    const d = await r.json().catch(() => ({}));
+    showToast(d.detail || "Could not assign task", true);
+  }
+}
+
+function handleSingleResult(d) {
+  if (d.status === "NEED_SPEAKER_NAME") {
+    pendingSessionId = d.session_id;
+    document.getElementById("clarify-prompt").textContent = d.spoken_prompt;
+    document.getElementById("clarify-box").style.display = "block";
+    speakPrompt(d.spoken_prompt);
+    showToast("Unknown speaker — asking for name", true);
+    return;
+  }
+  if (d.status === "PROCESSED") {
+    document.getElementById("clarify-box").style.display = "none";
+    document.getElementById("latest-card").style.display = "block";
+    document.getElementById("latest-title").textContent = `Speaker: ${d.speaker.full_name} (${d.confidence_pct || 100}%)`;
+    document.getElementById("latest-badge").textContent = `${d.source_language} → English · ${d.assigned_tasks.length} Task(s) Assigned`;
+    document.getElementById("latest-content").innerHTML = `
+      <p style="margin:0 0 0.75rem">${escapeHtml(d.english_summary)}</p>
+      <div class="summary-grid">
+        <div class="summary-box"><h4>Completed</h4><ul>${_renderTimedList(d.completed_work, d.completed_work_details, "completed")}</ul></div>
+        <div class="summary-box"><h4>Pending</h4><ul>${_renderTimedList(d.pending_work, d.pending_work_details, "pending")}</ul></div>
+        <div class="summary-box"><h4>Tomorrow</h4><ul>${_renderTimedList(d.tomorrow_plan, d.tomorrow_plan_details, "tomorrow")}</ul></div>
+      </div>`;
+    showToast(`${d.staged_as_draft ? "Staged" : "Assigned"} ${d.assigned_tasks.length} task(s) for ${d.speaker.full_name}`);
+    refreshAll();
+  }
+}
+
+async function startClarifyRec() {
+  try { clarifyMic = await getPreferredMicStream(); }
+  catch { return showToast("Audio permission required", true); }
+  clarifyChunks = [];
+  clarifyRec = new MediaRecorder(clarifyMic);
+  clarifyRec.ondataavailable = e => { if (e.data.size) clarifyChunks.push(e.data); };
+  clarifyRec.onstop = async () => {
+    const form = new FormData();
+    if (pendingSessionId) form.append("session_id", pendingSessionId);
+    form.append("file", new Blob(clarifyChunks, { type: "audio/webm" }), "clarify.webm");
+    form.append("language_hint", document.getElementById("asr-lang").value);
+    const r = await apiFetch("/voice/clarify-speaker", { method: "POST", body: form });
+    const d = await r.json();
+    if (d.status === "SPEAKER_NAME_NOT_MATCHED" || d.status === "NEED_UPDATE_AUDIO") { speakPrompt(d.spoken_prompt); showToast(d.spoken_prompt, true); }
+    else handleSingleResult(d);
+  };
+  clarifyRec.start(150);
+  document.getElementById("btn-clarify-rec").style.display = "none";
+  document.getElementById("btn-clarify-stop").style.display = "inline-flex";
+}
+
+function stopClarifyRec() {
+  if (clarifyRec && clarifyRec.state !== "inactive") clarifyRec.stop();
+  if (clarifyMic) clarifyMic.getTracks().forEach(t => t.stop());
+  document.getElementById("btn-clarify-stop").style.display = "none";
+  document.getElementById("btn-clarify-rec").style.display = "inline-flex";
+}
+
+async function submitClarifySelect() {
+  const name = document.getElementById("clarify-select").value;
+  if (!name) return showToast("Select an employee first", true);
+  const form = new FormData();
+  if (pendingSessionId) form.append("session_id", pendingSessionId);
+  form.append("speaker_name", name);
+  const r = await apiFetch("/voice/clarify-speaker", { method: "POST", body: form });
+  const d = await r.json();
+  if (d.status === "PROCESSED") handleSingleResult(d);
+  else showToast(d.spoken_prompt || d.detail || "Failed", true);
+}
+
+// ── Live WebSocket Streaming (/live) Attached to Active Recorder Stream ──────
+function stopLiveWS() {
+  if (ws) { ws.close(); ws = null; }
+  if (wsProc) { try { wsProc.disconnect(); } catch (_) {} wsProc = null; }
+  if (wsAudioCtx) { try { wsAudioCtx.close(); } catch (_) {} wsAudioCtx = null; }
+  const dot = document.getElementById("ws-dot");
+  const lbl = document.getElementById("ws-label");
+  const hud = document.getElementById("live-speaker-hud");
+  if (dot) dot.classList.remove("on");
+  if (lbl) lbl.textContent = "Live Stream Idle";
+  if (hud) { hud.style.display = "none"; hud.innerHTML = ""; }
+}
+
+function _renderLiveSpeakerHud(d) {
+  const hud = document.getElementById("live-speaker-hud");
+  if (!hud) return;
+  hud.style.display = "block";
+  if (d.type === "ready") {
+    hud.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:0.6rem;flex-wrap:wrap">
+        <span style="font-weight:700;color:#EE7C53">Instant Voice Tracker Armed</span>
+        <span style="font-size:0.75rem;color:rgba(255,255,255,0.72)">${Number(d.registered_speakers || 0)} enrolled voices · ${Math.round(Number(d.step_seconds || 0.4) * 1000)}ms cadence</span>
+      </div>`;
+    return;
+  }
+  const modeMap = {
+    instant_lock: "Instant Lock",
+    multi_scale: "Multi-Scale Match",
+    handoff_trim: "Speaker Switch",
+    continuity_lock: "Continuity Lock",
+    silence: "Standby",
+    unknown: "Checking Voice",
+  };
+  const isAcc = d.decision === "ACCEPT";
+  const isSil = d.decision === "SILENCE";
+  const modeTxt = modeMap[d.match_mode] || (isAcc ? "Confirmed" : "Listening");
+  const confPct = Math.max(0, Math.min(100, Number(d.confidence_pct || 0)));
+  const pillBg = isAcc ? "rgba(52,211,153,0.16)" : (isSil ? "rgba(255,255,255,0.08)" : "rgba(238,124,83,0.18)");
+  const pillColor = isAcc ? "#34D399" : (isSil ? "rgba(255,255,255,0.7)" : "#EE7C53");
+  const roster = Array.isArray(d.session_speakers) ? d.session_speakers : [];
+  const snrTxt = d.snr_db !== undefined ? `SNR ${Number(d.snr_db).toFixed(1)} dB` : "";
+  const runnerTxt = d.runner_up && d.runner_up.speaker_name && !isAcc
+    ? ` · Closest: ${escapeHtml(d.runner_up.speaker_name)}`
+    : "";
+  hud.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:0.6rem;flex-wrap:wrap">
+      <div style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap">
+        <span style="display:inline-flex;align-items:center;padding:0.18rem 0.55rem;border-radius:999px;font-weight:800;font-size:0.75rem;background:${pillBg};color:${pillColor}">${escapeHtml(modeTxt)}</span>
+        <strong style="font-size:0.9rem;color:#FFFFFF">${escapeHtml(d.speaker_name || "Listening...")}</strong>
+        ${isAcc ? `<span style="font-size:0.78rem;color:#34D399;font-weight:700">${confPct.toFixed(1)}%</span>` : ""}
+        <span style="font-size:0.74rem;color:rgba(255,255,255,0.65)">${escapeHtml(snrTxt)}${runnerTxt}</span>
+      </div>
+      ${roster.length ? `<div style="display:flex;gap:0.35rem;flex-wrap:wrap">${roster.slice(0, 6).map(sp => {
+        const active = isAcc && sp.speaker_id === d.speaker_id;
+        return `<span style="padding:0.12rem 0.45rem;border-radius:999px;font-size:0.72rem;border:1px solid ${active ? "#34D399" : "#533F4D"};background:${active ? "rgba(52,211,153,0.14)" : "rgba(255,255,255,0.05)"};color:#FFFFFF">${escapeHtml(sp.speaker_name)} (${Number(sp.best_conf || 0).toFixed(0)}%)</span>`;
+      }).join("")}</div>` : ""}
+    </div>`;
+}
+
+function initLiveSummaryCard() {
+  const card = document.getElementById("latest-card");
+  if (!card) return;
+  card.style.display = "block";
+  document.getElementById("latest-title").textContent = "Live Meeting Text Summary (Merging Turns Per Speaker…)";
+  document.getElementById("latest-badge").textContent = "Live Stream Active";
+  document.getElementById("latest-content").innerHTML = `
+    <div style="background:var(--bg-subtle);border:1px solid var(--border-strong);border-left:4px solid var(--coral);border-radius:10px;padding:0.85rem 1rem;margin-bottom:0.85rem">
+      <div style="font-size:0.72rem;font-weight:800;text-transform:uppercase;letter-spacing:0.05em;color:var(--coral);margin-bottom:0.3rem">Live Real-Time Executive Summary</div>
+      <div id="live-summary-prose" style="font-size:0.93rem;color:var(--ink);line-height:1.55">Listening to voice… matching speakers continuously and merging every turn in real time below.</div>
+    </div>
+    <div id="live-speaker-summaries" style="margin-bottom:0.85rem"></div>
+    <div class="summary-grid" id="live-summary-grid" style="margin-bottom:0.85rem">
+      <div class="summary-box"><h4>Completed (Live)</h4><ul id="live-summary-completed"><li>Waiting for speech…</li></ul></div>
+      <div class="summary-box"><h4>Pending (Live)</h4><ul id="live-summary-pending"><li>Waiting for speech…</li></ul></div>
+      <div class="summary-box"><h4>Tomorrow (Live)</h4><ul id="live-summary-tomorrow"><li>Waiting for speech…</li></ul></div>
+    </div>
+    <div id="live-preview-tasks" style="margin-bottom:0.8rem"></div>
+    <div style="background:var(--bg-subtle);border:1px solid var(--border);border-radius:10px;padding:0.65rem 0.85rem">
+      <div style="font-size:0.72rem;font-weight:800;text-transform:uppercase;letter-spacing:0.05em;color:var(--ink-muted);margin-bottom:0.35rem">Live Running Transcript</div>
+      <div id="live-transcript-stream" style="max-height:140px;overflow-y:auto;font-size:0.83rem;color:var(--ink)">Listening…</div>
+    </div>
+  `;
+}
+
+function _renderLiveSpeakerCards(serverSummaries = null) {
+  const wrap = document.getElementById("live-speaker-summaries");
+  if (!wrap) return;
+  const items = Array.isArray(serverSummaries) && serverSummaries.length
+    ? serverSummaries
+    : Object.values(_liveMergedSpeakers).map(sp => ({
+        speaker_name: sp.speaker_name,
+        turn_count: sp.turns.length,
+        english_summary: sp.turns.map(t => t.text).join(" "),
+        preview_tasks: [],
+      }));
+  if (!items.length) { wrap.innerHTML = ""; return; }
+  wrap.innerHTML = `
+    <div style="font-size:0.72rem;font-weight:800;text-transform:uppercase;letter-spacing:0.05em;color:var(--coral);margin-bottom:0.4rem">
+      Live Merged Per-Speaker Summaries (${items.length} voice(s)) — Interleaved turns consolidated automatically:
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:0.55rem">
+      ${items.map(ss => `
+        <div class="summary-box" style="margin:0;border-left:3px solid var(--coral)">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:0.4rem">
+            <strong style="font-size:0.86rem">${escapeHtml(ss.speaker_name || "Speaker")}</strong>
+            <span class="badge badge-stone">${Number(ss.turn_count || 1)} turn(s)</span>
+          </div>
+          <div style="font-size:0.82rem;color:var(--ink);margin-top:0.3rem;line-height:1.45">${escapeHtml(ss.english_summary || "")}</div>
+        </div>`).join("")}
+    </div>`;
+}
+
+function renderLiveSummaryUpdate(d) {
+  if (!document.getElementById("live-summary-prose")) initLiveSummaryCard();
+  const prose = document.getElementById("live-summary-prose");
+  if (prose && d.english_summary) prose.textContent = d.english_summary;
+  _renderLiveSpeakerCards(d.speaker_summaries);
+  const lc = document.getElementById("live-summary-completed");
+  const lp = document.getElementById("live-summary-pending");
+  const lt = document.getElementById("live-summary-tomorrow");
+  if (lc) lc.innerHTML = _renderTimedList(d.completed_work, d.completed_work_details, "completed");
+  if (lp) lp.innerHTML = _renderTimedList(d.pending_work, d.pending_work_details, "pending");
+  if (lt) lt.innerHTML = _renderTimedList(d.tomorrow_plan, d.tomorrow_plan_details, "tomorrow");
+
+  const pt = document.getElementById("live-preview-tasks");
+  if (pt) {
+    const items = d.preview_tasks || [];
+    pt.innerHTML = items.length ? `
+      <div style="font-size:0.73rem;font-weight:800;text-transform:uppercase;color:var(--coral);margin-bottom:0.35rem">
+        Live Tasks Ready for Approval (${items.length}) — Check &amp; Send on Stop:
+      </div>
+      <div style="display:flex;gap:0.45rem;flex-wrap:wrap">
+        ${items.map(it => `<span class="badge badge-violet">${escapeHtml(it.title)} → <b>${escapeHtml(it.assignee)}</b> (${escapeHtml(it.priority)} · ${escapeHtml(it.expected)})</span>`).join("")}
+      </div>` : "";
+  }
+}
+
+async function startLiveWSOnStream(stream) {
+  stopLiveWS();
+  const dot = document.getElementById("ws-dot");
+  const lbl = document.getElementById("ws-label");
+  const lang = encodeURIComponent(document.getElementById("asr-lang")?.value || "auto");
+  const proto = location.protocol === "https:" ? "wss" : "ws";
+  let authParam = `token=${encodeURIComponent(getToken())}`;
+  try {
+    const tr = await apiFetch("/live/ticket", { method: "POST" });
+    if (tr.ok) {
+      const td = await tr.json();
+      if (td && td.ticket) authParam = `ticket=${encodeURIComponent(td.ticket)}`;
+    }
+  } catch (_) {}
+  ws = new WebSocket(`${proto}://${location.host}/live?${authParam}&lang=${lang}`);
+  ws.binaryType = "arraybuffer";
+  ws.onopen = async () => {
+    if (dot) dot.classList.add("on");
+    if (lbl) lbl.textContent = "Listening live…";
+    wsAudioCtx = new AudioContext();
+    try { if (wsAudioCtx.state === "suspended") await wsAudioCtx.resume(); } catch (_) {}
+    ws.send(JSON.stringify({ sample_rate: wsAudioCtx.sampleRate }));
+    const src = wsAudioCtx.createMediaStreamSource(stream);
+    wsProc = wsAudioCtx.createScriptProcessor(2048, 1, 1);
+    wsProc.onaudioprocess = ev => {
+      if (ws && ws.readyState === WebSocket.OPEN && Date.now() >= _suppressLiveMicUntil) {
+        ws.send(ev.inputBuffer.getChannelData(0).buffer.slice(0));
+      }
+    };
+    src.connect(wsProc);
+    wsProc.connect(wsAudioCtx.destination);
+  };
+  ws.onmessage = ev => {
+    const d = JSON.parse(ev.data);
+    const curSec = typeof sec === "number" ? sec : 0;
+    if (d.type === "ready") {
+      _renderLiveSpeakerHud(d);
+    } else if (d.type === "speaker_update") {
+      _renderLiveSpeakerHud(d);
+      if (d.decision === "ACCEPT" && d.speaker_id) {
+        const tSec = Number(d.timestamp_sec ?? curSec);
+        const prev = _liveSpeakerHints[_liveSpeakerHints.length - 1];
+        if (prev && prev.speaker_id === d.speaker_id && tSec - prev.end_sec <= 1.2) {
+          prev.end_sec = Math.max(prev.end_sec, tSec);
+          prev.confidence_pct = Math.max(prev.confidence_pct, Number(d.confidence_pct || 0));
+        } else {
+          _liveSpeakerHints.push({
+            speaker_id: d.speaker_id,
+            speaker_name: d.speaker_name || "",
+            start_sec: Math.max(0, tSec - 1.0),
+            end_sec: tSec,
+            confidence_pct: Number(d.confidence_pct || 0),
+          });
+          if (_liveSpeakerHints.length > 240) _liveSpeakerHints.shift();
+        }
+      }
+      if (lbl) {
+        lbl.textContent = d.decision === "ACCEPT"
+          ? `Detected: ${d.speaker_name} (${d.confidence_pct}%)`
+          : `${d.status} · ${d.speaker_name}`;
+      }
+    } else if (d.type === "live_transcript" && d.english_text) {
+      const spkName = d.speaker_name || "Speaker";
+      if (!_liveMergedSpeakers[spkName]) _liveMergedSpeakers[spkName] = { speaker_name: spkName, turns: [] };
+      _liveMergedSpeakers[spkName].turns.push({ sec: curSec, text: d.english_text });
+      _renderLiveSpeakerCards(null);
+
+      const feedEl = document.getElementById("live-feed-box");
+      if (feedEl) {
+        feedEl.style.display = "block";
+        const row = document.createElement("div");
+        row.style.cssText = "padding:0.25rem 0;border-top:1px solid rgba(255,255,255,0.12)";
+        row.innerHTML = `<span style="color:#FCD34D;font-weight:700">[${_fmtMMSS(curSec)}] ${escapeHtml(spkName)}:</span> ${escapeHtml(d.english_text)}`;
+        feedEl.appendChild(row);
+        feedEl.scrollTop = feedEl.scrollHeight;
+      }
+      const trStream = document.getElementById("live-transcript-stream");
+      if (trStream) {
+        if (trStream.textContent.trim() === "Listening…") trStream.innerHTML = "";
+        const line = document.createElement("div");
+        line.style.cssText = "padding:0.2rem 0;border-bottom:1px dashed var(--border)";
+        line.innerHTML = `<b style="color:var(--coral)">[${_fmtMMSS(curSec)}] ${escapeHtml(spkName)}:</b> ${escapeHtml(d.english_text)}`;
+        trStream.appendChild(line);
+        trStream.scrollTop = trStream.scrollHeight;
+      }
+    } else if (d.type === "live_summary") {
+      renderLiveSummaryUpdate(d);
+    } else if (d.type === "interrupt_alert") {
+      const nowMs = Date.now();
+      if (nowMs - _lastInterruptAlertAt >= 15000) {
+        _lastInterruptAlertAt = nowMs;
+        _suppressLiveMicUntil = nowMs + 2600;
+        const msg = d.message || "Excuse me, please do not disturb and keep background noise low.";
+        playSoftFemaleAlert("interrupt", msg, () => { _suppressLiveMicUntil = Date.now() + 200; });
+        showToast("Flo Soft Alert: Please avoid side noise", false);
+        const feedEl = document.getElementById("live-feed-box");
+        if (feedEl) {
+          feedEl.style.display = "block";
+          const row = document.createElement("div");
+          row.style.cssText = "padding:0.25rem 0;border-top:1px solid rgba(251,191,36,0.3);color:#FDE68A;font-size:0.79rem";
+          row.textContent = `[Flo Soft Alert] ${msg}`;
+          feedEl.appendChild(row);
+          feedEl.scrollTop = feedEl.scrollHeight;
+        }
+      }
+    }
+  };
+  ws.onclose = () => {
+    if (dot) dot.classList.remove("on");
+    if (lbl) lbl.textContent = "Live Stream Idle";
+    ws = null;
+  };
+}
+
+(async () => {
+  setupSidebarControls();
+  const _initHashView = (location.hash || "").replace(/^#/, "").trim();
+  const _startMgrView = Object.prototype.hasOwnProperty.call(VIEW_TITLES, _initHashView) ? _initHashView : "overview";
+  switchView(_startMgrView, false);
+  const _m = typeof tmGetNavMeta === "function" ? tmGetNavMeta() : {};
+  if (_m.full_name) {
+    const parts = String(_m.full_name).trim().split(/\s+/);
+    const av = document.getElementById("sb-avatar");
+    const un = document.getElementById("sb-user-name");
+    const ur = document.getElementById("sb-user-role");
+    const rs = document.getElementById("sb-role-sub");
+    const ot = document.getElementById("sb-open-tasks");
+    const tc = document.getElementById("sb-team-count");
+    if (av) av.textContent = (parts.length >= 2 ? parts[0][0] + parts[parts.length - 1][0] : parts[0].slice(0, 2)).toUpperCase();
+    if (un) un.textContent = _m.full_name;
+    if (ur && _m.role_label) ur.textContent = _m.role_label;
+    if (rs && _m.sub_label) rs.textContent = _m.sub_label;
+    if (ot && _m.mgr_open_tasks !== undefined) ot.textContent = String(_m.mgr_open_tasks);
+    if (tc && _m.mgr_team_count !== undefined) tc.textContent = String(_m.mgr_team_count);
+  }
+  const prefs = getUserPrefs();
+  const asrEl = document.getElementById("asr-lang");
+  if (asrEl && prefs.default_language) asrEl.value = prefs.default_language;
+
+  user = await requireAuthUser(["sub_manager", "manager"]);
+  if (!user) return;
+  await refreshAll();
+  const postHash = (location.hash || "").replace(/^#/, "").trim();
+  if (Object.prototype.hasOwnProperty.call(VIEW_TITLES, postHash) && postHash !== currentMgrView) {
+    switchView(postHash, false);
+  } else {
+    switchView(currentMgrView, false);
+  }
+  tmMaybeShowFirstTimeGuide();
+})();
+</script>
+</body>
+</html>

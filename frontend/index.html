@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>TaskMeet — AI Team Manager &amp; Voice Stand-Up</title>
+<script>try{document.documentElement.setAttribute("data-theme",localStorage.getItem("tm_theme")||"dark")}catch(_){}</script>
+<link rel="stylesheet" href="/css/theme.css?v=20261202v14"/>
+<style>
+body {
+  min-height: 100vh;
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  display: flex;
+  flex-direction: column;
+}
+.landing-nav {
+  background: var(--topbar-bg);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-bottom: 1px solid var(--border);
+  padding: 0.78rem 2rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+  position: sticky;
+  top: 0;
+  z-index: 30;
+}
+.landing-brand {
+  display: flex; align-items: center; gap: 0.65rem;
+}
+.landing-brand-text {
+  font-size: 1.38rem; font-weight: 900; letter-spacing: -0.03em; color: var(--ink);
+}
+.landing-links {
+  display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;
+  font-size: 0.78rem; font-weight: 700; color: var(--ink-muted);
+}
+.landing-links span {
+  cursor: default;
+  padding: 0.28rem 0.74rem;
+  border-radius: 999px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+}
+.hero-stage {
+  flex: 1;
+  background:
+    radial-gradient(ellipse 64% 58% at 52% 28%, rgba(163, 73, 47, 0.22) 0%, rgba(83, 63, 77, 0.22) 50%, #141416 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2.5rem 1.5rem;
+}
+[data-theme="light"] .hero-stage {
+  background:
+    radial-gradient(ellipse 68% 60% at 52% 25%, rgba(238, 124, 83, 0.16) 0%, rgba(83, 63, 77, 0.08) 52%, #FFFFFF 100%);
+}
+.hero-inner {
+  width: 100%;
+  max-width: 1120px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 2.5rem;
+  align-items: center;
+}
+.hero-tag {
+  display: inline-block;
+  border: 1px solid #533F4D;
+  background: rgba(83, 63, 77, 0.35);
+  color: #FFFFFF;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 0.3rem 0.75rem;
+  border-radius: 6px;
+  margin-bottom: 1rem;
+}
+[data-theme="light"] .hero-tag {
+  background: rgba(238, 124, 83, 0.16);
+  border-color: #EE7C53;
+  color: #A3492F;
+}
+.hero-title {
+  color: var(--ink);
+  font-size: clamp(2rem, 3.8vw, 3.05rem);
+  font-weight: 800;
+  line-height: 1.12;
+  letter-spacing: -0.03em;
+  margin: 0 0 0.95rem;
+}
+.hero-title em {
+  color: #EE7C53;
+  font-style: italic;
+}
+[data-theme="light"] .hero-title em { color: #A3492F; }
+.hero-sub {
+  color: var(--ink-muted);
+  font-size: 1.05rem;
+  margin: 0 0 1.45rem;
+}
+.hero-sub strong { color: var(--ink); font-style: italic; }
+.feat-list {
+  list-style: none; padding: 0; margin: 0; display: grid; gap: 0.72rem;
+}
+.feat-item {
+  display: flex; align-items: center; gap: 0.7rem;
+  color: var(--ink); font-size: 0.94rem; font-weight: 600;
+}
+.feat-check {
+  width: 22px; height: 22px; border-radius: 6px; flex-shrink: 0;
+  background: #EE7C53; color: #141416;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.login-card {
+  background: var(--bg-solid);
+  border: 1px solid var(--border-strong);
+  border-radius: 22px;
+  padding: 2.25rem 2rem;
+  width: 100%;
+  max-width: 430px;
+  margin-left: auto;
+  margin-right: auto;
+  box-shadow: var(--shadow-lg), 0 0 48px rgba(238, 124, 83, 0.08);
+  border-top: 4px solid #EE7C53;
+}
+.card-head {
+  display: flex; align-items: center; gap: 0.7rem; margin-bottom: 0.35rem;
+}
+.card-head h2 { margin: 0; font-size: 1.38rem; font-weight: 800; color: var(--ink); }
+.sub-note { color: var(--ink-muted); font-size: 0.86rem; margin: 0 0 1.35rem; }
+.err-box {
+  background: var(--crimson-soft); color: var(--crimson-ink); border: 1px solid rgba(225, 29, 72, 0.35);
+  padding: 0.65rem 0.85rem; border-radius: 8px; font-size: 0.84rem;
+  margin-top: 0.85rem; display: none;
+}
+.foot-note { text-align: center; font-size: 0.74rem; color: var(--ink-light); margin-top: 1.2rem; }
+@media (max-width: 720px) {
+  .landing-nav { padding: 0.75rem 1rem; }
+  .landing-links { display: none; }
+}
+</style>
+</head>
+<body>
+<header class="landing-nav">
+  <div class="landing-brand">
+    <div id="tm-nav-logo"></div>
+    <span class="landing-brand-text">TaskMeet</span>
+  </div>
+  <div class="landing-links">
+    <span>7 PM AI Voice Stand-Up</span>
+    <span>Team Sprint Board &amp; Timing</span>
+    <span>Smart Voice Task Assign</span>
+    <span>6-Sheet Excel &amp; PDF</span>
+  </div>
+  <div style="display:flex;align-items:center;gap:0.55rem">
+    <button type="button" class="tm-theme-btn" data-tm-theme-toggle="1" onclick="tmToggleTheme()">Dark</button>
+    <a href="#username" class="btn btn-primary btn-sm" style="text-decoration:none">Sign In Workspace</a>
+  </div>
+</header>
+
+<main class="hero-stage">
+  <div class="hero-inner">
+    <div>
+      <span class="hero-tag">#Unified AI Team Manager</span>
+      <h1 class="hero-title">Stuck with <em>manual status tracking</em> every evening?</h1>
+      <p class="hero-sub">Automate daily reports in one voice update using <strong>TaskMeet Intelligence</strong></p>
+
+      <ul class="feat-list">
+        <li class="feat-item">
+          <span class="feat-check"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg></span>
+          <span>Role-based dashboards for Employee, Sub-Manager &amp; Manager</span>
+        </li>
+        <li class="feat-item">
+          <span class="feat-check"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg></span>
+          <span>Local speaker detection across English, Hindi &amp; Gujarati</span>
+        </li>
+        <li class="feat-item">
+          <span class="feat-check"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg></span>
+          <span>Team Sprint board with expected vs actual completion time</span>
+        </li>
+        <li class="feat-item">
+          <span class="feat-check"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg></span>
+          <span>Real-time fair scoring, blockers &amp; 60s executive voice digest</span>
+        </li>
+      </ul>
+    </div>
+
+    <div class="login-card">
+      <div class="card-head">
+        <div id="tm-logo-host"></div>
+        <div>
+          <h2>Sign in to TaskMeet</h2>
+        </div>
+      </div>
+      <p class="sub-note">Access your personal workspace or team control hub</p>
+
+      <form id="login-form">
+        <div style="margin-bottom:0.95rem">
+          <label class="field-label">Username</label>
+          <input class="input" id="username" type="text" autocomplete="username" required placeholder="e.g. admin or rahul"/>
+        </div>
+        <div style="margin-bottom:1.1rem">
+          <label class="field-label">Password</label>
+          <div class="tm-pw-wrap">
+            <input class="input" id="password" type="password" autocomplete="current-password" required placeholder="••••••••"/>
+            <button type="button" class="tm-eye-btn" onclick="const p=document.getElementById('password');p.type=p.type==='password'?'text':'password';" title="Show / Hide Password" aria-label="Show or hide password">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
+        </div>
+        <div class="err-box" id="error-box"></div>
+        <button class="btn btn-primary btn-block" type="submit" id="submit-btn">Sign In to Workspace →</button>
+      </form>
+
+      <p class="foot-note">100% Free &amp; Local · Automated. Accurate. Auditable.</p>
+    </div>
+  </div>
+</main>
+
+<script src="/js/api.js?v=20261202v14"></script>
+<script>
+document.getElementById("tm-nav-logo").innerHTML = TASKMEET_LOGO_SVG;
+document.getElementById("tm-logo-host").innerHTML = TASKMEET_LOGO_SVG;
+
+function redirectByRole(role) {
+  if (role === "admin" || role === "auditor") {
+    window.location.href = "/pages/admin.html";
+  } else if (role === "sub_manager" || role === "manager") {
+    window.location.href = "/pages/manager.html";
+  } else {
+    window.location.href = "/pages/dashboard.html";
+  }
+}
+
+document.getElementById("login-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const btn = document.getElementById("submit-btn");
+  const errBox = document.getElementById("error-box");
+  errBox.style.display = "none";
+  btn.disabled = true; btn.textContent = "Signing in…";
+
+  const form = new URLSearchParams();
+  form.append("username", document.getElementById("username").value.trim());
+  form.append("password", document.getElementById("password").value);
+
+  try {
+    const res = await fetch("/auth/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: form.toString(),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || "Login failed");
+
+    saveAuth(data);
+    if (!data.voice_registered) window.location.href = "/pages/enroll.html";
+    else redirectByRole(data.role);
+  } catch (err) {
+    errBox.textContent = err.message;
+    errBox.style.display = "block";
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Sign In to Workspace →";
+  }
+});
+
+(async () => {
+  const token = getToken();
+  if (token) {
+    try {
+      const r = await apiFetch("/auth/me");
+      if (r.ok) {
+        const u = await r.json();
+        if (!u.voice_registered && !u.non_voice_method) window.location.href = "/pages/enroll.html";
+        else redirectByRole(u.role);
+      }
+    } catch {}
+  }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>TaskMeet — Meetings &amp; Review</title>
+<script>try{document.documentElement.setAttribute("data-theme",localStorage.getItem("tm_theme")||"dark")}catch(_){}</script>
+<link rel="stylesheet" href="/css/theme.css?v=20261202v14"/>
+<link rel="stylesheet" href="/css/pages/meetings.css?v=20261202v14"/>
+</head>
+<body data-tm-page="meetings" data-tm-title="Meetings &amp; Review" data-tm-sub="Searchable meeting history, editable speaker transcripts, AI minutes &amp; human-in-the-loop review" data-tm-roles="employee,sub_manager,manager,admin,auditor">
+<div class="sidebar-overlay" id="sidebar-overlay"></div>
+<div class="app-shell">
+  <aside class="sidebar" id="app-sidebar" data-tm-shell-nav></aside>
+  <div class="app-main">
+    <header class="shell-topbar" data-tm-shell-top></header>
+    <main class="shell-content" id="tm-main" tabindex="-1">
+      <div id="mt-ro-banner" class="tm-banner tm-banner-info mt-banner" role="note" hidden>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8h.01M11 12h1v4h1"/></svg>
+        <span id="mt-ro-text">Read-only view — you can browse and export meetings, but review decisions are made by the host.</span>
+      </div>
+
+      <div class="mt-section-bar" role="navigation" aria-label="Meetings workspace sections">
+        <div class="mt-section-tabs" role="tablist" aria-label="Meetings sections">
+          <button type="button" role="tab" class="mt-sec-tab" id="mt-sec-history" data-sec="history" aria-selected="true" tabindex="0">History &amp; Search</button>
+          <button type="button" role="tab" class="mt-sec-tab" id="mt-sec-review" data-sec="review" aria-selected="false" tabindex="-1">Summary, Transcript &amp; Review <span class="mt-sec-pill" id="mt-sec-review-badge" hidden>Active</span></button>
+          <button type="button" role="tab" class="mt-sec-tab" id="mt-sec-create" data-sec="create" aria-selected="false" tabindex="-1" hidden>New / Upload Audio</button>
+        </div>
+        <div class="mt-section-links">
+          <a class="btn btn-dark btn-sm" id="mt-live-host-link" href="/pages/manager.html#voice" hidden>Live Voice Studio →</a>
+        </div>
+      </div>
+
+      <!-- New meeting (hosts only) -->
+      <section class="card mt-create" id="mt-create" aria-labelledby="mt-create-title" hidden>
+        <div class="card-header">
+          <h2 class="card-title" id="mt-create-title">New meeting</h2>
+          <div class="mt-tabs" role="tablist" aria-label="How to add the meeting">
+            <button type="button" role="tab" class="mt-tab" id="mt-tab-paste" aria-controls="mt-pane-paste" aria-selected="true">Paste transcript</button>
+            <button type="button" role="tab" class="mt-tab" id="mt-tab-upload" aria-controls="mt-pane-upload" aria-selected="false" tabindex="-1">Upload audio</button>
+          </div>
+        </div>
+
+        <div id="mt-pane-paste" role="tabpanel" aria-labelledby="mt-tab-paste">
+          <form id="mt-paste-form" class="mt-form" novalidate>
+            <div class="mt-form-row">
+              <div class="mt-field mt-grow">
+                <label class="field-label" for="mt-paste-title">Title</label>
+                <input class="input" id="mt-paste-title" type="text" maxlength="200" value="Team stand-up" autocomplete="off"/>
+              </div>
+              <div class="mt-field">
+                <label class="field-label" for="mt-paste-date">Meeting date</label>
+                <input class="input" id="mt-paste-date" type="date"/>
+              </div>
+            </div>
+            <div class="mt-field">
+              <label class="field-label" for="mt-paste-text">Transcript (one turn per line: <span class="mt-mono">[mm:ss] Name: text</span>)</label>
+              <textarea class="input mt-textarea" id="mt-paste-text" rows="7" maxlength="200000" placeholder="[00:00] Manager: Tell Harsh to verify the deployment pipeline by Friday, high priority.&#10;[00:12] Harsh: I will finish the login page tomorrow."></textarea>
+            </div>
+            <div class="mt-actions">
+              <button type="submit" class="btn btn-primary" id="mt-paste-submit">Create meeting &amp; extract actions</button>
+            </div>
+          </form>
+        </div>
+
+        <div id="mt-pane-upload" role="tabpanel" aria-labelledby="mt-tab-upload" hidden>
+          <form id="mt-upload-form" class="mt-form" novalidate>
+            <div class="mt-form-row">
+              <div class="mt-field mt-grow">
+                <label class="field-label" for="mt-up-title">Title</label>
+                <input class="input" id="mt-up-title" type="text" maxlength="200" value="Team meeting" autocomplete="off"/>
+              </div>
+              <div class="mt-field">
+                <label class="field-label" for="mt-up-lang">Language</label>
+                <select class="input" id="mt-up-lang"></select>
+              </div>
+              <div class="mt-field">
+                <label class="field-label" for="mt-up-model">Speech model</label>
+                <select class="input" id="mt-up-model"></select>
+              </div>
+            </div>
+            <div class="mt-field">
+              <label class="field-label" for="mt-up-file">Recording (.wav, .webm, .ogg, .mp3, .m4a)</label>
+              <input class="input" id="mt-up-file" type="file" accept=".wav,.webm,.ogg,.mp3,.m4a"/>
+              <p class="mt-muted" id="mt-up-hint">Audio is transcribed on this machine and discarded — only text minutes &amp; tasks are kept.</p>
+            </div>
+            <div class="mt-actions">
+              <button type="submit" class="btn btn-primary" id="mt-up-submit">Upload &amp; transcribe</button>
+            </div>
+          </form>
+        </div>
+        <div class="mt-status" id="mt-create-status" role="status" aria-live="polite"></div>
+      </section>
+
+      <!-- Search / history -->
+      <section class="card" id="mt-search-card" aria-labelledby="mt-search-title">
+        <div class="card-header">
+          <h2 class="card-title" id="mt-search-title">Meeting history</h2>
+          <span class="mt-muted" id="mt-result-count" role="status" aria-live="polite"></span>
+        </div>
+        <form id="mt-search-form" class="mt-toolbar" role="search" novalidate>
+          <div class="mt-field mt-grow">
+            <label class="field-label" for="mt-q">Search transcripts &amp; minutes</label>
+            <input class="input" id="mt-q" type="search" maxlength="200" placeholder="e.g. deployment, API, sprint" autocomplete="off"/>
+          </div>
+          <div class="mt-field">
+            <label class="field-label" for="mt-from">From</label>
+            <input class="input" id="mt-from" type="date"/>
+          </div>
+          <div class="mt-field">
+            <label class="field-label" for="mt-to">To</label>
+            <input class="input" id="mt-to" type="date"/>
+          </div>
+          <div class="mt-field">
+            <label class="field-label" for="mt-speaker">Speaker</label>
+            <select class="input" id="mt-speaker"><option value="">Anyone</option></select>
+          </div>
+          <div class="mt-field">
+            <label class="field-label" for="mt-status-filter">Status</label>
+            <select class="input" id="mt-status-filter">
+              <option value="">Any</option>
+              <option value="in_review">In review</option>
+              <option value="finalized">Finalized</option>
+            </select>
+          </div>
+          <div class="mt-field mt-field-btn">
+            <button type="submit" class="btn btn-primary">Search</button>
+          </div>
+        </form>
+        <div id="mt-results" class="mt-results"></div>
+        <nav class="mt-pager" id="mt-pager" aria-label="Search result pages"></nav>
+      </section>
+
+      <!-- Empty prompt before picking a meeting -->
+      <section class="card" id="mt-detail-empty" aria-labelledby="mt-detail-empty-title" hidden>
+        <div class="mt-detail-empty-box">
+          <h2 class="card-title" id="mt-detail-empty-title">No meeting selected yet</h2>
+          <p class="mt-muted">Select any meeting from History &amp; Search to view its AI minutes, speaker-diarized transcript, and review proposals.</p>
+          <button type="button" class="btn btn-primary btn-sm" id="mt-jump-history">Browse Meeting History</button>
+        </div>
+      </section>
+
+      <!-- Detail -->
+      <section class="card mt-detail" id="mt-detail" aria-labelledby="mt-detail-title" hidden tabindex="-1">
+        <div class="card-header mt-detail-head">
+          <div class="mt-detail-headings">
+            <h2 class="card-title" id="mt-detail-title">Meeting</h2>
+            <p class="mt-muted" id="mt-detail-sub"></p>
+          </div>
+          <div class="mt-actions" id="mt-detail-actions"></div>
+        </div>
+        <div class="mt-status" id="mt-detail-status" role="status" aria-live="polite"></div>
+        <div class="mt-detail-grid">
+          <div class="mt-col">
+            <section class="mt-panel" aria-labelledby="mt-review-title">
+              <div class="mt-panel-head">
+                <h3 class="mt-panel-title" id="mt-review-title">Review proposals</h3>
+                <div class="mt-actions" id="mt-review-tools"></div>
+              </div>
+              <p class="mt-muted mt-help">Only accepted items become tasks. Delegations must be confirmed before accepting.</p>
+              <div id="mt-review"></div>
+            </section>
+          </div>
+          <div class="mt-col">
+            <section class="mt-panel" aria-labelledby="mt-minutes-title">
+              <div class="mt-panel-head"><h3 class="mt-panel-title" id="mt-minutes-title">Minutes</h3></div>
+              <div id="mt-minutes"></div>
+            </section>
+            <section class="mt-panel" aria-labelledby="mt-transcript-title">
+              <div class="mt-panel-head"><h3 class="mt-panel-title" id="mt-transcript-title">Transcript</h3></div>
+              <div id="mt-transcript" class="mt-transcript"></div>
+            </section>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<div class="mt-dialog-backdrop" id="mt-dialog" role="dialog" aria-modal="true" aria-labelledby="mt-dialog-title" hidden>
+  <div class="mt-dialog-card" id="mt-dialog-card">
+    <h2 class="mt-dialog-title" id="mt-dialog-title">Confirm</h2>
+    <div id="mt-dialog-body"></div>
+    <div class="mt-actions mt-dialog-actions">
+      <button type="button" class="btn btn-ghost" id="mt-dialog-cancel">Cancel</button>
+      <button type="button" class="btn btn-primary" id="mt-dialog-ok">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<script src="/js/api.js?v=20261202v14"></script>
+<script src="/js/profile_settings.js?v=20261202v14"></script>
+<script src="/js/shell.js?v=20261202v14"></script>
+<script src="/js/meetings.js?v=20261202v14"></script>
+</body>
+</html>

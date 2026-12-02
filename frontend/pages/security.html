@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>TaskMeet — Security Center</title>
+<script>try{document.documentElement.setAttribute("data-theme",localStorage.getItem("tm_theme")||"dark")}catch(_){}</script>
+<link rel="stylesheet" href="/css/theme.css?v=20261202v14"/>
+<link rel="stylesheet" href="/css/pages/security.css?v=20261202v14"/>
+</head>
+<body data-tm-page="security" data-tm-title="Security Center" data-tm-sub="Sessions, login history, audit trail, feature flags, backups &amp; data privacy" data-tm-roles="admin,auditor">
+<div class="sidebar-overlay" id="sidebar-overlay"></div>
+<div class="app-shell">
+  <aside class="sidebar" id="app-sidebar" data-tm-shell-nav></aside>
+  <div class="app-main">
+    <header class="shell-topbar" data-tm-shell-top></header>
+    <main class="shell-content" id="tm-main" tabindex="-1">
+      <div id="sc-ro-banner" class="tm-banner tm-banner-info sc-banner" role="note" hidden>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8h.01M11 12h1v4h1"/></svg>
+        <span>Auditor view — strictly read-only. Write actions are hidden here and refused by the server.</span>
+      </div>
+
+      <div class="sc-tabs" role="tablist" aria-label="Security Center sections" id="sc-tablist">
+        <button type="button" role="tab" class="sc-tab" id="tab-overview" aria-controls="panel-overview" aria-selected="true">Overview</button>
+        <button type="button" role="tab" class="sc-tab" id="tab-sessions" aria-controls="panel-sessions" aria-selected="false" tabindex="-1">Active sessions</button>
+        <button type="button" role="tab" class="sc-tab" id="tab-logins" aria-controls="panel-logins" aria-selected="false" tabindex="-1">Login history</button>
+        <button type="button" role="tab" class="sc-tab" id="tab-lockouts" aria-controls="panel-lockouts" aria-selected="false" tabindex="-1">Lockouts</button>
+        <button type="button" role="tab" class="sc-tab" id="tab-audit" aria-controls="panel-audit" aria-selected="false" tabindex="-1">Audit log</button>
+        <button type="button" role="tab" class="sc-tab" id="tab-health" aria-controls="panel-health" aria-selected="false" tabindex="-1">Health</button>
+        <button type="button" role="tab" class="sc-tab" id="tab-rbac" aria-controls="panel-rbac" aria-selected="false" tabindex="-1">Role access</button>
+        <button type="button" role="tab" class="sc-tab" id="tab-flags" aria-controls="panel-flags" aria-selected="false" tabindex="-1">Feature flags</button>
+        <button type="button" role="tab" class="sc-tab" id="tab-backups" aria-controls="panel-backups" aria-selected="false" tabindex="-1">Backup &amp; restore</button>
+        <button type="button" role="tab" class="sc-tab" id="tab-privacy" aria-controls="panel-privacy" aria-selected="false" tabindex="-1">Data privacy</button>
+      </div>
+
+      <section class="sc-panel" role="tabpanel" id="panel-overview" aria-labelledby="tab-overview" tabindex="0"></section>
+      <section class="sc-panel" role="tabpanel" id="panel-sessions" aria-labelledby="tab-sessions" tabindex="0" hidden></section>
+      <section class="sc-panel" role="tabpanel" id="panel-logins" aria-labelledby="tab-logins" tabindex="0" hidden></section>
+      <section class="sc-panel" role="tabpanel" id="panel-lockouts" aria-labelledby="tab-lockouts" tabindex="0" hidden></section>
+      <section class="sc-panel" role="tabpanel" id="panel-audit" aria-labelledby="tab-audit" tabindex="0" hidden></section>
+      <section class="sc-panel" role="tabpanel" id="panel-health" aria-labelledby="tab-health" tabindex="0" hidden></section>
+      <section class="sc-panel" role="tabpanel" id="panel-rbac" aria-labelledby="tab-rbac" tabindex="0" hidden></section>
+      <section class="sc-panel" role="tabpanel" id="panel-flags" aria-labelledby="tab-flags" tabindex="0" hidden></section>
+      <section class="sc-panel" role="tabpanel" id="panel-backups" aria-labelledby="tab-backups" tabindex="0" hidden></section>
+      <section class="sc-panel" role="tabpanel" id="panel-privacy" aria-labelledby="tab-privacy" tabindex="0" hidden></section>
+    </main>
+  </div>
+</div>
+
+<div class="modal-backdrop sc-dialog" id="sc-dialog" role="dialog" aria-modal="true" aria-labelledby="sc-dialog-title" hidden>
+  <div class="modal-card" id="sc-dialog-card"></div>
+</div>
+
+<script src="/js/api.js?v=20261202v14"></script>
+<script src="/js/profile_settings.js?v=20261202v14"></script>
+<script src="/js/shell.js?v=20261202v14"></script>
+<script src="/js/security.js?v=20261202v14"></script>
+</body>
+</html>

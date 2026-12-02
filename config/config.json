@@ -1,0 +1,184 @@
+{
+  "_comment": "TaskMeet runtime config \u2013 edit values, never hardcode them in source.",
+  "app": {
+    "name": "TaskMeet",
+    "version": "1.0.0",
+    "phase": 5,
+    "debug": false,
+    "host": "127.0.0.1",
+    "port": 8000,
+    "secret_key_env": "VM_SECRET_KEY",
+    "encryption_key_env": "VM_ENCRYPTION_KEY",
+    "cors_origins": [
+      "http://localhost:8000",
+      "http://127.0.0.1:8000",
+      "http://localhost:5173",
+      "http://127.0.0.1:5173"
+    ],
+    "upload_size_limit_mb": 50,
+    "temp_dir": "data/temp",
+    "log_dir": "logs",
+    "max_audio_seconds": 900
+  },
+  "auth": {
+    "access_token_expire_minutes": 15,
+    "refresh_token_expire_days": 7,
+    "max_login_failures": 5,
+    "lockout_minutes": 15,
+    "password_min_length": 8,
+    "password_require_upper": true,
+    "password_require_digit": true,
+    "password_require_special": true,
+    "two_factor_login_enabled": false,
+    "mfa_required_roles": []
+  },
+  "audio": {
+    "target_sample_rate": 16000,
+    "target_rms_db": -20.0,
+    "min_snr_db": 8.0,
+    "clipping_threshold": 0.98,
+    "max_clipping_ratio": 0.02,
+    "min_bandwidth_hz": 2400.0,
+    "noise_reduce_enabled": true,
+    "vad_threshold": 0.45,
+    "vad_min_speech_ms": 250
+  },
+  "embedding": {
+    "primary_model": "speechbrain/spkrec-ecapa-voxceleb",
+    "fusion_model": "speechbrain/spkrec-xvect-voxceleb",
+    "fusion_enabled": false,
+    "fusion_weight_primary": 0.75,
+    "model_version": "ecapa-voxceleb-v1",
+    "embedding_dim": 192,
+    "cache_dir": "data/models/speechbrain",
+    "use_dynamic_quantization": false
+  },
+  "asr": {
+    "whisper_model": "base",
+    "whisper_compute_type": "int8",
+    "whisper_device": "cpu",
+    "supported_languages": [
+      "en",
+      "hi",
+      "gu"
+    ],
+    "translate_non_english_to_english": true,
+    "cache_dir": "data/models/whisper",
+    "ollama_enabled": false,
+    "ollama_url": "http://127.0.0.1:11434",
+    "ollama_model": "llama3.2:1b",
+    "allowed_models": [
+      "tiny",
+      "base",
+      "small"
+    ],
+    "allow_model_download": false,
+    "vocab_max_terms": 60,
+    "careful_listening": true,
+    "temperature_fallback": [
+      0.0,
+      0.2,
+      0.4,
+      0.6
+    ],
+    "second_listen_below_logprob": -0.85,
+    "second_listen_beam_size": 8,
+    "edge_pad_seconds": 0.35
+  },
+  "enrollment": {
+    "required_samples": 5,
+    "challenge_samples": 1,
+    "min_speech_seconds": 5.0,
+    "max_speech_seconds": 15.0,
+    "min_total_speech_seconds": 40.0,
+    "quality_threshold": 60,
+    "consistency_threshold": 0.55,
+    "min_sample_split_consistency": 0.38,
+    "consent_version": "1.0",
+    "re_enrollment_months": 6
+  },
+  "matching": {
+    "centroid_weight": 0.65,
+    "sample_weight": 0.35,
+    "similarity_threshold": 0.66,
+    "step_up_threshold": 0.56,
+    "single_user_safety_floor": 0.68,
+    "raw_score_floor": 0.56,
+    "min_sample_consensus_score": 0.52,
+    "min_probe_split_consistency": 0.38,
+    "min_margin_vs_second_best": 0.08,
+    "min_speech_seconds_for_identify": 3.0,
+    "quality_uncertain_band": 0.06,
+    "quality_low_cutoff": 65,
+    "asnorm_enabled": true,
+    "asnorm_top_k": 15,
+    "asnorm_cohort_file": "data/cohort/cohort.npz",
+    "asnorm_blend": 0.25,
+    "asnorm_z_center": 1.8,
+    "asnorm_z_scale": 1.6,
+    "asnorm_min_raw_for_boost": 0.48,
+    "target_far": 0.01,
+    "min_dcf_p_target": 0.05,
+    "min_dcf_c_miss": 1.0,
+    "min_dcf_c_fa": 1.0
+  },
+  "liveness": {
+    "challenge_expire_seconds": 30,
+    "challenge_word_count": 4,
+    "challenge_min_word_overlap": 0.5,
+    "challenge_languages": [
+      "en",
+      "hi",
+      "gu"
+    ],
+    "replay_fingerprint_days": 90,
+    "replay_similarity_threshold": 0.96
+  },
+  "antispoof": {
+    "enabled": true,
+    "model": "aasist_plus_rules",
+    "aasist_onnx_path": "data/models/aasist.onnx",
+    "low_risk_threshold": 0.35,
+    "high_risk_threshold": 0.72,
+    "hf_cutoff_ratio_min": 0.004,
+    "spectral_flatness_floor": 0.002
+  },
+  "live": {
+    "window_seconds": 4.0,
+    "step_seconds": 1.0,
+    "voting_history_size": 5,
+    "voting_min_votes": 2,
+    "diarization_cluster_threshold": 0.32,
+    "max_ws_queue": 24,
+    "max_recording_seconds": 300,
+    "interrupt_alert_enabled": false,
+    "ok_taskmeet_wake_enabled": false,
+    "interrupt_voice_name": "Flo (English (US))",
+    "max_frame_bytes": 262144,
+    "max_text_frame_bytes": 4096,
+    "max_frames_per_second": 60,
+    "max_bytes_per_second": 2000000,
+    "revalidate_seconds": 30
+  },
+  "drift": {
+    "adaptation_enabled": true,
+    "ema_alpha": 0.05,
+    "max_updates_per_week": 3,
+    "min_score_for_adapt": 0.85,
+    "min_quality_for_adapt": 70.0,
+    "admin_can_freeze": true
+  },
+  "attendance": {
+    "duplicate_punch_minutes": 5,
+    "grace_period_minutes": 15,
+    "shift_start_hour_utc": 4,
+    "shift_start_minute_utc": 0
+  },
+  "privacy": {
+    "retention_days": 1095,
+    "auto_delete_on_deactivate": true
+  },
+  "device_profiles_file": "config/device_profiles.json",
+  "strings_dir": "config/strings",
+  "default_language": "en"
+}
