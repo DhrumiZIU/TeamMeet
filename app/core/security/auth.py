@@ -287,6 +287,24 @@ def ensure_mfa_grace(user: User) -> None:
         user.mfa_grace_until = utcnow() + timedelta(hours=int(_auth_cfg().get("mfa_grace_hours", 72)))
 
 
+def stateless_sessions_enabled() -> bool:
+    """
+    True when sessions must be validated from the token alone.
+
+    Set by a deployment whose instances do not share a database -- a Vercel
+    serverless function falling back to per-instance /tmp SQLite. There, the
+    refresh_tokens row written by the instance that handled the login does not
+    exist on the instance serving the next request, so the sid check below
+    would reject a perfectly valid token and bounce the user to the sign-in
+    page on their first authenticated call.
+
+    The token is still verified in full: signature, expiry and token_version
+    are all enforced. What is lost is revoking a session before its access
+    token expires, so this must stay off wherever a shared database exists.
+    """
+    return os.environ.get("VM_STATELESS_SESSIONS", "").strip().lower() in ("1", "true", "yes")
+
+
 async def _session_active(db: AsyncSession, sid: str) -> bool:
     row = (await db.execute(
         select(RefreshToken.id).where(RefreshToken.session_id == sid, RefreshToken.revoked == False).limit(1)  # noqa: E712
@@ -315,7 +333,7 @@ async def get_current_user(
             headers={"WWW-Authenticate": "Bearer"},
         )
     sid = payload.get("sid")
-    if sid and not await _session_active(db, sid):
+    if sid and not stateless_sessions_enabled() and not await _session_active(db, sid):
         raise HTTPException(
             status_code=401,
             detail="Session revoked — please sign in again.",

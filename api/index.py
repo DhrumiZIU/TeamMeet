@@ -90,6 +90,8 @@ for _var in ("VM_DATABASE_URL", "POSTGRES_URL_NON_POOLING", "POSTGRES_URL",
         _pg = _asyncpg_url(_val)
         break
 
+STATELESS = not _pg
+
 if _pg:
     os.environ["VM_DATABASE_URL"] = _pg
 else:
@@ -97,6 +99,13 @@ else:
     os.environ.setdefault(
         "VM_DATABASE_URL", f"sqlite+aiosqlite:////{_TMP_DIR.lstrip('/')}/taskmeet.db"
     )
+    # No shared database, so a session cannot be looked up on the instance
+    # that did not create it. Validate sessions from the signed token alone,
+    # and issue long-lived access tokens because /auth/refresh needs the
+    # refresh row that only the login instance has. Both are scoped to this
+    # entry point; the container backend keeps full session security.
+    os.environ.setdefault("VM_STATELESS_SESSIONS", "1")
+    os.environ.setdefault("VM_ACCESS_TOKEN_MINUTES", "720")
 os.environ.setdefault("VM_SKIP_MODEL_WARMUP", "1")   # no model loading in a function
 os.environ.setdefault("HF_HOME", f"{_TMP_DIR}/hf")
 # VM_SECRET_KEY and VM_ENCRYPTION_KEY are deliberately NOT defaulted: a blank
@@ -206,15 +215,25 @@ async def _seed_admin() -> None:
     from app.db.models import RoleEnum, User
     from app.db.session import AsyncSessionLocal
 
+    import uuid
+
     username = os.environ.get("VM_ADMIN_USERNAME", "admin")
     password = os.environ.get("VM_ADMIN_PASSWORD", "Admin@1234!")
     email = os.environ.get("VM_ADMIN_EMAIL", "admin@company.com")
+
+    # User.id defaults to a fresh uuid4. Without a shared database each
+    # instance would seed the admin under a different id, so the `sub` in a
+    # token minted by one instance would not resolve on any other and every
+    # authenticated call would 401. Deriving the id from the username makes it
+    # identical on every instance.
+    admin_id = str(uuid.uuid5(uuid.NAMESPACE_URL, f"taskmeet:admin:{username}"))
 
     async with AsyncSessionLocal() as db:
         existing = await db.execute(select(User.id).where(User.role == RoleEnum.admin).limit(1))
         if existing.scalar_one_or_none() is not None:
             return
         db.add(User(
+            id=admin_id,
             username=username,
             email=email,
             full_name="System Administrator",
@@ -268,15 +287,18 @@ async def diagnostics():
         "voice_available": False,
         "voice_prefixes_disabled": list(VOICE_ONLY_PREFIXES),
         "database": "postgres (shared)" if is_pg else "sqlite in /tmp (per-instance)",
-        "sessions_survive_across_instances": is_pg,
+        "sessions_survive_across_instances": True,
+        "session_validation": "shared-db" if is_pg else "stateless (signed token only)",
+        "access_token_minutes": int(os.environ.get("VM_ACCESS_TOKEN_MINUTES", "15")),
         "warning": None if is_pg else (
-            "No shared database is configured, so each serverless instance has "
-            "its own /tmp SQLite. A login handled by one instance creates its "
-            "session row there; the next request may reach a different "
-            "instance that has never seen it, so the sid check in "
-            "app/core/security/auth.py returns 401 and the frontend redirects "
-            "to the sign-in page. Set a Postgres URL (VM_DATABASE_URL, "
-            "POSTGRES_URL or DATABASE_URL) to fix this."
+            "No shared database: each serverless instance keeps its own /tmp "
+            "SQLite. Sessions work regardless, because they are validated "
+            "from the signed token rather than a database row, but data "
+            "written through the app lives only on the instance that handled "
+            "the request and disappears when that instance recycles. Session "
+            "revocation is also unavailable until an access token expires. "
+            "Link a Postgres database (VM_DATABASE_URL, POSTGRES_URL or "
+            "DATABASE_URL) for durable, shared storage."
         ),
         "db_initialised": _db_ready,
     }

@@ -50,6 +50,21 @@ def _apply_env_overrides(cfg: Dict[str, Any]) -> None:
                 current.append(origin)
         app_cfg["cors_origins"] = current
 
+    # Access-token lifetime. A deployment without a shared database cannot
+    # serve /auth/refresh (the refresh row lives on whichever instance handled
+    # the login), so a short-lived access token would log the user out as soon
+    # as the first refresh is attempted. Raising the lifetime keeps a stateless
+    # deployment usable; it is capped to a day so a typo cannot mint a token
+    # that effectively never expires.
+    raw_minutes = (os.environ.get("VM_ACCESS_TOKEN_MINUTES") or "").strip()
+    if raw_minutes:
+        try:
+            minutes = int(raw_minutes)
+        except ValueError:
+            minutes = 0
+        if 1 <= minutes <= 1440:
+            cfg.setdefault("auth", {})["access_token_expire_minutes"] = minutes
+
     extra_hosts = _csv_env("VM_ALLOWED_HOSTS")
     if extra_hosts:
         net_cfg = cfg.setdefault("network", {})
