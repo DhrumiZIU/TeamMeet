@@ -68,34 +68,34 @@
     }
 
     if (["admin", "auditor"].includes(role)) {
-      const consoles = [
-        { id: "workspace", href: "/pages/workspace.html", label: "Projects & Sprints", icon: "board" },
-        { id: "meetings", href: "/pages/meetings.html", label: "Meetings & Review", icon: "meet" },
-        { id: "security", href: "/pages/security.html", label: "Security Center", icon: "shield" },
+      const ops = [
+        { id: "ops", href: "/pages/admin.html#ops", label: "Backups & Snapshots", icon: "ops" },
       ];
       if (role === "admin") {
-        consoles.push({ id: "voice-lab", href: "/pages/voice-lab.html", label: "Voice Lab & Calibration", icon: "wave" });
+        ops.push({ id: "voice-lab", href: "/pages/voice-lab.html", label: "Voice Lab & Calibration", icon: "wave" });
       }
+      ops.push({ id: "meetings", href: "/pages/meetings.html", label: "Meetings & Review", icon: "meet" });
       return [
         {
-          label: "Governance & Overview",
+          label: "Overview",
           items: [
-            { id: "health", href: "/pages/admin.html#health", label: "Health & Overview", icon: "health" },
-            { id: "users", href: "/pages/admin.html#users", label: "Managers & Users", icon: "team", badgeKey: "adm_user_count" },
-            { id: "feedback", href: "/pages/admin.html#feedback", label: "Feedback Dashboard", icon: "chat", badgeKey: "adm_fb_count" },
-            { id: "audit", href: "/pages/admin.html#audit", label: "Security & Audit Chain", icon: "shield" },
+            { id: "health", href: "/pages/admin.html#health", label: "Dashboard", icon: "hub" },
           ],
         },
         {
-          label: "Operations & Policy",
+          label: "Governance",
           items: [
-            { id: "ops", href: "/pages/admin.html#ops", label: "Backups & Snapshots", icon: "ops" },
-            { id: "techstack", href: "/pages/admin.html#techstack", label: "Tech Stack & Engine", icon: "stack" },
-            { id: "settings", href: "/pages/admin.html#settings", label: "System Policy & Thresholds", icon: "gear" },
-            { id: "profile", href: "/pages/admin.html#profile", label: "My Profile", icon: "user" },
+            { id: "audit", href: "/pages/admin.html#audit", label: "History & Audit", icon: "shield" },
+            { id: "feedback", href: "/pages/admin.html#feedback", label: "Feedback", icon: "chat", badgeKey: "adm_fb_count" },
           ],
         },
-        { label: "Sprint & Consoles", items: consoles },
+        { label: "Operations", items: ops },
+        {
+          label: "Account",
+          items: [
+            { id: "settings", href: "/pages/admin.html#settings", label: "Settings", icon: "gear", badgeKey: "adm_user_count" },
+          ],
+        },
       ];
     }
 
@@ -132,6 +132,8 @@
   const PAGE_ALIAS = {
     manager:     { meetings: "voice", summaries: "voice", team: "tasks", profile: "settings", askai: "settings" },
     sub_manager: { meetings: "voice", summaries: "voice", team: "tasks", profile: "settings", askai: "settings" },
+    admin:       { users: "settings", profile: "settings", techstack: "settings", security: "audit", workspace: "health" },
+    auditor:     { users: "settings", profile: "settings", techstack: "settings", security: "audit", workspace: "health" },
   };
   function resolveActive(role, page, groups) {
     const ids = new Set(groups.flatMap(g => g.items.map(i => i.id)));

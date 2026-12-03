@@ -45,66 +45,48 @@ table.data-table tr:hover td { background: var(--bg-subtle); }
       </div>
     </div>
 
-    <nav class="sb-nav">
-      <div class="sb-section-label">Governance &amp; Overview</div>
+    <nav class="sb-nav" aria-label="Primary">
+      <div class="sb-section-label">Overview</div>
       <button class="sb-link" id="nav-health" onclick="switchAdminView('health')">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
-        <span class="sb-text">Health &amp; Overview</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        <span class="sb-text">Dashboard</span>
       </button>
-      <button class="sb-link" id="nav-users" onclick="switchAdminView('users')">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>
-        <span class="sb-text">Managers &amp; Users</span>
-        <span class="sb-badge" id="sb-user-count">0</span>
+
+      <div class="sb-section-label">Governance</div>
+      <button class="sb-link" id="nav-audit" onclick="switchAdminView('audit')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        <span class="sb-text">History &amp; Audit</span>
       </button>
       <button class="sb-link" id="nav-feedback" onclick="switchAdminView('feedback')">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
-        <span class="sb-text">Feedback Dashboard</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+        <span class="sb-text">Feedback</span>
         <span class="sb-badge" id="sb-fb-count">0</span>
       </button>
-      <button class="sb-link" id="nav-audit" onclick="switchAdminView('audit')">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-        <span class="sb-text">Security &amp; Audit Chain</span>
-      </button>
 
-      <div class="sb-section-label">Operations &amp; Policy</div>
+      <div class="sb-section-label">Operations</div>
       <button class="sb-link" id="nav-ops" onclick="switchAdminView('ops')">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
         <span class="sb-text">Backups &amp; Snapshots</span>
       </button>
-      <button class="sb-link" id="nav-techstack" onclick="switchAdminView('techstack')">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
-        <span class="sb-text">Tech Stack &amp; Engine</span>
-      </button>
-      <button class="sb-link" id="nav-settings" onclick="switchAdminView('settings')">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
-        <span class="sb-text">System Policy &amp; Thresholds</span>
-      </button>
-      <button class="sb-link" id="nav-profile" onclick="switchAdminView('profile')">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-        <span class="sb-text">My Profile</span>
-      </button>
-
-      <div class="sb-section-label">Sprint &amp; Consoles</div>
-      <a class="sb-link" href="/pages/workspace.html">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="18" rx="1"/><rect x="14" y="3" width="7" height="11" rx="1"/></svg>
-        <span class="sb-text">Projects &amp; Sprints</span>
-      </a>
-      <a class="sb-link" href="/pages/meetings.html">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h10M4 18h14"/><circle cx="19" cy="12" r="2"/></svg>
-        <span class="sb-text">Meetings &amp; Review</span>
-      </a>
-      <a class="sb-link" href="/pages/security.html">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-        <span class="sb-text">Security Center</span>
-      </a>
       <a class="sb-link" href="/pages/voice-lab.html">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12h3l3-8 4 16 3-8h7"/></svg>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12h3l3-8 4 16 3-8h7"/></svg>
         <span class="sb-text">Voice Lab &amp; Calibration</span>
       </a>
+      <a class="sb-link" href="/pages/meetings.html">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h14"/><circle cx="19" cy="12" r="2"/></svg>
+        <span class="sb-text">Meetings &amp; Review</span>
+      </a>
+
+      <div class="sb-section-label">Account</div>
+      <button class="sb-link" id="nav-settings" onclick="switchAdminView('settings')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+        <span class="sb-text">Settings</span>
+        <span class="sb-badge" id="sb-user-count">0</span>
+      </button>
     </nav>
 
     <div class="sb-footer">
-      <div class="sb-user-card" onclick="switchAdminView('profile')">
+      <div class="sb-user-card" onclick="switchAdminView('settings');setAdminSettingsTab('profile')">
         <div class="sb-avatar" id="sb-avatar">AD</div>
         <div class="sb-user-meta">
           <div class="sb-user-name" id="sb-user-name">Administrator</div>
@@ -152,104 +134,36 @@ table.data-table tr:hover td { background: var(--bg-subtle); }
     <div class="shell-content">
       <!-- VIEW 1: HEALTH & GOVERNANCE OVERVIEW -->
       <section id="view-health" class="section-panel">
-        <section class="hero-banner">
-          <div>
-            <div style="display:flex;gap:0.45rem;flex-wrap:wrap;align-items:center;margin-bottom:0.35rem">
-              <span class="badge badge-emerald" id="adm-hero-chain">Audit Chain: Checking…</span>
-              <span class="badge badge-amber" id="adm-hero-asr">Whisper ASR: Ready</span>
-              <span class="badge badge-terra" id="adm-hero-sessions">0 Active Sessions</span>
-            </div>
-            <h2 style="margin:0;font-size:1.12rem" id="adm-welcome-title">Welcome, System Administrator</h2>
-            <p style="margin:0.2rem 0 0;font-size:0.83rem;color:var(--ink-muted)" id="adm-welcome-note">
-              Monitor ECAPA speaker profiles, edit manager or employee credentials, review stand-up feedback, and manage local encrypted backups.
-            </p>
-          </div>
-          <div style="display:flex;gap:0.45rem;flex-wrap:wrap">
-            <button class="btn btn-orange btn-sm" onclick="openAddUserModal()">+ New Manager</button>
-            <button class="btn btn-ghost btn-sm" onclick="downloadAuditExport('csv')">Export Audit CSV</button>
-          </div>
-        </section>
-
         <section class="kpi-grid">
-          <div class="kpi-card emerald" style="cursor:pointer" onclick="switchAdminView('health')"><div class="kpi-label">Server Status</div><div class="kpi-val" id="kpi-status">OK</div></div>
-          <div class="kpi-card espresso" style="cursor:pointer" onclick="switchAdminView('users')"><div class="kpi-label">Active Accounts</div><div class="kpi-val" id="kpi-users">0</div></div>
-          <div class="kpi-card" style="cursor:pointer" onclick="switchAdminView('users')"><div class="kpi-label">Enrolled Voices</div><div class="kpi-val" id="kpi-enrolled">0</div></div>
+          <div class="kpi-card espresso" style="cursor:pointer" onclick="switchAdminView('settings');setAdminSettingsTab('team')"><div class="kpi-label">Active Accounts</div><div class="kpi-val" id="kpi-users">0</div></div>
+          <div class="kpi-card" style="cursor:pointer" onclick="switchAdminView('settings');setAdminSettingsTab('team')"><div class="kpi-label">Enrolled Voices</div><div class="kpi-val" id="kpi-enrolled">0</div></div>
           <div class="kpi-card crimson" style="cursor:pointer" onclick="switchAdminView('audit')"><div class="kpi-label">Security Alerts</div><div class="kpi-val" id="kpi-spoof">0</div></div>
           <div class="kpi-card amber" style="cursor:pointer" onclick="switchAdminView('audit')"><div class="kpi-label">Audit Chain</div><div class="kpi-val" id="kpi-chain">OK</div></div>
         </section>
 
-        <!-- Obsidian & Terracotta Platform Studio Banner (Matching Employee & Manager Dashboards) -->
-        <section class="voice-hub" id="adm-studio-hub">
-          <div class="card-header" style="margin-bottom:0.55rem">
+        <!-- Team Analytics -->
+        <section class="card">
+          <div class="card-header">
             <div>
-              <span class="badge badge-amber" style="margin-bottom:0.45rem">LOCAL-FIRST ARCHITECTURE · ZERO EXTERNAL APIS</span>
-              <h2 style="margin:0;font-size:1.18rem">TaskMeet Local AI, Security &amp; Governance Console</h2>
-              <p class="muted" id="adm-studio-sub" style="margin:0.25rem 0 0">
-                FastAPI + SQLite Async · Argon2id / Bcrypt Auth · SpeechBrain ECAPA-TDNN · Faster-Whisper Careful Listening · Fernet Encrypted Snapshots
-              </p>
+              <h3 class="card-title">Team Analytics</h3>
+              <p style="margin:0.15rem 0 0;font-size:0.81rem;color:var(--ink-muted)">Enrollment coverage, role mix and verification outcomes across the organisation</p>
             </div>
-            <div style="display:flex;gap:0.5rem;flex-wrap:wrap">
-              <button class="btn btn-primary btn-sm" onclick="switchAdminView('techstack')">Full Tech Stack</button>
-              <button class="btn btn-dark btn-sm" onclick="switchAdminView('ops')">Backups &amp; Snapshots</button>
-            </div>
+            <button class="btn btn-ghost btn-sm" onclick="switchAdminView('settings');setAdminSettingsTab('team')">Manage Team &rarr;</button>
           </div>
-          <div id="adm-studio-metrics" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));gap:0.65rem;margin-top:0.9rem"></div>
+          <div id="adm-team-analytics"></div>
         </section>
 
-        <div class="grid-2" style="margin-bottom:1.25rem">
-          <div class="card" style="margin-bottom:0">
-            <div class="card-header">
-              <div>
-                <h3 class="card-title">Runtime Health &amp; Local ML Engines</h3>
-                <p style="margin:0.15rem 0 0;font-size:0.81rem;color:var(--ink-muted)">Strict offline CPU inference — Whisper Careful Listening &amp; ECAPA-TDNN</p>
-              </div>
-              <button class="btn btn-ghost btn-sm" onclick="refreshAll()">Re-check</button>
+        <!-- History -->
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">History</h3>
+              <p style="margin:0.15rem 0 0;font-size:0.81rem;color:var(--ink-muted)">Most recent recorded activity across the audit chain</p>
             </div>
-            <div class="health-grid" id="health-details-grid"></div>
+            <button class="btn btn-ghost btn-sm" onclick="switchAdminView('audit')">Full History &amp; Audit &rarr;</button>
           </div>
-
-          <div class="card" style="margin-bottom:0">
-            <div class="card-header">
-              <div>
-                <h3 class="card-title">Organization Coverage &amp; Quick Ops</h3>
-                <p style="margin:0.15rem 0 0;font-size:0.81rem;color:var(--ink-muted)">Role breakdown, active sessions &amp; encrypted backups</p>
-              </div>
-              <button class="btn btn-ghost btn-sm" onclick="switchAdminView('ops')">Backups &amp; Snapshots →</button>
-            </div>
-            <div id="org-coverage-box"></div>
-          </div>
-        </div>
-      </section>
-
-      <!-- VIEW 2: MANAGERS, USERS & VOICE GOVERNANCE -->
-      <section id="view-users" class="section-panel">
-        <section class="hero-banner">
-          <div>
-            <span class="badge badge-terra" style="margin-bottom:0.35rem">Identity &amp; Voice Governance</span>
-            <h2 style="margin:0;font-size:1.12rem">Managers, Sub-Managers &amp; Employee Accounts</h2>
-            <p style="margin:0.2rem 0 0;font-size:0.83rem;color:var(--ink-muted)">
-              Click <b>Edit Details</b> on any Manager or team member to update name, username, email, Microsoft Teams ID, department, role, leave state, or password.
-            </p>
-          </div>
-          <button class="btn btn-primary btn-sm" onclick="openAddUserModal()">+ Add Manager / Member</button>
+          <div id="adm-recent-history"></div>
         </section>
-
-        <div class="card">
-          <div class="sprint-toolbar">
-            <div class="sprint-search-wrap" style="max-width:360px">
-              <svg class="sprint-search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-              <input class="input" id="adm-user-search" placeholder="Search name, @username, email, dept…" oninput="renderUsers()" aria-label="Search users"/>
-            </div>
-            <div style="display:flex;gap:0.35rem;flex-wrap:wrap" id="adm-user-filters">
-              <button type="button" class="sprint-qpill active" onclick="setAdminUserFilter('all', this)">All Active</button>
-              <button type="button" class="sprint-qpill" onclick="setAdminUserFilter('managers', this)">Managers</button>
-              <button type="button" class="sprint-qpill" onclick="setAdminUserFilter('employees', this)">Employees</button>
-              <button type="button" class="sprint-qpill" onclick="setAdminUserFilter('pending', this)">Pending Voice</button>
-              <button type="button" class="sprint-qpill" onclick="setAdminUserFilter('inactive', this)">Removed / Inactive</button>
-            </div>
-          </div>
-          <div id="users-list"></div>
-        </div>
       </section>
 
       <!-- VIEW 3: FEEDBACK DASHBOARD (SUPERVISOR REPORT FEEDBACK + MISIDENTIFICATION LOG WITH DELETE) -->
@@ -326,20 +240,68 @@ table.data-table tr:hover td { background: var(--bg-subtle); }
             </div>
             <button class="btn btn-primary btn-sm" onclick="createSnapshotBackup()">+ Create Backup</button>
           </div>
+          <div id="ops-backup-result" aria-live="polite" style="margin-bottom:0.6rem"></div>
           <div id="ops-backups-list"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">Staged Restores</h3>
+              <p style="margin:0.15rem 0 0;font-size:0.81rem;color:var(--ink-muted)">A restore never overwrites the live database. Files are extracted to <code>data/restore_staging/&lt;timestamp&gt;/</code> with RESTORE_INSTRUCTIONS.txt for the manual swap (server stopped).</p>
+            </div>
+            <button class="btn btn-ghost btn-sm" onclick="refreshAll()">Refresh</button>
+          </div>
+          <div id="ops-restores-list"></div>
         </div>
       </section>
 
       <!-- VIEW 6: COPY_APP TECH STACK & ARCHITECTURE -->
-      <section id="view-techstack" class="section-panel">
-        <div id="view-techstack-body"></div>
-      </section>
 
       <!-- VIEW 7: SYSTEM POLICY & THRESHOLDS -->
-      <section id="view-settings" class="section-panel"></section>
+      <section id="view-settings" class="section-panel">
+        <div id="admin-settings-tabs" role="tablist" aria-label="Settings sections">
+          <button type="button" class="vg-tab active" id="ast-tab-profile" role="tab" aria-selected="true" aria-controls="ast-pane-profile" onclick="setAdminSettingsTab('profile')">My Profile</button>
+          <button type="button" class="vg-tab" id="ast-tab-team" role="tab" aria-selected="false" aria-controls="ast-pane-team" onclick="setAdminSettingsTab('team')">Team</button>
+          <button type="button" class="vg-tab" id="ast-tab-policy" role="tab" aria-selected="false" aria-controls="ast-pane-policy" onclick="setAdminSettingsTab('policy')">System Policy</button>
+        </div>
+
+        <div id="ast-pane-profile" class="ast-pane" role="tabpanel" aria-labelledby="ast-tab-profile">
+          <div id="view-profile"></div>
+        </div>
+
+        <div id="ast-pane-team" class="ast-pane" role="tabpanel" aria-labelledby="ast-tab-team" hidden>
+          <div class="card-header" style="margin-bottom:0.75rem">
+            <div>
+              <h3 class="card-title">Managers, Sub-Managers &amp; Employee Accounts</h3>
+              <p style="margin:0.15rem 0 0;font-size:0.82rem;color:var(--ink-muted)">Click <b>Edit Details</b> on any member to update name, username, email, Teams ID, department, role, leave state or password.</p>
+            </div>
+            <button class="btn btn-primary btn-sm" onclick="openAddUserModal()">+ Add Manager / Member</button>
+          </div>
+        <div class="card">
+          <div class="sprint-toolbar">
+            <div class="sprint-search-wrap" style="max-width:360px">
+              <svg class="sprint-search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              <input class="input" id="adm-user-search" placeholder="Search name, @username, email, dept…" oninput="renderUsers()" aria-label="Search users"/>
+            </div>
+            <div style="display:flex;gap:0.35rem;flex-wrap:wrap" id="adm-user-filters">
+              <button type="button" class="sprint-qpill active" onclick="setAdminUserFilter('all', this)">All Active</button>
+              <button type="button" class="sprint-qpill" onclick="setAdminUserFilter('managers', this)">Managers</button>
+              <button type="button" class="sprint-qpill" onclick="setAdminUserFilter('employees', this)">Employees</button>
+              <button type="button" class="sprint-qpill" onclick="setAdminUserFilter('pending', this)">Pending Voice</button>
+              <button type="button" class="sprint-qpill" onclick="setAdminUserFilter('inactive', this)">Removed / Inactive</button>
+            </div>
+          </div>
+          <div id="users-list"></div>
+        </div>
+        </div>
+
+        <div id="ast-pane-policy" class="ast-pane" role="tabpanel" aria-labelledby="ast-tab-policy" hidden>
+          <div id="view-settings-body"></div>
+        </div>
+      </section>
 
       <!-- VIEW 8: ADMIN PROFILE -->
-      <section id="view-profile" class="section-panel"></section>
     </div>
   </div>
 </div>
@@ -466,20 +428,33 @@ table.data-table tr:hover td { background: var(--bg-subtle); }
 
 <script src="/js/api.js?v=20261203v17"></script>
 <script src="/js/profile_settings.js?v=20261203v17"></script>
+<script src="/js/assistant.js?v=20261203v17"></script>
 <script>
 const ADMIN_TITLES = {
-  health:    ["Health & Governance Overview", "Runtime health, ML status, role coverage & active sessions"],
-  users:     ["Managers & User Directory", "Edit Manager/Employee profiles, Teams IDs, roles & voice templates"],
+  health:    ["Admin Dashboard", "Team analytics & recent activity history"],
   feedback:  ["Feedback Dashboard", "Daily report supervisor comments & speaker misidentification logs"],
-  audit:     ["Security & Audit Chain", "Tamper-evident hash chain, sessions, spoof alerts & DPDP retention"],
-  ops:       ["Backups & Snapshots", "Encrypted local backups & snapshots"],
-  techstack: ["Tech Stack & Architecture", "Verified local AI, security, database & workspace architecture"],
-  settings:  ["System Policy & Thresholds", "Biometric cutoffs, liveness, retention & live voice toggles"],
-  profile:   ["My Profile & Security", "Administrator details, Teams ID & fallback PIN"],
+  audit:     ["History & Audit", "Tamper-evident hash chain, sessions, spoof alerts & DPDP retention"],
+  ops:       ["Backups & Snapshots", "Encrypted local backups, verification & staged restore"],
+  settings:  ["Settings", "Profile, team & account management, and system policy"],
 };
 
+// Views folded into the tabbed Settings page; stale links/hashes still resolve.
+const ADMIN_VIEW_ALIAS = { users: ["settings", "team"], profile: ["settings", "profile"], techstack: ["settings", "policy"] };
+
+let adminSettingsTab = "profile";
+function setAdminSettingsTab(tab) {
+  if (!["profile", "team", "policy"].includes(tab)) tab = "profile";
+  adminSettingsTab = tab;
+  ["profile", "team", "policy"].forEach(t => {
+    const pane = document.getElementById("ast-pane-" + t);
+    const btn = document.getElementById("ast-tab-" + t);
+    if (pane) pane.hidden = (t !== tab);
+    if (btn) { btn.classList.toggle("active", t === tab); btn.setAttribute("aria-selected", String(t === tab)); }
+  });
+}
+
 let user = null, healthInfo = null, sysSettings = null, team = [], allUsers = [], analyticsData = null;
-let auditLogs = [], auditVerify = null, allSummaries = [], misidLogs = [], opsBackups = [], opsSessions = null, opsAsr = null;
+let auditLogs = [], auditVerify = null, allSummaries = [], misidLogs = [], opsBackups = [], opsRestores = [], opsSessions = null, opsAsr = null;
 let currentAdminView = "health", adminUserFilter = "all", showAllReportsInFb = false;
 
 function openModal(id) { document.getElementById(id).classList.add("open"); }
@@ -495,7 +470,12 @@ function replayAdminTour() {
 }
 
 function switchAdminView(view, updateHash = true) {
+  let pendingTab = null;
+  if (Object.prototype.hasOwnProperty.call(ADMIN_VIEW_ALIAS, view)) {
+    [view, pendingTab] = ADMIN_VIEW_ALIAS[view];
+  }
   const safeView = Object.prototype.hasOwnProperty.call(ADMIN_TITLES, view) ? view : "health";
+  if (safeView === "settings") setAdminSettingsTab(pendingTab || adminSettingsTab);
   const sbNav = document.querySelector(".sb-nav");
   const prevNavScroll = sbNav ? sbNav.scrollTop : 0;
   currentAdminView = safeView;
@@ -519,7 +499,7 @@ function switchAdminView(view, updateHash = true) {
 }
 
 async function refreshAll() {
-  const [rMe, rHealth, rMyDrift, rSet, rTeamAll, rAnal, rAudit, rAuditVer, rSums, rMis, rBak, rSes, rAsr] = await Promise.all([
+  const [rMe, rHealth, rMyDrift, rSet, rTeamAll, rAnal, rAudit, rAuditVer, rSums, rMis, rBak, rRes, rSes, rAsr] = await Promise.all([
     apiFetch("/auth/me"),
     fetch("/health"),
     apiFetch("/users/me/drift-health"),
@@ -531,6 +511,7 @@ async function refreshAll() {
     apiFetch("/tasks/summaries"),
     apiFetch("/analytics/misidentifications"),
     apiFetch("/admin/ops/backups"),
+    apiFetch("/admin/ops/restores"),
     apiFetch("/admin/ops/sessions"),
     apiFetch("/admin/ops/asr"),
   ]);
@@ -546,6 +527,7 @@ async function refreshAll() {
   allSummaries  = rSums.ok ? await rSums.json() : [];
   misidLogs     = rMis.ok ? (await rMis.json()).items || [] : [];
   opsBackups    = rBak.ok ? (await rBak.json()).items || [] : [];
+  opsRestores   = rRes.ok ? (await rRes.json()).items || [] : [];
   opsSessions   = rSes.ok ? await rSes.json() : null;
   opsAsr        = rAsr.ok ? await rAsr.json() : null;
 
@@ -555,14 +537,13 @@ async function refreshAll() {
   renderFeedbackDashboard();
   renderAudit();
   renderOps();
-  renderTechStack();
   await refreshNotificationsWidget(switchAdminView);
   renderProfileView("view-profile", user, myDrift, {
     onUserUpdated: async () => { await refreshAll(); },
     onOpenAddSample: () => openModal("add-sample-modal"),
     onOpenReRecord: () => openModal("rerecord-modal"),
   });
-  await renderSettingsView("view-settings", user, sysSettings, {
+  await renderSettingsView("view-settings-body", user, sysSettings, {
     team,
     onSettingsUpdated: async () => { await refreshAll(); },
     onUserUpdated: async () => { await refreshAll(); },
@@ -584,8 +565,6 @@ function updateChrome() {
 }
 
 function renderHealth() {
-  const h = healthInfo || {};
-  const m = h.models || {};
   const activeCount = team.length;
   const enrolledCount = team.filter(u => u.voice_registered).length;
   const mgrCount = team.filter(u => ["manager", "sub_manager"].includes(u.role)).length;
@@ -595,156 +574,64 @@ function renderHealth() {
   const sessCount = opsSessions?.sessions?.length || 0;
   const lockedCount = opsSessions?.locked_users?.length || 0;
 
-  document.getElementById("kpi-status").textContent = (h.status || "ok").toUpperCase();
   document.getElementById("kpi-users").textContent = activeCount;
   document.getElementById("kpi-enrolled").textContent = enrolledCount;
   document.getElementById("kpi-spoof").textContent = analyticsData?.spoof_alerts?.length || 0;
   document.getElementById("kpi-chain").textContent = auditVerify?.valid ? "VALID" : "WARN";
 
-  const asrTxt = opsAsr ? `${opsAsr.effective_model || "base"} (${(opsAsr.models || []).filter(x => x.installed).map(x => x.size).join(", ") || "ready"})` : "Lazy-Load Ready";
-  const heroChain = document.getElementById("adm-hero-chain");
-  if (heroChain) {
-    heroChain.textContent = `Audit Chain: ${auditVerify?.valid ? "VALID" : "CHECK"} (${auditVerify?.checked_entries || 0})`;
-    heroChain.className = `badge ${auditVerify?.valid ? "badge-emerald" : "badge-crimson"}`;
+  const pct = (n) => activeCount ? Math.round((n / activeCount) * 100) : 0;
+  const ta = document.getElementById("adm-team-analytics");
+  if (ta) {
+    const outcomes = analyticsData?.outcomes || {};
+    const outcomeRows = Object.keys(outcomes).length
+      ? Object.entries(outcomes).map(([k, v]) =>
+          `<span class="badge badge-stone">${escapeHtml(k)}: ${escapeHtml(String(v))}</span>`).join("")
+      : `<span class="badge badge-stone">No verification activity yet</span>`;
+    ta.innerHTML = `
+      <div class="sprint-wl-row" onclick="switchAdminView('settings');setAdminSettingsTab('team')">
+        <div class="admin-cov-head"><span>Voice Enrollment Completion</span><span>${enrolledCount}/${activeCount} (${pct(enrolledCount)}%)</span></div>
+        <div class="progress-track"><div class="progress-fill" style="width:${pct(enrolledCount)}%"></div></div>
+      </div>
+      <div class="sprint-wl-row" onclick="setAdminUserFilter('managers');switchAdminView('settings');setAdminSettingsTab('team')">
+        <div class="admin-cov-head"><span>Managers &amp; Sub-Managers</span><span>${mgrCount} active</span></div>
+        <div class="progress-track"><div class="progress-fill" style="width:${pct(mgrCount)}%"></div></div>
+      </div>
+      <div class="sprint-wl-row" onclick="setAdminUserFilter('employees');switchAdminView('settings');setAdminSettingsTab('team')">
+        <div class="admin-cov-head"><span>Employees</span><span>${empCount} active (${pendingCount} pending voice)</span></div>
+        <div class="progress-track"><div class="progress-fill" style="width:${pct(empCount)}%"></div></div>
+      </div>
+      <div style="display:flex;gap:0.45rem;flex-wrap:wrap;margin-top:0.85rem">
+        <span class="badge badge-emerald">${sessCount} Active Session(s)</span>
+        <span class="badge ${lockedCount ? "badge-crimson" : "badge-stone"}">${lockedCount} Locked Account(s)</span>
+        <span class="badge badge-stone">${inactiveCount} Inactive</span>
+      </div>
+      <div style="margin-top:0.9rem">
+        <div class="kpi-label" style="margin-bottom:0.35rem">Verification Outcomes</div>
+        <div style="display:flex;gap:0.4rem;flex-wrap:wrap">${outcomeRows}</div>
+      </div>`;
   }
-  const heroAsr = document.getElementById("adm-hero-asr");
-  if (heroAsr) heroAsr.textContent = `Whisper ASR: ${asrTxt}`;
-  const heroSess = document.getElementById("adm-hero-sessions");
-  if (heroSess) heroSess.textContent = `${sessCount} Active Session(s)`;
-  const welcomeEl = document.getElementById("adm-welcome-title");
-  if (welcomeEl && user) welcomeEl.textContent = `Good Day, ${user.full_name} (Admin Control Center)`;
 
-  const studioMetrics = document.getElementById("adm-studio-metrics");
-  if (studioMetrics) {
-    studioMetrics.innerHTML = [
-      ["API & Server", `FastAPI v0.115 · Python ${escapeHtml((h.python || "3.11").split(" ")[0])}`, `${h.uptime_seconds || 0}s uptime`],
-      ["Voice Embeddings", `ECAPA-TDNN (192-d)`, m.ecapa_loaded ? "Warm in RAM" : "Lazy-Load Ready"],
-      ["Speech-to-Text", `Faster-Whisper (${escapeHtml(opsAsr?.effective_model || "base")})`, "Careful Listening ON"],
-      ["Auth & Cryptography", `Argon2id + Bcrypt · Fernet`, `${opsBackups.length} local backup(s)`],
-    ].map(([lbl, val, sub]) => `
-      <div style="background:rgba(255,255,255,0.06);border:1px solid rgba(238,124,83,0.30);border-radius:11px;padding:0.72rem 0.9rem">
-        <div style="font-size:0.69rem;font-weight:800;text-transform:uppercase;letter-spacing:0.06em;color:#EE7C53">${escapeHtml(lbl)}</div>
-        <div style="font-size:0.9rem;font-weight:800;color:#FFFFFF;margin-top:0.2rem">${val}</div>
-        <div style="font-size:0.74rem;color:#CDC2C9;margin-top:0.12rem">${escapeHtml(sub)}</div>
-      </div>`).join("");
+  const hist = document.getElementById("adm-recent-history");
+  if (hist) {
+    const recent = (auditLogs || []).slice(0, 8);
+    hist.innerHTML = recent.length
+      ? recent.map(l => `
+          <div class="timeline-row">
+            <div style="flex:1;min-width:0">
+              <div style="font-weight:700;font-size:0.85rem">${escapeHtml(l.action || "Activity")}</div>
+              <div style="font-size:0.78rem;color:var(--ink-muted)">${escapeHtml(l.actor || l.username || "system")}${l.detail ? " · " + escapeHtml(String(l.detail).slice(0, 90)) : ""}</div>
+            </div>
+            <div style="font-size:0.74rem;color:var(--ink-muted);white-space:nowrap">${escapeHtml(_admWhen(l.created_at || l.timestamp))}</div>
+          </div>`).join("")
+      : `<p class="muted" style="margin:0;font-size:0.85rem">No recorded activity yet.</p>`;
   }
-
-  document.getElementById("health-details-grid").innerHTML = `
-    <div class="health-box emerald"><div class="kpi-label">App Version</div><strong>v${escapeHtml(h.version || "1.0.0")} · Phase ${escapeHtml(String(h.phase || 5))}</strong></div>
-    <div class="health-box"><div class="kpi-label">Server Uptime</div><strong>${escapeHtml(String(h.uptime_seconds || 0))}s</strong></div>
-    <div class="health-box amber"><div class="kpi-label">Platform &amp; Python</div><strong>${escapeHtml((h.platform || "Local").split("-")[0])}</strong><div style="font-size:0.78rem;color:var(--ink-muted)">Python ${escapeHtml((h.python || "").split(" ")[0])}</div></div>
-    <div class="health-box terra"><div class="kpi-label">FFmpeg Decoder</div><strong>${h.ffmpeg_available ? "Available & Ready" : "Missing"}</strong></div>
-    <div class="health-box"><div class="kpi-label">ECAPA Voice Model</div><strong>${m.ecapa_loaded ? "Warm in RAM" : "Lazy-Load Ready"}</strong></div>
-    <div class="health-box emerald"><div class="kpi-label">Whisper Careful ASR</div><strong>${escapeHtml(asrTxt)}</strong></div>
-  `;
-
-  const pctEnr = activeCount ? Math.round((enrolledCount / activeCount) * 100) : 0;
-  const pctMgr = activeCount ? Math.round((mgrCount / activeCount) * 100) : 0;
-  const pctEmp = activeCount ? Math.round((empCount / activeCount) * 100) : 0;
-  document.getElementById("org-coverage-box").innerHTML = `
-    <div class="sprint-wl-row" onclick="switchAdminView('users')">
-      <div class="admin-cov-head"><span>Voice Enrollment Completion</span><span>${enrolledCount}/${activeCount} (${pctEnr}%)</span></div>
-      <div class="progress-track"><div class="progress-fill" style="width:${pctEnr}%"></div></div>
-    </div>
-    <div class="sprint-wl-row" onclick="setAdminUserFilter('managers');switchAdminView('users')">
-      <div class="admin-cov-head"><span>Managers &amp; Sub-Managers</span><span>${mgrCount} active</span></div>
-      <div class="progress-track"><div class="progress-fill" style="width:${pctMgr}%"></div></div>
-    </div>
-    <div class="sprint-wl-row" onclick="setAdminUserFilter('employees');switchAdminView('users')">
-      <div class="admin-cov-head"><span>Employees</span><span>${empCount} active (${pendingCount} pending voice)</span></div>
-      <div class="progress-track"><div class="progress-fill" style="width:${pctEmp}%"></div></div>
-    </div>
-    <div style="display:flex;gap:0.45rem;flex-wrap:wrap;margin-top:0.85rem">
-      <span class="badge badge-emerald">${sessCount} Active Session(s)</span>
-      <span class="badge ${lockedCount ? "badge-crimson" : "badge-stone"}">${lockedCount} Locked Account(s)</span>
-      <span class="badge badge-stone">${inactiveCount} Inactive</span>
-      <span class="badge badge-amber">${opsBackups.length} Encrypted Backup(s)</span>
-    </div>
-  `;
 }
 
-function renderTechStack() {
-  const h = healthInfo || {};
-  const m = h.models || {};
-  const asrModels = (opsAsr?.models || []).map(x => `${x.size}${x.installed ? " ✓" : ""}`).join(" · ") || "base ✓";
-  const hostEl = document.getElementById("view-techstack-body");
-  if (!hostEl) return;
-  hostEl.innerHTML = `
-    <section class="hero-banner">
-      <div>
-        <span class="badge badge-amber" style="margin-bottom:0.35rem">100% LOCAL · ZERO CLOUD · ZERO EXTERNAL ISSUE TRACKER</span>
-        <h2 style="margin:0;font-size:1.14rem">TaskMeet (Copy_app) — Verified Technology Stack</h2>
-        <p style="margin:0.2rem 0 0;font-size:0.83rem;color:var(--ink-muted)">
-          Obsidian &amp; Terracotta workspace running Python, FastAPI, SQLite Async, Faster-Whisper, SpeechBrain ECAPA-TDNN, and Silero VAD strictly on local hardware.
-        </p>
-      </div>
-      <span class="badge badge-emerald">v${escapeHtml(h.version || "1.0.0")} · Phase ${escapeHtml(String(h.phase || 5))}</span>
-    </section>
-
-    <section class="kpi-grid">
-      <div class="kpi-card emerald"><div class="kpi-label">API Runtime</div><div class="kpi-val" style="font-size:1.35rem">FastAPI 0.115</div></div>
-      <div class="kpi-card"><div class="kpi-label">Database</div><div class="kpi-val" style="font-size:1.35rem">SQLite Async</div></div>
-      <div class="kpi-card amber"><div class="kpi-label">Speaker ID</div><div class="kpi-val" style="font-size:1.35rem">ECAPA-TDNN</div></div>
-      <div class="kpi-card terra"><div class="kpi-label">Speech ASR</div><div class="kpi-val" style="font-size:1.35rem">Whisper ${escapeHtml(opsAsr?.effective_model || "base")}</div></div>
-      <div class="kpi-card espresso"><div class="kpi-label">Password Hash</div><div class="kpi-val" style="font-size:1.35rem">Argon2id + Bcrypt</div></div>
-    </section>
-
-    <section class="voice-hub">
-      <div class="card-header" style="margin-bottom:0.5rem">
-        <div>
-          <span class="badge badge-amber" style="margin-bottom:0.4rem">ARCHITECTURE BLUEPRINT</span>
-          <h3 style="margin:0;font-size:1.12rem;color:#FFFFFF">Live AI, Security &amp; Frontend Engine Stack</h3>
-          <p class="muted" style="margin:0.2rem 0 0">Documentation also saved in workspace file <code>TECH_STACK.md</code></p>
-        </div>
-        <span class="badge badge-emerald">${m.ecapa_loaded ? "ECAPA Warm in RAM" : "ECAPA Lazy-Ready"} · ${escapeHtml(asrModels)}</span>
-      </div>
-      <div class="stack-tag-row">
-        ${["Python 3.11", "FastAPI 0.115.0", "Uvicorn 0.30.6", "SQLAlchemy Async 2.1.9", "aiosqlite", "Alembic", "Argon2id + Bcrypt", "JWT + PyOTP 2FA", "Cryptography Fernet", "SpeechBrain ECAPA-TDNN", "Silero VAD 6.3", "Faster-Whisper 1.2.1 (Careful)", "AS-Norm + split_consistency", "OpenPyXL + Pure-Python PDF", "Chart.js 4.4.4 (Local)", "Obsidian/Terracotta Dark+Light UI"]
-          .map(t => `<span class="badge" style="background:rgba(255,255,255,0.1);color:#FFFFFF;border:1px solid rgba(238,124,83,0.38)">${escapeHtml(t)}</span>`).join("")}
-      </div>
-    </section>
-
-    <div class="card">
-      <div class="summary-grid" style="margin-top:0">
-        <div class="summary-box">
-          <h4>1. Backend &amp; API Layer</h4>
-          <ul>
-            <li><b>FastAPI 0.115.0 + Uvicorn 0.30.6</b> REST &amp; WebSocket (<code>/live</code>)</li>
-            <li><b>Pydantic v2 + Pydantic-Settings</b> schema &amp; config validation</li>
-            <li><b>SlowAPI</b> rate limiting + WebSocket size/rate guards</li>
-            <li><b>admin_ops.py</b> snapshots, sessions, ASR &amp; audit exports</li>
-          </ul>
-        </div>
-        <div class="summary-box">
-          <h4>2. Database &amp; Persistence</h4>
-          <ul>
-            <li><b>SQLite + aiosqlite</b> local storage (<code>data/voicemanager.db</code>)</li>
-            <li><b>SQLAlchemy 2.x Async</b> ORM + <b>Alembic</b> migrations</li>
-            <li>Stores users, encrypted embeddings, tasks &amp; stand-up reports</li>
-            <li>Raw stand-up &amp; enrollment audio never saved on disk</li>
-          </ul>
-        </div>
-        <div class="summary-box">
-          <h4>3. Voice AI &amp; Audio Pipeline</h4>
-          <ul>
-            <li><b>SpeechBrain ECAPA-TDNN</b> 192-d speaker embeddings + <code>split_consistency</code></li>
-            <li><b>AS-Norm cohort scoring</b> + strict consensus &amp; margin gates</li>
-            <li><b>Faster-Whisper Careful Listening</b> (EN/HI/GU → English)</li>
-            <li><b>Silero VAD + NoiseReduce + FFmpeg</b> decoding &amp; silence gate</li>
-          </ul>
-        </div>
-        <div class="summary-box">
-          <h4>4. Security, Privacy &amp; UI</h4>
-          <ul>
-            <li><b>Argon2id + Bcrypt</b> verification, JWT rotation, lockouts &amp; TOTP</li>
-            <li><b>Fernet AES</b> encrypted voice templates &amp; snapshot backups</li>
-            <li><b>SHA-256 Hash-Chained Audit Log</b> + DPDP retention cleanup</li>
-            <li><b>Vanilla HTML/CSS/JS</b> Zero-CDN Obsidian &amp; Terracotta UI</li>
-          </ul>
-        </div>
-      </div>
-    </div>
-  `;
+function _admWhen(ts) {
+  if (!ts) return "";
+  const d = new Date(ts);
+  if (isNaN(d)) return String(ts).slice(0, 16);
+  return d.toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
 }
 
 function setAdminUserFilter(f, btn) {
@@ -992,11 +879,46 @@ function renderOps() {
         <strong style="font-size:0.84rem">${escapeHtml(b.name)}</strong>
         <div style="font-size:0.75rem;color:var(--ink-muted)">${Math.round((b.size_bytes || 0) / 1024)} KB · ${escapeHtml((b.created_at || "").slice(0, 19).replace("T", " "))} · SHA: ${escapeHtml((b.sha256 || "").slice(0, 12))}…</div>
       </div>
-      ${isAdmin ? `<div style="display:flex;gap:0.35rem">
+      ${isAdmin ? `<div style="display:flex;gap:0.35rem;flex-wrap:wrap">
         <button class="btn btn-ghost btn-sm" onclick="verifyBackupItem('${escapeHtml(b.name)}')">Verify</button>
         <button class="btn btn-dark btn-sm" onclick="downloadBackupItem('${escapeHtml(b.name)}')">Download</button>
+        <button class="btn btn-danger btn-sm" onclick="restoreBackupToStaging('${escapeHtml(b.name)}')" title="Extract to staging — the live database is never modified">Restore to Staging</button>
       </div>` : ""}
     </div>`).join("") : `<div class="empty-state" style="padding:1.2rem">No encrypted backups yet. Click + Create Backup.</div>`;
+
+  const rl = document.getElementById("ops-restores-list");
+  if (rl) {
+    rl.innerHTML = opsRestores.length ? opsRestores.map(x => `
+      <div class="setting-row">
+        <div>
+          <strong style="font-size:0.84rem;font-family:ui-monospace,monospace">${escapeHtml(x.path || "")}</strong>
+          <div style="font-size:0.75rem;color:var(--ink-muted)">${escapeHtml((x.created_at || "").slice(0, 19).replace("T", " "))}</div>
+        </div>
+        <span class="badge ${x.has_instructions ? "badge-emerald" : "badge-crimson"}">${x.has_instructions ? "Instructions present" : "Instructions missing"}</span>
+      </div>`).join("") : `<div class="empty-state" style="padding:1.2rem">Nothing staged.</div>`;
+  }
+}
+
+async function restoreBackupToStaging(name) {
+  if (!confirm(`Extract "${name}" to a staging folder?\n\nThe live database is NOT modified — you swap files manually with the server stopped.`)) return;
+  const out = document.getElementById("ops-backup-result");
+  try {
+    const r = await apiFetch(`/admin/ops/backups/${encodeURIComponent(name)}/restore`, { method: "POST" });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) {
+      showToast(d.detail || "Restore failed", true);
+      if (out) out.innerHTML = `<div class="badge badge-crimson">Restore failed: ${escapeHtml(d.detail || "unknown error")}</div>`;
+      return;
+    }
+    showToast("Restored to staging — live database untouched");
+    if (out) out.innerHTML = `<div style="background:var(--bg);border:1px solid var(--border-strong);border-left:4px solid var(--emerald);border-radius:10px;padding:0.7rem 0.85rem">
+      <div style="font-size:0.84rem"><b>Staged:</b> <span style="font-family:ui-monospace,monospace">${escapeHtml(d.staging_dir || "")}</span> · integrity ${escapeHtml(d.db_integrity || "n/a")} · live database modified: ${d.live_database_modified ? "YES" : "No"}</div>
+      ${d.instructions ? `<pre style="margin:0.5rem 0 0;white-space:pre-wrap;font-size:0.78rem">${escapeHtml(d.instructions)}</pre>` : ""}
+    </div>`;
+    await refreshAll();
+  } catch (_) {
+    showToast("Could not reach the server", true);
+  }
 }
 
 function openAddUserModal() {
@@ -1274,6 +1196,11 @@ async function doReRecord() {
 }
 
 (async () => {
+  tmMountAssistant({
+    title: "Admin Assistant",
+    subtitle: "Ask about accounts, activity history, security alerts or team coverage.",
+    quickAsks: ["Give me a team summary", "Who has not enrolled their voice?", "What security alerts are open?", "What changed recently?"],
+  });
   setupSidebarControls();
   const _initAdminHash = (location.hash || "").replace(/^#/, "").trim();
   const _startAdminView = Object.prototype.hasOwnProperty.call(ADMIN_TITLES, _initAdminHash) ? _initAdminHash : "health";

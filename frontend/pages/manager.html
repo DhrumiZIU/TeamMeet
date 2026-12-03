@@ -20,89 +20,10 @@ table.data-table tr:hover td { background: var(--bg-subtle); }
 }
 .live-dot { width: 9px; height: 9px; border-radius: 50%; background: #94848E; }
 .live-dot.on { background: #EE7C53; box-shadow: 0 0 8px #EE7C53; }
-.timeline-row {
-  display: flex; gap: 0.8rem; align-items: flex-start;
-  padding: 0.7rem 0.85rem; background: var(--bg-subtle);
-  border: 1px solid var(--border); border-left: 4px solid var(--coral);
-  border-radius: 10px; margin-bottom: 0.55rem;
-}
-.timeline-row.unknown { border-left-color: var(--terracotta); background: var(--accent-soft); }
-.timeline-row.overlap { border-left-color: var(--crimson); }
 .chart-box { position: relative; height: 245px; }
 .section-panel { display: none; }
 .section-panel.active { display: block; }
 
-/* In-page tab strip for merged pages */
-#view-group-tabs {
-  display: flex; gap: 0.3rem; flex-wrap: wrap; align-items: center;
-  margin-bottom: 1rem; padding-bottom: 0.1rem;
-  border-bottom: 1px solid var(--border);
-}
-.vg-tab {
-  appearance: none; background: transparent; border: 0;
-  border-bottom: 2.5px solid transparent;
-  padding: 0.55rem 0.9rem; margin-bottom: -1px;
-  font-family: inherit; font-size: 0.86rem; font-weight: 700;
-  color: var(--ink-muted); cursor: pointer; text-decoration: none;
-  white-space: nowrap; border-radius: 8px 8px 0 0; transition: color .15s, border-color .15s, background .15s;
-}
-.vg-tab:hover { color: var(--ink); background: var(--bg-subtle); }
-.vg-tab.active { color: var(--coral); border-bottom-color: var(--coral); }
-/* Floating Ask-AI chatbot */
-#askai-fab {
-  position: fixed; right: 1.35rem; bottom: 1.35rem; z-index: 60;
-  display: inline-flex; align-items: center; gap: 0.5rem;
-  padding: 0.7rem 1.05rem; border: 0; border-radius: 999px;
-  background: var(--coral); color: #fff; cursor: pointer;
-  font-family: inherit; font-size: 0.86rem; font-weight: 800;
-  box-shadow: 0 6px 22px rgba(0,0,0,0.26);
-  transition: transform .15s, box-shadow .15s, opacity .15s;
-}
-#askai-fab:hover { transform: translateY(-2px); box-shadow: 0 10px 28px rgba(0,0,0,0.32); }
-#askai-fab svg { width: 19px; height: 19px; }
-#askai-fab.hidden { opacity: 0; pointer-events: none; transform: scale(.9); }
-
-#askai-panel {
-  position: fixed; right: 1.35rem; bottom: 1.35rem; z-index: 61;
-  width: min(410px, calc(100vw - 2.7rem));
-  max-height: min(620px, calc(100vh - 2.7rem));
-  display: none; flex-direction: column; overflow: hidden;
-  background: var(--bg-elevated, var(--bg)); color: var(--ink);
-  border: 1px solid var(--border-strong); border-radius: 16px;
-  box-shadow: 0 18px 48px rgba(0,0,0,0.34);
-}
-#askai-panel.open { display: flex; }
-.askai-head {
-  display: flex; align-items: flex-start; justify-content: space-between; gap: 0.6rem;
-  padding: 0.85rem 1rem; border-bottom: 1px solid var(--border);
-  background: var(--bg-subtle);
-}
-.askai-head strong { font-size: 0.93rem; }
-.askai-head p { margin: 0.15rem 0 0; font-size: 0.76rem; color: var(--ink-muted); line-height: 1.35; }
-.askai-close {
-  background: transparent; border: 0; cursor: pointer; color: var(--ink-muted);
-  font-size: 0.95rem; line-height: 1; padding: 0.25rem 0.35rem; border-radius: 6px;
-}
-.askai-close:hover { background: var(--bg); color: var(--ink); }
-.askai-body { padding: 0.85rem 1rem; overflow-y: auto; flex: 1; min-height: 90px; }
-.askai-chips { display: flex; gap: 0.35rem; flex-wrap: wrap; }
-.askai-chips .btn { font-size: 0.74rem; padding: 0.28rem 0.55rem; }
-#ask-answer-box {
-  background: var(--bg); border: 1px solid var(--border-strong);
-  border-left: 4px solid var(--emerald); border-radius: 10px;
-  padding: 0.8rem 0.9rem; margin-bottom: 0.8rem;
-}
-#ask-answer-text { margin: 0; white-space: pre-wrap; font-family: inherit; font-size: 0.86rem; line-height: 1.5; }
-#ask-sources { margin-top: 0.6rem; display: flex; gap: 0.35rem; flex-wrap: wrap; }
-.askai-foot {
-  display: flex; gap: 0.4rem; align-items: center;
-  padding: 0.7rem 0.85rem; border-top: 1px solid var(--border); background: var(--bg-subtle);
-}
-.askai-foot .input { flex: 1; min-width: 0; font-size: 0.83rem; padding: 0.42rem 0.6rem; }
-@media (max-width: 560px) {
-  #askai-panel { right: 0.6rem; left: 0.6rem; bottom: 0.6rem; width: auto; }
-  #askai-fab { right: 0.8rem; bottom: 0.8rem; }
-}
 </style>
 </head>
 <body>
@@ -490,44 +411,6 @@ table.data-table tr:hover td { background: var(--bg-subtle); }
   </div>
 </div>
 
-<!-- Floating Ask-AI Chatbot (toggle) -->
-<button type="button" id="askai-fab" onclick="toggleAskAI()" aria-expanded="false" aria-controls="askai-panel" title="Ask-AI Assistant">
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
-  <span>Ask AI</span>
-</button>
-
-<div id="askai-panel" role="dialog" aria-label="Ask-AI Assistant" aria-modal="false">
-  <div class="askai-head">
-    <div>
-      <strong>Ask-AI Assistant</strong>
-      <p>Ask about tasks, deadlines, blockers or a teammate — type or speak.</p>
-    </div>
-    <button type="button" class="askai-close" onclick="toggleAskAI(false)" aria-label="Close assistant">&#10005;</button>
-  </div>
-  <div class="askai-body">
-    <div id="ask-answer-box" style="display:none">
-      <pre id="ask-answer-text"></pre>
-      <div id="ask-sources"></div>
-    </div>
-    <div class="askai-chips">
-      <button class="btn btn-ghost btn-sm" onclick="quickAsk('Give me a team summary')">Team summary</button>
-      <button class="btn btn-ghost btn-sm" onclick="quickAsk('Who has the most pending tasks?')">Most pending</button>
-      <button class="btn btn-ghost btn-sm" onclick="quickAsk('Which tasks are due today?')">Due today</button>
-      <button class="btn btn-ghost btn-sm" onclick="quickAsk('What is overdue?')">Overdue</button>
-      <button class="btn btn-ghost btn-sm" onclick="quickAsk('What is blocked?')">Blockers</button>
-      <button class="btn btn-ghost btn-sm" onclick="quickAsk('Which project is delayed?')">Delayed</button>
-      <button class="btn btn-ghost btn-sm" onclick="quickAsk('Who is free to take a new task?')">Capacity</button>
-      <button class="btn btn-ghost btn-sm" onclick="quickAsk('What was completed this week?')">Done this week</button>
-    </div>
-  </div>
-  <div class="askai-foot">
-    <input class="input" id="ask-input" placeholder="Ask anything about your team…" onkeydown="if(event.key==='Enter'){event.preventDefault();runAskAI();}"/>
-    <button class="btn btn-primary btn-sm" id="btn-ask-ai" onclick="runAskAI()">Ask</button>
-    <button class="btn btn-orange btn-sm" id="btn-ask-voice" onclick="startAskVoice()" title="Speak your question">Speak</button>
-    <button class="btn btn-amber btn-sm" id="btn-ask-voice-stop" style="display:none" onclick="stopAskVoice()">Stop</button>
-  </div>
-</div>
-
 <!-- Export Center Modal (Excel 6-Sheet, Client-Ready, Daily/Weekly/Monthly PDF) -->
 <div class="modal-backdrop" id="export-modal">
   <div class="modal-card">
@@ -797,6 +680,7 @@ table.data-table tr:hover td { background: var(--bg-subtle); }
 
 <script src="/js/api.js?v=20261203v17"></script>
 <script src="/js/profile_settings.js?v=20261203v17"></script>
+<script src="/js/assistant.js?v=20261203v17"></script>
 <script>
 const VIEW_TITLES = {
   overview:   ["Team Dashboard", "KPIs, team workload & items that need attention"],
@@ -860,27 +744,11 @@ function _renderTimedList(items, details, kind) {
 let chartInstances = {};
 let recMode = null, rec = null, chunks = [], timer = null, sec = 0, mic = null, ctx = null, analyser = null, animId = null;
 let clarifyRec = null, clarifyChunks = [], clarifyMic = null, pendingSessionId = null;
-let askRec = null, askChunks = [], askMic = null;
 let ws = null, wsAudioCtx = null, wsProc = null, wsMic = null;
 let _liveSpeakerHints = [], _liveMergedSpeakers = {}, _lastMeetingReport = null, _lastMeetingTeamsLinks = [];
 
 function openModal(id)  { document.getElementById(id)?.classList.add("open"); }
 function closeModal(id) { document.getElementById(id)?.classList.remove("open"); }
-
-function toggleAskAI(force) {
-  const panel = document.getElementById("askai-panel");
-  const fab = document.getElementById("askai-fab");
-  if (!panel || !fab) return;
-  const open = typeof force === "boolean" ? force : !panel.classList.contains("open");
-  panel.classList.toggle("open", open);
-  fab.classList.toggle("hidden", open);
-  fab.setAttribute("aria-expanded", String(open));
-  if (open) setTimeout(() => document.getElementById("ask-input")?.focus(), 40);
-  else if (typeof stopAskVoice === "function" && document.getElementById("btn-ask-voice-stop")?.style.display !== "none") stopAskVoice();
-}
-document.addEventListener("keydown", e => {
-  if (e.key === "Escape" && document.getElementById("askai-panel")?.classList.contains("open")) toggleAskAI(false);
-});
 
 let currentMgrView = "overview";
 function replayMgrTour() {
@@ -2676,64 +2544,6 @@ async function doReRecord() {
   else showToast("Incorrect password", true);
 }
 
-// ── Ask-AI (Text & Voice) ────────────────────────────────────────────────────
-function quickAsk(q) { document.getElementById("ask-input").value = q; runAskAI(); }
-
-async function runAskAI() {
-  const q = document.getElementById("ask-input").value.trim();
-  if (!q) return showToast("Type a question first", true);
-  const btn = document.getElementById("btn-ask-ai");
-  if (btn) { btn.disabled = true; btn.textContent = "Thinking…"; }
-  try {
-    const r = await apiFetch("/analytics/ask-ai", {
-      method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ question: q }),
-    });
-    const d = await r.json().catch(() => ({}));
-    if (!r.ok) return renderAskResult({ answer: d.detail || "Sorry, I could not answer that right now. Please try again." });
-    renderAskResult(d);
-  } catch (_) {
-    renderAskResult({ answer: "Could not reach the server. Please check your connection and try again." });
-  } finally {
-    if (btn) { btn.disabled = false; btn.textContent = "Ask"; }
-  }
-}
-
-function renderAskResult(d) {
-  const labels = { task: "Task", meeting_summary: "Report", user: "Person", spoof_event: "Alert" };
-  document.getElementById("ask-answer-box").style.display = "block";
-  document.getElementById("ask-answer-text").textContent = (d.transcribed_question ? `Heard: "${d.transcribed_question}"\n\n` : "") + (d.answer || "No answer.");
-  document.getElementById("ask-sources").innerHTML = (d.sources || []).filter(s => s.title || s.employee || s.name)
-    .map(s => `<span class="badge badge-stone">${escapeHtml(labels[s.type] || s.type)}: ${escapeHtml(s.title || s.employee || s.name)}</span>`).join("");
-}
-
-async function startAskVoice() {
-  try { askMic = await getPreferredMicStream(); }
-  catch { return showToast("Audio input access denied", true); }
-  askChunks = [];
-  askRec = new MediaRecorder(askMic);
-  askRec.ondataavailable = e => { if (e.data.size) askChunks.push(e.data); };
-  askRec.onstop = async () => {
-    const form = new FormData();
-    form.append("file", new Blob(askChunks, { type: "audio/webm" }), "ask.webm");
-    form.append("language_hint", document.getElementById("asr-lang").value);
-    const r = await apiFetch("/analytics/ask-ai-voice", { method: "POST", body: form });
-    const d = await r.json().catch(() => ({}));
-    if (r.ok) { renderAskResult(d); speakPrompt(d.answer); }
-    else renderAskResult({ answer: d.detail || "Sorry, I could not understand the voice question. Please try again or type it." });
-  };
-  askRec.start(150);
-  document.getElementById("btn-ask-voice").style.display = "none";
-  document.getElementById("btn-ask-voice-stop").style.display = "inline-flex";
-}
-
-function stopAskVoice() {
-  if (askRec && askRec.state !== "inactive") askRec.stop();
-  if (askMic) askMic.getTracks().forEach(t => t.stop());
-  document.getElementById("btn-ask-voice-stop").style.display = "none";
-  document.getElementById("btn-ask-voice").style.display = "inline-flex";
-}
-
 // ── Split Recording Modes: Save-Only (Speaker) vs Live Stream Meeting (Listen + Auto-Assign) · 5:00 Capacity ──
 const MAX_REC_SECONDS = 300;
 let _lastUnknownTurns = [];
@@ -3670,6 +3480,10 @@ async function startLiveWSOnStream(stream) {
 
 (async () => {
   setupSidebarControls();
+  tmMountAssistant({
+    subtitle: "Ask about your team's tasks, deadlines, blockers or daily reports.",
+    quickAsks: ["Give me a team summary", "Who has the most pending tasks?", "Which tasks are due today?", "What is overdue?", "What is blocked?", "Who is free to take a new task?"],
+  });
   const _initHashView = (location.hash || "").replace(/^#/, "").trim();
   const _startMgrView = Object.prototype.hasOwnProperty.call(VIEW_TITLES, _initHashView) ? _initHashView : "overview";
   switchView(_startMgrView, false);

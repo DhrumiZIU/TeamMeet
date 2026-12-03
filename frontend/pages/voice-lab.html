@@ -7,6 +7,15 @@
 <script>try{document.documentElement.setAttribute("data-theme",localStorage.getItem("tm_theme")||"dark")}catch(_){}</script>
 <link rel="stylesheet" href="/css/theme.css?v=20261203v17"/>
 <link rel="stylesheet" href="/css/pages/voice-lab.css?v=20261203v17"/>
+<style>
+/* In-page tab strip — same pattern as the manager hub */
+
+.vl-panel { display: none; }
+.vl-panel.active { display: block; }
+
+/* Step numbering is meaningful here, so keep the flow readable on narrow screens */
+.vl-stepnote { margin: 0 0 0.9rem; font-size: 0.82rem; color: var(--ink-muted); line-height: 1.5; }
+</style>
 </head>
 <body data-tm-page="voice-lab" data-tm-title="Voice Lab &amp; Calibration" data-tm-sub="Whisper model studio, custom vocabulary, EER/FAR/FRR calibration, template drift &amp; mic coach" data-tm-roles="admin">
 <div class="sidebar-overlay" id="sidebar-overlay"></div>
@@ -20,110 +29,135 @@
         <span>Thresholds are only proposed here and applied explicitly via Settings. Raw audio is never stored on disk.</span>
       </div>
 
-      <!-- ASR -->
-      <section class="card" aria-labelledby="vl-asr-title">
-        <div class="card-header">
-          <h2 class="card-title" id="vl-asr-title">Speech recognition (Faster-Whisper, CPU int8)</h2>
-          <span class="vl-muted" id="vl-asr-effective"></span>
-        </div>
-        <div id="vl-asr-models" class="vl-models"></div>
-        <form id="vl-asr-form" class="vl-form" novalidate>
-          <div class="vl-row">
-            <div class="vl-field">
-              <label class="field-label" for="vl-asr-model">Default model</label>
-              <select class="input" id="vl-asr-model"></select>
-            </div>
-            <div class="vl-field vl-field-check">
-              <label class="vl-check" for="vl-llm-enabled"><input type="checkbox" id="vl-llm-enabled"/> <span>Polish minutes with local LLM (Ollama, loopback only)</span></label>
-              <p class="vl-muted" id="vl-llm-info"></p>
-            </div>
-          </div>
-          <div class="vl-field">
-            <label class="field-label" for="vl-extra-terms">Extra vocabulary (one term per line — team acronyms, project jargon, client names)</label>
-            <textarea class="input vl-textarea" id="vl-extra-terms" rows="5" maxlength="12000"></textarea>
-          </div>
-          <details class="vl-details">
-            <summary>Effective vocabulary &amp; prompt preview</summary>
-            <div id="vl-vocab-preview"></div>
-          </details>
-          <div class="vl-actions">
-            <button type="submit" class="btn btn-primary" id="vl-asr-save">Save speech settings</button>
-            <button type="button" class="btn btn-ghost" id="vl-llm-test">Test local LLM</button>
-          </div>
-          <div class="vl-status" id="vl-asr-status" role="status" aria-live="polite"></div>
-        </form>
-      </section>
+      <div id="vl-tabs" role="tablist" aria-label="Voice Lab sections">
+        <button type="button" class="vg-tab active" id="vl-tab-asr"   role="tab" aria-selected="true"  aria-controls="vl-panel-asr"   data-vl-tab="asr">Speech &amp; Vocabulary</button>
+        <button type="button" class="vg-tab"        id="vl-tab-cal"   role="tab" aria-selected="false" aria-controls="vl-panel-cal"   data-vl-tab="cal">Calibration</button>
+        <button type="button" class="vg-tab"        id="vl-tab-drift" role="tab" aria-selected="false" aria-controls="vl-panel-drift" data-vl-tab="drift">Voice Drift</button>
+        <button type="button" class="vg-tab"        id="vl-tab-qc"    role="tab" aria-selected="false" aria-controls="vl-panel-qc"    data-vl-tab="qc">Enrollment Quality</button>
+      </div>
 
-      <!-- Calibration wizard -->
-      <section class="card" aria-labelledby="vl-cal-title">
-        <div class="card-header">
-          <h2 class="card-title" id="vl-cal-title">Calibration wizard</h2>
-          <span class="vl-muted">Wraps scripts/calibrate.py and scripts/evaluate.py</span>
-        </div>
-        <ol class="vl-steps">
-          <li class="vl-step">
-            <h3 class="vl-step-title">1. Choose a labelled dataset</h3>
-            <div id="vl-datasets"></div>
-          </li>
-          <li class="vl-step">
-            <h3 class="vl-step-title">2. Run</h3>
+      <!-- TAB 1: Speech recognition settings & vocabulary -->
+      <div class="vl-panel active" id="vl-panel-asr" role="tabpanel" aria-labelledby="vl-tab-asr">
+        <section class="card" aria-labelledby="vl-asr-title">
+          <div class="card-header">
+            <h2 class="card-title" id="vl-asr-title">Speech recognition (Faster-Whisper, CPU int8)</h2>
+            <span class="vl-muted" id="vl-asr-effective"></span>
+          </div>
+          <p class="vl-stepnote">Pick the transcription model and teach it the words your team actually says. Extra vocabulary is fed to the recogniser as a prompt, so acronyms, project names and client names come back spelled correctly.</p>
+          <div id="vl-asr-models" class="vl-models"></div>
+          <form id="vl-asr-form" class="vl-form" novalidate>
             <div class="vl-row">
               <div class="vl-field">
-                <label class="field-label" for="vl-kind">What to run</label>
-                <select class="input" id="vl-kind">
-                  <option value="both">Calibrate + evaluate</option>
-                  <option value="calibrate">Calibrate only (EER / FAR / FRR / DET)</option>
-                  <option value="evaluate">Evaluate only (accuracy at current threshold)</option>
-                </select>
+                <label class="field-label" for="vl-asr-model">Default model</label>
+                <select class="input" id="vl-asr-model"></select>
               </div>
-              <div class="vl-field vl-field-btn">
-                <button type="button" class="btn btn-primary" id="vl-run" disabled>Run calibration</button>
+              <div class="vl-field vl-field-check">
+                <label class="vl-check" for="vl-llm-enabled"><input type="checkbox" id="vl-llm-enabled"/> <span>Polish minutes with local LLM (Ollama, loopback only)</span></label>
+                <p class="vl-muted" id="vl-llm-info"></p>
               </div>
             </div>
-            <div class="vl-status" id="vl-run-status" role="status" aria-live="polite"></div>
-          </li>
-          <li class="vl-step">
-            <h3 class="vl-step-title">3. Review results &amp; proposal</h3>
-            <div id="vl-results"></div>
-            <div class="vl-charts" id="vl-charts" hidden>
-              <figure class="vl-chart-box">
-                <figcaption class="vl-fig">FAR and FRR vs threshold</figcaption>
-                <div class="vl-canvas-wrap"><canvas id="vl-chart-curve" role="img" aria-label="False accept and false reject rates against the similarity threshold"></canvas></div>
-              </figure>
-              <figure class="vl-chart-box">
-                <figcaption class="vl-fig">DET curve (normal-deviate axes)</figcaption>
-                <div class="vl-canvas-wrap"><canvas id="vl-chart-det" role="img" aria-label="Detection error trade-off curve"></canvas></div>
-              </figure>
+            <div class="vl-field">
+              <label class="field-label" for="vl-extra-terms">Extra vocabulary (one term per line — team acronyms, project jargon, client names)</label>
+              <textarea class="input vl-textarea" id="vl-extra-terms" rows="5" maxlength="12000"></textarea>
             </div>
-            <div id="vl-proposal"></div>
-          </li>
-        </ol>
-        <h3 class="vl-sub">Past runs</h3>
-        <div id="vl-runs"></div>
-      </section>
+            <details class="vl-details">
+              <summary>Effective vocabulary &amp; prompt preview</summary>
+              <div id="vl-vocab-preview"></div>
+            </details>
+            <div class="vl-actions">
+              <button type="submit" class="btn btn-primary" id="vl-asr-save">Save speech settings</button>
+              <button type="button" class="btn btn-ghost" id="vl-llm-test">Test local LLM</button>
+            </div>
+            <div class="vl-status" id="vl-asr-status" role="status" aria-live="polite"></div>
+          </form>
+        </section>
+      </div>
 
-      <!-- Drift -->
-      <section class="card" aria-labelledby="vl-drift-title">
-        <div class="card-header">
-          <h2 class="card-title" id="vl-drift-title">Voice template drift</h2>
-          <button type="button" class="btn btn-ghost btn-sm" id="vl-drift-refresh">Refresh</button>
-        </div>
-        <div id="vl-drift-kpis" class="vl-kpis"></div>
-        <figure class="vl-chart-box" id="vl-drift-chart-box" hidden>
-          <figcaption class="vl-fig">Recent reject ratio per user</figcaption>
-          <div class="vl-canvas-wrap vl-canvas-short"><canvas id="vl-chart-drift" role="img" aria-label="Recent reject ratio per enrolled user"></canvas></div>
-        </figure>
-        <div id="vl-drift"></div>
-      </section>
+      <!-- TAB 2: Calibration wizard, results & history -->
+      <div class="vl-panel" id="vl-panel-cal" role="tabpanel" aria-labelledby="vl-tab-cal">
+        <section class="card" aria-labelledby="vl-cal-title">
+          <div class="card-header">
+            <h2 class="card-title" id="vl-cal-title">Calibration wizard</h2>
+            <span class="vl-muted">Wraps scripts/calibrate.py and scripts/evaluate.py</span>
+          </div>
+          <p class="vl-stepnote">Measure how well voice matching separates real speakers from impostors on a labelled dataset. A run reports EER, FAR and FRR and proposes thresholds — nothing is applied until you confirm it through Settings.</p>
+          <ol class="vl-steps">
+            <li class="vl-step">
+              <h3 class="vl-step-title">1. Choose a labelled dataset</h3>
+              <div id="vl-datasets"></div>
+            </li>
+            <li class="vl-step">
+              <h3 class="vl-step-title">2. Run</h3>
+              <div class="vl-row">
+                <div class="vl-field">
+                  <label class="field-label" for="vl-kind">What to run</label>
+                  <select class="input" id="vl-kind">
+                    <option value="both">Calibrate + evaluate</option>
+                    <option value="calibrate">Calibrate only (EER / FAR / FRR / DET)</option>
+                    <option value="evaluate">Evaluate only (accuracy at current threshold)</option>
+                  </select>
+                </div>
+                <div class="vl-field vl-field-btn">
+                  <button type="button" class="btn btn-primary" id="vl-run" disabled>Run calibration</button>
+                </div>
+              </div>
+              <div class="vl-status" id="vl-run-status" role="status" aria-live="polite"></div>
+            </li>
+            <li class="vl-step">
+              <h3 class="vl-step-title">3. Review results &amp; proposal</h3>
+              <div id="vl-results"></div>
+              <div class="vl-charts" id="vl-charts" hidden>
+                <figure class="vl-chart-box">
+                  <figcaption class="vl-fig">FAR and FRR vs threshold</figcaption>
+                  <div class="vl-canvas-wrap"><canvas id="vl-chart-curve" role="img" aria-label="False accept and false reject rates against the similarity threshold"></canvas></div>
+                </figure>
+                <figure class="vl-chart-box">
+                  <figcaption class="vl-fig">DET curve (normal-deviate axes)</figcaption>
+                  <div class="vl-canvas-wrap"><canvas id="vl-chart-det" role="img" aria-label="Detection error trade-off curve"></canvas></div>
+                </figure>
+              </div>
+              <div id="vl-proposal"></div>
+            </li>
+          </ol>
+        </section>
 
-      <!-- Quality coach -->
-      <section class="card" aria-labelledby="vl-qc-title">
-        <div class="card-header">
-          <h2 class="card-title" id="vl-qc-title">Enrollment quality coach</h2>
-          <span class="vl-muted">Live WebAudio SNR, clipping &amp; bandwidth meter</span>
-        </div>
-        <div data-tm-quality-coach></div>
-      </section>
+        <section class="card" aria-labelledby="vl-runs-title">
+          <div class="card-header">
+            <h2 class="card-title" id="vl-runs-title">Past runs</h2>
+            <span class="vl-muted">Calibration &amp; evaluation history</span>
+          </div>
+          <div id="vl-runs"></div>
+        </section>
+      </div>
+
+      <!-- TAB 3: Voice template drift -->
+      <div class="vl-panel" id="vl-panel-drift" role="tabpanel" aria-labelledby="vl-tab-drift">
+        <section class="card" aria-labelledby="vl-drift-title">
+          <div class="card-header">
+            <h2 class="card-title" id="vl-drift-title">Voice template drift</h2>
+            <button type="button" class="btn btn-ghost btn-sm" id="vl-drift-refresh">Refresh</button>
+          </div>
+          <p class="vl-stepnote">Enrolled voices change over time — a new headset, a cold, a noisier room. Users with a climbing reject ratio are the ones to ask to re-enroll.</p>
+          <div id="vl-drift-kpis" class="vl-kpis"></div>
+          <figure class="vl-chart-box" id="vl-drift-chart-box" hidden>
+            <figcaption class="vl-fig">Recent reject ratio per user</figcaption>
+            <div class="vl-canvas-wrap vl-canvas-short"><canvas id="vl-chart-drift" role="img" aria-label="Recent reject ratio per enrolled user"></canvas></div>
+          </figure>
+          <div id="vl-drift"></div>
+        </section>
+      </div>
+
+      <!-- TAB 4: Enrollment quality coach -->
+      <div class="vl-panel" id="vl-panel-qc" role="tabpanel" aria-labelledby="vl-tab-qc">
+        <section class="card" aria-labelledby="vl-qc-title">
+          <div class="card-header">
+            <h2 class="card-title" id="vl-qc-title">Enrollment quality coach</h2>
+            <span class="vl-muted">Live WebAudio SNR, clipping &amp; bandwidth meter</span>
+          </div>
+          <p class="vl-stepnote">Check a microphone before someone enrolls. Good signal-to-noise and no clipping at enrollment time prevents most later recognition failures.</p>
+          <div data-tm-quality-coach></div>
+        </section>
+      </div>
     </main>
   </div>
 </div>
@@ -145,5 +179,51 @@
 <script src="/vendor/chart.umd.min.js"></script>
 <script src="/js/quality-coach.js?v=20261203v17"></script>
 <script src="/js/voice-lab.js?v=20261203v17"></script>
+<script>
+/* Voice Lab tab strip. Panels stay in the DOM so voice-lab.js can render into
+   any of them at load; only visibility changes. */
+(function () {
+  "use strict";
+  var TABS = ["asr", "cal", "drift", "qc"];
+
+  function show(key) {
+    if (TABS.indexOf(key) === -1) key = "asr";
+    TABS.forEach(function (k) {
+      var tab = document.getElementById("vl-tab-" + k);
+      var panel = document.getElementById("vl-panel-" + k);
+      var on = k === key;
+      if (tab) { tab.classList.toggle("active", on); tab.setAttribute("aria-selected", String(on)); }
+      if (panel) panel.classList.toggle("active", on);
+    });
+    try {
+      if (location.hash !== "#" + key) history.replaceState(null, "", "#" + key);
+    } catch (_) {}
+    // Charts created while their panel was hidden need a nudge to pick up real size.
+    window.dispatchEvent(new Event("resize"));
+  }
+
+  document.getElementById("vl-tabs").addEventListener("click", function (e) {
+    var btn = e.target.closest("[data-vl-tab]");
+    if (btn) show(btn.getAttribute("data-vl-tab"));
+  });
+
+  // Left/Right arrow keys move between tabs, as expected for a tablist.
+  document.getElementById("vl-tabs").addEventListener("keydown", function (e) {
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    var btn = e.target.closest("[data-vl-tab]");
+    if (!btn) return;
+    e.preventDefault();
+    var i = TABS.indexOf(btn.getAttribute("data-vl-tab"));
+    var next = TABS[(i + (e.key === "ArrowRight" ? 1 : TABS.length - 1)) % TABS.length];
+    show(next);
+    document.getElementById("vl-tab-" + next).focus();
+  });
+
+  show((location.hash || "").replace(/^#/, "").trim());
+  window.addEventListener("hashchange", function () {
+    show((location.hash || "").replace(/^#/, "").trim());
+  });
+})();
+</script>
 </body>
 </html>

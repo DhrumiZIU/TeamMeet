@@ -1427,3 +1427,80 @@ label.field-label {
   color: inherit; border-radius: 6px; padding: 0.15rem 0.5rem; font-weight: 700; cursor: pointer;
 }
 
+
+/* ── In-page tab strip (shared: manager hub, admin settings, voice lab) ───── */
+#view-group-tabs, #admin-settings-tabs, #vl-tabs {
+  display: flex; gap: 0.3rem; flex-wrap: wrap; align-items: center;
+  margin-bottom: 1rem; padding-bottom: 0.1rem;
+  border-bottom: 1px solid var(--border);
+}
+.vg-tab {
+  appearance: none; background: transparent; border: 0;
+  border-bottom: 2.5px solid transparent;
+  padding: 0.55rem 0.9rem; margin-bottom: -1px;
+  font-family: inherit; font-size: 0.86rem; font-weight: 700;
+  color: var(--ink-muted); cursor: pointer; text-decoration: none;
+  white-space: nowrap; border-radius: 8px 8px 0 0;
+  transition: color .15s, border-color .15s, background .15s;
+}
+.vg-tab:hover { color: var(--ink); background: var(--bg-subtle); }
+.vg-tab.active { color: var(--coral); border-bottom-color: var(--coral); }
+.vg-tab:focus-visible { outline: 2px solid var(--coral); outline-offset: 2px; }
+
+/* ── Shared Ask-AI Assistant drawer (right side) ──────────────────────────── */
+#tm-asst-scrim {
+  position: fixed; inset: 0; z-index: 70; background: rgba(0,0,0,0.38);
+  opacity: 0; pointer-events: none; transition: opacity .18s ease;
+}
+#tm-asst-scrim.show { opacity: 1; pointer-events: auto; }
+#tm-asst-panel {
+  position: fixed; top: 0; right: 0; bottom: 0; z-index: 71;
+  width: min(420px, 100vw);
+  display: flex; flex-direction: column; overflow: hidden;
+  background: var(--bg-elevated, var(--bg)); color: var(--ink);
+  border-left: 1px solid var(--border-strong);
+  box-shadow: -14px 0 42px rgba(0,0,0,0.3);
+  transform: translateX(100%); transition: transform .22s ease;
+}
+#tm-asst-panel.open { transform: translateX(0); }
+.tm-asst-head {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 0.6rem;
+  padding: 0.9rem 1rem; border-bottom: 1px solid var(--border); background: var(--bg-subtle);
+}
+.tm-asst-head strong { font-size: 0.95rem; }
+.tm-asst-head p { margin: 0.15rem 0 0; font-size: 0.77rem; color: var(--ink-muted); line-height: 1.4; }
+.tm-asst-close {
+  background: transparent; border: 0; cursor: pointer; color: var(--ink-muted);
+  font-size: 0.95rem; line-height: 1; padding: 0.3rem 0.4rem; border-radius: 6px;
+}
+.tm-asst-close:hover { background: var(--bg); color: var(--ink); }
+.tm-asst-close:focus-visible { outline: 2px solid var(--coral); outline-offset: 2px; }
+.tm-asst-body { padding: 0.9rem 1rem; overflow-y: auto; flex: 1; }
+.tm-asst-chips { display: flex; gap: 0.35rem; flex-wrap: wrap; }
+.tm-asst-chips .btn { font-size: 0.74rem; padding: 0.28rem 0.55rem; }
+#tm-asst-answer {
+  background: var(--bg); border: 1px solid var(--border-strong);
+  border-left: 4px solid var(--emerald); border-radius: 10px;
+  padding: 0.8rem 0.9rem; margin-bottom: 0.85rem;
+}
+#tm-asst-answer-text { margin: 0; white-space: pre-wrap; font-family: inherit; font-size: 0.86rem; line-height: 1.5; }
+#tm-asst-sources { margin-top: 0.6rem; display: flex; gap: 0.35rem; flex-wrap: wrap; }
+.tm-asst-foot {
+  display: flex; gap: 0.4rem; align-items: center;
+  padding: 0.7rem 0.85rem; border-top: 1px solid var(--border); background: var(--bg-subtle);
+}
+.tm-asst-foot .input { flex: 1; min-width: 0; font-size: 0.83rem; padding: 0.42rem 0.6rem; }
+#tm-asst-toggle { display: inline-flex; align-items: center; gap: 0.35rem; }
+/* .btn sets display, which would otherwise defeat the hidden attribute */
+#tm-asst-panel [hidden] { display: none !important; }
+@media (max-width: 560px) { #tm-asst-panel { width: 100vw; } }
+
+/* ── Timeline rows (shared: manager meeting log, admin history) ──────────── */
+.timeline-row {
+  display: flex; gap: 0.8rem; align-items: flex-start;
+  padding: 0.7rem 0.85rem; background: var(--bg-subtle);
+  border: 1px solid var(--border); border-left: 4px solid var(--coral);
+  border-radius: 10px; margin-bottom: 0.55rem;
+}
+.timeline-row.unknown { border-left-color: var(--terracotta); background: var(--accent-soft); }
+.timeline-row.overlap { border-left-color: var(--crimson); }
