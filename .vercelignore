@@ -1,0 +1,36 @@
+# Vercel hosts ONLY the static frontend. Excluding the Python backend keeps
+# Vercel's framework detection from trying to pip-install torch (635 MB)
+# against a 250 MB function limit.
+
+app/
+tests/
+alembic.ini
+pytest.ini
+requirements.txt
+run_local.*
+Dockerfile
+.dockerignore
+render.yaml
+
+# Runtime data / secrets / local tooling
+data/
+logs/
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.env
+.env.*
+!.env.example
+
+# Docs
+*.md
+docs/
+
+# Keep: frontend/ (the site) and scripts/vercel-build.sh (the build step).
+# Exclude the rest of scripts/ so backend tooling isn't uploaded.
+scripts/*
+!scripts/vercel-build.sh
+
+.DS_Store

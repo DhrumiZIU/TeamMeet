@@ -2,7 +2,9 @@
    frontend/js/api.js — TaskMeet API client, Logo SVG, Notifications & TTS
    ========================================================================== */
 
-const API_BASE = "";  // Same origin
+// Resolved by js/config.js (build-time injected on Vercel).
+// Empty string = same origin, which is how local dev runs.
+const API_BASE = (typeof window !== "undefined" && window.TM_API_BASE) || "";
 
 // Custom TaskMeet acoustic wave emblem (Coral #EE7C53 -> Terracotta #A3492F gradient)
 const TASKMEET_LOGO_SVG = `

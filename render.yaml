@@ -1,0 +1,73 @@
+# ============================================================================
+# render.yaml — TaskMeet backend blueprint
+# ----------------------------------------------------------------------------
+# The FastAPI + voice-ML half of TaskMeet, which cannot run on Vercel.
+# Deploy: Render Dashboard -> New -> Blueprint -> pick this repo.
+#
+# IMPORTANT — instance size:
+#   `standard` (2 GB RAM) is the realistic floor. torch + ECAPA-TDNN +
+#   faster-whisper loaded together exceed the 512 MB free tier, and Render's
+#   free instances support neither persistent disks nor always-on schedulers,
+#   both of which TaskMeet needs. Downgrade only after watching real memory use.
+# ============================================================================
+services:
+  - type: web
+    name: taskmeet-api
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: standard
+    region: oregon
+    healthCheckPath: /health
+
+    # The ML models make cold starts slow; keeping one instance avoids both
+    # repeated model downloads and duplicated scheduler loops.
+    numInstances: 1
+
+    disk:
+      name: taskmeet-data
+      # Mounted over /app/data so the SQLite database, encrypted voice
+      # embeddings, HF model cache and backups all survive redeploys.
+      mountPath: /app/data
+      sizeGB: 10
+
+    envVars:
+      # ---- Secrets -------------------------------------------------------
+      # JWT signing key: Render generates a random value and keeps it stable.
+      - key: VM_SECRET_KEY
+        generateValue: true
+
+      # Fernet key for the voice embeddings. MUST be set by hand: Fernet
+      # requires a 32-byte url-safe base64 key, which generateValue cannot
+      # produce. Generate with:
+      #   python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+      # Losing or changing this makes every stored voice profile unreadable.
+      - key: VM_ENCRYPTION_KEY
+        sync: false
+
+      # ---- First admin account (created once on first boot) ---------------
+      - key: VM_ADMIN_USERNAME
+        value: admin
+      - key: VM_ADMIN_EMAIL
+        sync: false
+      - key: VM_ADMIN_PASSWORD
+        sync: false
+
+      # ---- Cross-origin wiring for the Vercel frontend -------------------
+      # Comma-separated, scheme included, no trailing slash. Example:
+      #   https://taskmeet.vercel.app,https://taskmeet-git-main-you.vercel.app
+      # Read by BOTH the CORS middleware and the /live WebSocket origin check,
+      # so the frontend cannot talk to this API until it is set.
+      - key: VM_CORS_ORIGINS
+        sync: false
+
+      # TrustedHostMiddleware. Resolved automatically to this service's own
+      # Render hostname; add a custom domain here too if you attach one.
+      - key: VM_ALLOWED_HOSTS
+        fromService:
+          type: web
+          name: taskmeet-api
+          property: host
+
+      # ---- Runtime -------------------------------------------------------
+      - key: PYTHONUNBUFFERED
+        value: "1"

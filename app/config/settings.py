@@ -19,10 +19,56 @@ def resolve_path(rel_or_abs: str) -> str:
     return os.path.join(BASE_DIR, rel_or_abs)
 
 
+def _csv_env(name: str) -> list[str]:
+    """Parse a comma-separated env var into a clean list (trailing / stripped)."""
+    raw = os.environ.get(name, "") or ""
+    return [part.strip().rstrip("/") for part in raw.split(",") if part.strip()]
+
+
+def _apply_env_overrides(cfg: Dict[str, Any]) -> None:
+    """
+    Overlay deployment-specific values from the environment onto config.json.
+
+    Needed because the frontend and backend live on different origins once the
+    frontend is hosted on Vercel: the browser's Origin header is the Vercel
+    domain, which config.json cannot know at build time.
+
+      VM_CORS_ORIGINS   https://taskmeet.vercel.app,https://www.example.com
+      VM_ALLOWED_HOSTS  taskmeet-api.onrender.com
+
+    cors_origins is read by BOTH the CORS middleware in app/main.py and the
+    WebSocket origin check in app/api/live.py (_ws_origin_allowed), so setting
+    VM_CORS_ORIGINS authorises the Vercel frontend for REST and /live at once.
+    """
+    extra_origins = _csv_env("VM_CORS_ORIGINS")
+    if extra_origins:
+        app_cfg = cfg.setdefault("app", {})
+        current = list(app_cfg.get("cors_origins", []))
+        # Append rather than replace so local development origins keep working.
+        for origin in extra_origins:
+            if origin not in current:
+                current.append(origin)
+        app_cfg["cors_origins"] = current
+
+    extra_hosts = _csv_env("VM_ALLOWED_HOSTS")
+    if extra_hosts:
+        net_cfg = cfg.setdefault("network", {})
+        current_hosts = list(net_cfg.get(
+            "allowed_hosts",
+            ["127.0.0.1", "localhost", "::1", "[::1]", "test", "testserver"],
+        ))
+        for host in extra_hosts:
+            if host not in current_hosts:
+                current_hosts.append(host)
+        net_cfg["allowed_hosts"] = current_hosts
+
+
 @lru_cache(maxsize=1)
 def get_config() -> Dict[str, Any]:
     with open(CONFIG_PATH, "r", encoding="utf-8") as f:
-        return json.load(f)
+        cfg = json.load(f)
+    _apply_env_overrides(cfg)
+    return cfg
 
 
 def reload_config() -> Dict[str, Any]:
@@ -31,8 +77,32 @@ def reload_config() -> Dict[str, Any]:
 
 
 def save_config(cfg: Dict[str, Any]) -> None:
+    # get_config() overlays VM_CORS_ORIGINS / VM_ALLOWED_HOSTS onto the dict it
+    # returns. Admin endpoints mutate that same dict and save it, so strip the
+    # env-derived entries first: otherwise they are written into config.json
+    # permanently and would survive removing the env var.
+    import copy
+
+    to_write = copy.deepcopy(cfg)
+
+    env_origins = set(_csv_env("VM_CORS_ORIGINS"))
+    if env_origins and isinstance(to_write.get("app"), dict):
+        origins = to_write["app"].get("cors_origins")
+        if isinstance(origins, list):
+            to_write["app"]["cors_origins"] = [
+                o for o in origins if str(o).rstrip("/") not in env_origins
+            ]
+
+    env_hosts = set(_csv_env("VM_ALLOWED_HOSTS"))
+    if env_hosts and isinstance(to_write.get("network"), dict):
+        hosts = to_write["network"].get("allowed_hosts")
+        if isinstance(hosts, list):
+            to_write["network"]["allowed_hosts"] = [
+                h for h in hosts if str(h).rstrip("/") not in env_hosts
+            ]
+
     with open(CONFIG_PATH, "w", encoding="utf-8") as f:
-        json.dump(cfg, f, indent=2)
+        json.dump(to_write, f, indent=2)
     reload_config()
 
 
