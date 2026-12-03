@@ -1429,7 +1429,7 @@ label.field-label {
 
 
 /* ── In-page tab strip (shared: manager hub, admin settings, voice lab) ───── */
-#view-group-tabs, #admin-settings-tabs, #vl-tabs {
+#view-group-tabs, #admin-settings-tabs, #vl-tabs, .vg-tabstrip {
   display: flex; gap: 0.3rem; flex-wrap: wrap; align-items: center;
   margin-bottom: 1rem; padding-bottom: 0.1rem;
   border-bottom: 1px solid var(--border);
@@ -1446,6 +1446,7 @@ label.field-label {
 .vg-tab:hover { color: var(--ink); background: var(--bg-subtle); }
 .vg-tab.active { color: var(--coral); border-bottom-color: var(--coral); }
 .vg-tab:focus-visible { outline: 2px solid var(--coral); outline-offset: 2px; }
+.vg-tab[aria-current="page"] { cursor: default; }
 
 /* ── Shared Ask-AI chatbot (bottom-right, every role, every page) ───────── */
 #tm-asst-toggle {

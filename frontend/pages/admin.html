@@ -216,11 +216,19 @@ table.data-table tr:hover td { background: var(--bg-subtle); }
 
       <!-- VIEW 4: SECURITY, SESSIONS & AUDIT CHAIN -->
       <section id="view-audit" class="section-panel">
+        <div class="vg-tabstrip">
+          <span class="vg-tab active" aria-current="page">History &amp; Audit</span>
+          <a class="vg-tab" href="/pages/security.html">Security Center &rarr;</a>
+        </div>
         <div id="view-audit-body"></div>
       </section>
 
       <!-- VIEW 5: ENCRYPTED LOCAL BACKUPS & SNAPSHOTS -->
       <section id="view-ops" class="section-panel">
+        <div class="vg-tabstrip">
+          <span class="vg-tab active" aria-current="page">Backups &amp; Snapshots</span>
+          <a class="vg-tab" href="/pages/workspace.html">Projects &amp; Sprints &rarr;</a>
+        </div>
         <section class="hero-banner">
           <div>
             <span class="badge badge-emerald" style="margin-bottom:0.35rem">Local Data Resilience</span>
@@ -264,6 +272,7 @@ table.data-table tr:hover td { background: var(--bg-subtle); }
           <button type="button" class="vg-tab active" id="ast-tab-profile" role="tab" aria-selected="true" aria-controls="ast-pane-profile" onclick="setAdminSettingsTab('profile')">My Profile</button>
           <button type="button" class="vg-tab" id="ast-tab-team" role="tab" aria-selected="false" aria-controls="ast-pane-team" onclick="setAdminSettingsTab('team')">Team</button>
           <button type="button" class="vg-tab" id="ast-tab-policy" role="tab" aria-selected="false" aria-controls="ast-pane-policy" onclick="setAdminSettingsTab('policy')">System Policy</button>
+          <button type="button" class="vg-tab" id="ast-tab-techstack" role="tab" aria-selected="false" aria-controls="ast-pane-techstack" onclick="setAdminSettingsTab('techstack')">Tech Stack</button>
         </div>
 
         <div id="ast-pane-profile" class="ast-pane" role="tabpanel" aria-labelledby="ast-tab-profile">
@@ -298,6 +307,10 @@ table.data-table tr:hover td { background: var(--bg-subtle); }
 
         <div id="ast-pane-policy" class="ast-pane" role="tabpanel" aria-labelledby="ast-tab-policy" hidden>
           <div id="view-settings-body"></div>
+        </div>
+
+        <div id="ast-pane-techstack" class="ast-pane" role="tabpanel" aria-labelledby="ast-tab-techstack" hidden>
+          <div id="view-techstack-body"></div>
         </div>
       </section>
 
@@ -439,13 +452,98 @@ const ADMIN_TITLES = {
 };
 
 // Views folded into the tabbed Settings page; stale links/hashes still resolve.
-const ADMIN_VIEW_ALIAS = { users: ["settings", "team"], profile: ["settings", "profile"], techstack: ["settings", "policy"] };
+const ADMIN_VIEW_ALIAS = { users: ["settings", "team"], profile: ["settings", "profile"], techstack: ["settings", "techstack"] };
 
 let adminSettingsTab = "profile";
+function renderTechStack() {
+  const h = healthInfo || {};
+  const m = h.models || {};
+  const asrModels = (opsAsr?.models || []).map(x => `${x.size}${x.installed ? " ✓" : ""}`).join(" · ") || "base ✓";
+  const hostEl = document.getElementById("view-techstack-body");
+  if (!hostEl) return;
+  hostEl.innerHTML = `
+    <section class="hero-banner">
+      <div>
+        <span class="badge badge-amber" style="margin-bottom:0.35rem">100% LOCAL · ZERO CLOUD · ZERO EXTERNAL ISSUE TRACKER</span>
+        <h2 style="margin:0;font-size:1.14rem">TaskMeet (Copy_app) — Verified Technology Stack</h2>
+        <p style="margin:0.2rem 0 0;font-size:0.83rem;color:var(--ink-muted)">
+          Obsidian &amp; Terracotta workspace running Python, FastAPI, SQLite Async, Faster-Whisper, SpeechBrain ECAPA-TDNN, and Silero VAD strictly on local hardware.
+        </p>
+      </div>
+      <span class="badge badge-emerald">v${escapeHtml(h.version || "1.0.0")} · Phase ${escapeHtml(String(h.phase || 5))}</span>
+    </section>
+
+    <section class="kpi-grid">
+      <div class="kpi-card emerald"><div class="kpi-label">API Runtime</div><div class="kpi-val" style="font-size:1.35rem">FastAPI 0.115</div></div>
+      <div class="kpi-card"><div class="kpi-label">Database</div><div class="kpi-val" style="font-size:1.35rem">SQLite Async</div></div>
+      <div class="kpi-card amber"><div class="kpi-label">Speaker ID</div><div class="kpi-val" style="font-size:1.35rem">ECAPA-TDNN</div></div>
+      <div class="kpi-card terra"><div class="kpi-label">Speech ASR</div><div class="kpi-val" style="font-size:1.35rem">Whisper ${escapeHtml(opsAsr?.effective_model || "base")}</div></div>
+      <div class="kpi-card espresso"><div class="kpi-label">Password Hash</div><div class="kpi-val" style="font-size:1.35rem">Argon2id + Bcrypt</div></div>
+    </section>
+
+    <section class="voice-hub">
+      <div class="card-header" style="margin-bottom:0.5rem">
+        <div>
+          <span class="badge badge-amber" style="margin-bottom:0.4rem">ARCHITECTURE BLUEPRINT</span>
+          <h3 style="margin:0;font-size:1.12rem;color:#FFFFFF">Live AI, Security &amp; Frontend Engine Stack</h3>
+          <p class="muted" style="margin:0.2rem 0 0">Documentation also saved in workspace file <code>TECH_STACK.md</code></p>
+        </div>
+        <span class="badge badge-emerald">${m.ecapa_loaded ? "ECAPA Warm in RAM" : "ECAPA Lazy-Ready"} · ${escapeHtml(asrModels)}</span>
+      </div>
+      <div class="stack-tag-row">
+        ${["Python 3.11", "FastAPI 0.115.0", "Uvicorn 0.30.6", "SQLAlchemy Async 2.1.9", "aiosqlite", "Alembic", "Argon2id + Bcrypt", "JWT + PyOTP 2FA", "Cryptography Fernet", "SpeechBrain ECAPA-TDNN", "Silero VAD 6.3", "Faster-Whisper 1.2.1 (Careful)", "AS-Norm + split_consistency", "OpenPyXL + Pure-Python PDF", "Chart.js 4.4.4 (Local)", "Obsidian/Terracotta Dark+Light UI"]
+          .map(t => `<span class="badge" style="background:rgba(255,255,255,0.1);color:#FFFFFF;border:1px solid rgba(238,124,83,0.38)">${escapeHtml(t)}</span>`).join("")}
+      </div>
+    </section>
+
+    <div class="card">
+      <div class="summary-grid" style="margin-top:0">
+        <div class="summary-box">
+          <h4>1. Backend &amp; API Layer</h4>
+          <ul>
+            <li><b>FastAPI 0.115.0 + Uvicorn 0.30.6</b> REST &amp; WebSocket (<code>/live</code>)</li>
+            <li><b>Pydantic v2 + Pydantic-Settings</b> schema &amp; config validation</li>
+            <li><b>SlowAPI</b> rate limiting + WebSocket size/rate guards</li>
+            <li><b>admin_ops.py</b> snapshots, sessions, ASR &amp; audit exports</li>
+          </ul>
+        </div>
+        <div class="summary-box">
+          <h4>2. Database &amp; Persistence</h4>
+          <ul>
+            <li><b>SQLite + aiosqlite</b> local storage (<code>data/voicemanager.db</code>)</li>
+            <li><b>SQLAlchemy 2.x Async</b> ORM + <b>Alembic</b> migrations</li>
+            <li>Stores users, encrypted embeddings, tasks &amp; stand-up reports</li>
+            <li>Raw stand-up &amp; enrollment audio never saved on disk</li>
+          </ul>
+        </div>
+        <div class="summary-box">
+          <h4>3. Voice AI &amp; Audio Pipeline</h4>
+          <ul>
+            <li><b>SpeechBrain ECAPA-TDNN</b> 192-d speaker embeddings + <code>split_consistency</code></li>
+            <li><b>AS-Norm cohort scoring</b> + strict consensus &amp; margin gates</li>
+            <li><b>Faster-Whisper Careful Listening</b> (EN/HI/GU → English)</li>
+            <li><b>Silero VAD + NoiseReduce + FFmpeg</b> decoding &amp; silence gate</li>
+          </ul>
+        </div>
+        <div class="summary-box">
+          <h4>4. Security, Privacy &amp; UI</h4>
+          <ul>
+            <li><b>Argon2id + Bcrypt</b> verification, JWT rotation, lockouts &amp; TOTP</li>
+            <li><b>Fernet AES</b> encrypted voice templates &amp; snapshot backups</li>
+            <li><b>SHA-256 Hash-Chained Audit Log</b> + DPDP retention cleanup</li>
+            <li><b>Vanilla HTML/CSS/JS</b> Zero-CDN Obsidian &amp; Terracotta UI</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
 function setAdminSettingsTab(tab) {
-  if (!["profile", "team", "policy"].includes(tab)) tab = "profile";
+  if (!["profile", "team", "policy", "techstack"].includes(tab)) tab = "profile";
   adminSettingsTab = tab;
-  ["profile", "team", "policy"].forEach(t => {
+  if (tab === "techstack") { try { renderTechStack(); } catch (_) {} }
+  ["profile", "team", "policy", "techstack"].forEach(t => {
     const pane = document.getElementById("ast-pane-" + t);
     const btn = document.getElementById("ast-tab-" + t);
     if (pane) pane.hidden = (t !== tab);

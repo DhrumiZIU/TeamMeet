@@ -1,7 +1,7 @@
 /* ==========================================================================
    frontend/js/mywork.js — "My Work" (/pages/mywork.html)
    Focus top-3, Kanban/List/Calendar of my tasks, timer + timesheets, leave,
-   goals/OKRs, notification center + preferences, insights and
+   goals/OKRs, notification center + preferences, insights/Ask-AI and
    self-service security (sessions, TOTP prompt, re-consent).
    CSP-strict: event delegation via data-act / data-change / data-form only.
    ========================================================================== */
@@ -442,7 +442,8 @@
     p._prefs = prefs;
   }
 
-  // ── Insights ───────────────────────────────────────────────────────────
+  // ── Insights & Ask-AI ──────────────────────────────────────────────────
+  let recorder = null, chunks = [];
   async function loadInsights(p) {
     const i = await api("/analytics/personal-insights");
     const max = Math.max(1, ...i.heatmap.map(c => c.count));
@@ -452,9 +453,38 @@
         <div class="mw-stat"><span class="mw-stat-label">Carried forward</span><span class="mw-stat-val">${esc(i.carry_forward_total)}</span><span class="mw-stat-sub">Task carry-overs in total</span></div></div>
       <div class="card"><div class="card-header"><h2 class="card-title">Activity (last 4 weeks)</h2></div>
         <div class="mw-heat" role="img" aria-label="Activity heatmap: ${i.heatmap.filter(c => c.count).length} active days in the last 28 days">
-        ${i.heatmap.map(c => `<span class="${c.count === 0 ? "" : c.count >= max / 2 ? "lv2" : "lv1"}" title="${esc(c.date)}: ${esc(c.count)}"></span>`).join("")}</div></div>`;
+        ${i.heatmap.map(c => `<span class="${c.count === 0 ? "" : c.count >= max / 2 ? "lv2" : "lv1"}" title="${esc(c.date)}: ${esc(c.count)}"></span>`).join("")}</div></div>
+      <div class="card"><div class="card-header"><h2 class="card-title">Ask-AI (offline)</h2></div>
+        <form data-form="ask" class="mw-form"><div class="mw-field mw-wide"><label for="ask-q">Ask about your work</label>
+          <input id="ask-q" class="input" name="q" maxlength="500" placeholder="What is blocked today?" required/></div>
+          <div class="mw-field"><span class="mw-label">Ask</span><div class="mw-row"><button type="submit" class="btn btn-primary btn-sm">Ask</button>
+          <button type="button" class="btn btn-ghost btn-sm" data-act="ask-voice" id="ask-voice-btn" aria-pressed="false">Ask by voice</button></div></div></form>
+        <div id="ask-answer" aria-live="polite"></div></div>`;
   }
-
+  async function askVoice(btn) {
+    if (recorder && recorder.state === "recording") { recorder.stop(); return; }
+    let stream;
+    try { stream = typeof getPreferredMicStream === "function" ? await getPreferredMicStream() : await navigator.mediaDevices.getUserMedia({ audio: true }); }
+    catch (_) { showToast("Microphone permission is needed for voice questions", true); return; }
+    chunks = [];
+    recorder = new MediaRecorder(stream);
+    recorder.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
+    recorder.onstop = async () => {
+      stream.getTracks().forEach(t => t.stop());
+      btn.textContent = "Ask by voice"; btn.setAttribute("aria-pressed", "false");
+      const fd = new FormData();
+      fd.append("file", new Blob(chunks, { type: "audio/webm" }), "question.webm");
+      fd.append("language_hint", "auto");
+      $("#ask-answer").innerHTML = tmSkeleton(2);
+      try {
+        const r = await api("/analytics/ask-ai-voice", { method: "POST", body: fd });
+        $("#ask-answer").innerHTML = `<p class="mw-muted">You asked: “${esc(r.transcribed_question)}”</p><div class="mw-answer">${esc(r.answer)}</div>`;
+      } catch (e) { $("#ask-answer").innerHTML = tmErrorBox("No answer", e.message); }
+    };
+    recorder.start();
+    btn.textContent = "Stop & ask"; btn.setAttribute("aria-pressed", "true");
+    setTimeout(() => { if (recorder && recorder.state === "recording") recorder.stop(); }, 12000);
+  }
 
   // ── My security ────────────────────────────────────────────────────────
   async function loadSecurity(p) {
@@ -589,6 +619,7 @@
       }
       case "notif-read": await api(`/notifications/${encodeURIComponent(id)}/read`, { method: "POST" }); await loadSummary(); return reload("notifications");
       case "notif-read-all": await api("/notifications/read-all", { method: "POST" }); await loadSummary(); return reload("notifications");
+      case "ask-voice": return askVoice(el);
       case "revoke-others": {
         if (!(await confirmDialog("Sign out other sessions?", "Every other browser or device is signed out; this one stays.", "Sign out others", true))) return;
         const r = await api("/auth/sessions/revoke-others", { method: "POST" });
@@ -630,6 +661,13 @@
         form.querySelectorAll("input[name=cat]").forEach(i => { if (!i.disabled) cats[i.value] = i.checked; });
         await api("/mywork/notification-prefs", jsonOpts("PUT", { categories: cats, quiet_enabled: form.quiet.checked, quiet_start: form.start.value, quiet_end: form.end.value, tz_offset_minutes: -new Date().getTimezoneOffset() }));
         return showToast("Preferences saved");
+      }
+      case "ask": {
+        const box = $("#ask-answer");
+        box.innerHTML = tmSkeleton(2);
+        try { const r = await api("/analytics/ask-ai", jsonOpts("POST", { question: form.q.value.trim() })); box.innerHTML = `<div class="mw-answer">${esc(r.answer)}</div>`; }
+        catch (e) { box.innerHTML = tmErrorBox("No answer", e.message); }
+        return;
       }
       default: return undefined;
     }
