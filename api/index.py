@@ -36,8 +36,67 @@ os.makedirs(_TMP_DIR, exist_ok=True)
 os.makedirs(f"{_TMP_DIR}/temp", exist_ok=True)
 os.makedirs(f"{_TMP_DIR}/backups", exist_ok=True)
 
-# Four slashes: scheme:/// + absolute /tmp/... path
-os.environ.setdefault("VM_DATABASE_URL", f"sqlite+aiosqlite:////{_TMP_DIR.lstrip('/')}/taskmeet.db")
+
+def _asyncpg_url(raw: str) -> str:
+    """
+    Turn a provider's Postgres URL into one SQLAlchemy's asyncpg driver accepts.
+
+    Vercel/Neon/Supabase hand out libpq-style URLs such as
+        postgres://user:pw@host/db?sslmode=require&channel_binding=require
+    which break asyncpg two ways: the driver must be named in the scheme, and
+    asyncpg rejects libpq-only query parameters like sslmode and
+    channel_binding. SQLAlchemy's asyncpg dialect reads `ssl` instead.
+    """
+    from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
+
+    parts = urlsplit(raw.strip())
+
+    scheme = parts.scheme
+    if scheme in ("postgres", "postgresql"):
+        scheme = "postgresql+asyncpg"
+
+    # Keep only parameters asyncpg understands; remember whether TLS was asked
+    # for, since managed Postgres always requires it.
+    drop = {"sslmode", "channel_binding", "options", "sslcert", "sslkey", "sslrootcert"}
+    kept, wants_ssl = [], False
+    for key, value in parse_qsl(parts.query, keep_blank_values=True):
+        if key == "sslmode":
+            wants_ssl = value not in ("disable", "allow")
+            continue
+        if key in drop:
+            continue
+        if key == "ssl":
+            wants_ssl = True
+            continue
+        kept.append((key, value))
+    if wants_ssl or "neon.tech" in parts.netloc or "supabase" in parts.netloc:
+        kept.append(("ssl", "require"))
+
+    return urlunsplit((scheme, parts.netloc, parts.path, urlencode(kept), parts.fragment))
+
+
+# Prefer a real shared database when one is configured.
+#
+# Without it, each serverless instance keeps its own /tmp SQLite: the login
+# that created a session row lands on one instance, the next request on
+# another that has never seen it, so the sid check in
+# app/core/security/auth.py fails and the browser is bounced to the sign-in
+# page. A shared database is what makes a session survive across instances.
+_pg = ""
+for _var in ("VM_DATABASE_URL", "POSTGRES_URL_NON_POOLING", "POSTGRES_URL",
+             "DATABASE_URL_UNPOOLED", "DATABASE_URL"):
+    _val = (os.environ.get(_var) or "").strip()
+    if _val and "postgres" in _val:
+        _pg = _asyncpg_url(_val)
+        break
+
+if _pg:
+    os.environ["VM_DATABASE_URL"] = _pg
+else:
+    # Four slashes: scheme:/// + absolute /tmp/... path
+    os.environ.setdefault(
+        "VM_DATABASE_URL", f"sqlite+aiosqlite:////{_TMP_DIR.lstrip('/')}/taskmeet.db"
+    )
 os.environ.setdefault("VM_SKIP_MODEL_WARMUP", "1")   # no model loading in a function
 os.environ.setdefault("HF_HOME", f"{_TMP_DIR}/hf")
 # VM_SECRET_KEY and VM_ENCRYPTION_KEY are deliberately NOT defaulted: a blank
@@ -201,15 +260,23 @@ async def localized_strings(lang: str):
 @app.get("/api/_diag")
 async def diagnostics():
     """Deployment self-check: which routers loaded and why any were skipped."""
+    is_pg = "postgres" in os.environ.get("VM_DATABASE_URL", "")
     return {
         "backend": "vercel-serverless",
         "routers_loaded": _loaded,
         "routers_skipped": [{"module": m, "reason": r} for m, r in _skipped],
         "voice_available": False,
         "voice_prefixes_disabled": list(VOICE_ONLY_PREFIXES),
-        "database": (
-            "postgres" if "postgres" in os.environ.get("VM_DATABASE_URL", "")
-            else "sqlite in /tmp (ephemeral - resets on cold start)"
+        "database": "postgres (shared)" if is_pg else "sqlite in /tmp (per-instance)",
+        "sessions_survive_across_instances": is_pg,
+        "warning": None if is_pg else (
+            "No shared database is configured, so each serverless instance has "
+            "its own /tmp SQLite. A login handled by one instance creates its "
+            "session row there; the next request may reach a different "
+            "instance that has never seen it, so the sid check in "
+            "app/core/security/auth.py returns 401 and the frontend redirects "
+            "to the sign-in page. Set a Postgres URL (VM_DATABASE_URL, "
+            "POSTGRES_URL or DATABASE_URL) to fix this."
         ),
         "db_initialised": _db_ready,
     }

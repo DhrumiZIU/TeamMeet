@@ -21,9 +21,12 @@ python-multipart>=0.0.9          # required: /auth/login takes form data
 sqlalchemy[asyncio]>=2.0.30
 greenlet>=3.0
 aiosqlite>=0.20.0
-# For a persistent database, add asyncpg and set VM_DATABASE_URL to a
-# postgresql+asyncpg:// URL. /tmp SQLite resets on every cold start.
-# asyncpg>=0.29.0
+# asyncpg is required for a shared Postgres database. Without one, every
+# serverless instance keeps a separate /tmp SQLite and sessions break across
+# instances (the sid check in app/core/security/auth.py fails), bouncing the
+# browser back to the sign-in page. api/index.py picks up VM_DATABASE_URL,
+# POSTGRES_URL or DATABASE_URL automatically and rewrites it for asyncpg.
+asyncpg>=0.29.0
 
 # --- Auth & security ---
 passlib[bcrypt]>=1.7.4
