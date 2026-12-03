@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
 <title>TaskMeet — Manager Sprint &amp; Operations Hub</title>
 <script>try{document.documentElement.setAttribute("data-theme",localStorage.getItem("tm_theme")||"dark")}catch(_){}</script>
-<link rel="stylesheet" href="/css/theme.css?v=20261202v14"/>
+<link rel="stylesheet" href="/css/theme.css?v=20261203v16"/>
 <script src="/vendor/chart.umd.min.js"></script>
 <style>
 .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-md); }
@@ -31,6 +31,78 @@ table.data-table tr:hover td { background: var(--bg-subtle); }
 .chart-box { position: relative; height: 245px; }
 .section-panel { display: none; }
 .section-panel.active { display: block; }
+
+/* In-page tab strip for merged pages */
+#view-group-tabs {
+  display: flex; gap: 0.3rem; flex-wrap: wrap; align-items: center;
+  margin-bottom: 1rem; padding-bottom: 0.1rem;
+  border-bottom: 1px solid var(--border);
+}
+.vg-tab {
+  appearance: none; background: transparent; border: 0;
+  border-bottom: 2.5px solid transparent;
+  padding: 0.55rem 0.9rem; margin-bottom: -1px;
+  font-family: inherit; font-size: 0.86rem; font-weight: 700;
+  color: var(--ink-muted); cursor: pointer; text-decoration: none;
+  white-space: nowrap; border-radius: 8px 8px 0 0; transition: color .15s, border-color .15s, background .15s;
+}
+.vg-tab:hover { color: var(--ink); background: var(--bg-subtle); }
+.vg-tab.active { color: var(--coral); border-bottom-color: var(--coral); }
+/* Floating Ask-AI chatbot */
+#askai-fab {
+  position: fixed; right: 1.35rem; bottom: 1.35rem; z-index: 60;
+  display: inline-flex; align-items: center; gap: 0.5rem;
+  padding: 0.7rem 1.05rem; border: 0; border-radius: 999px;
+  background: var(--coral); color: #fff; cursor: pointer;
+  font-family: inherit; font-size: 0.86rem; font-weight: 800;
+  box-shadow: 0 6px 22px rgba(0,0,0,0.26);
+  transition: transform .15s, box-shadow .15s, opacity .15s;
+}
+#askai-fab:hover { transform: translateY(-2px); box-shadow: 0 10px 28px rgba(0,0,0,0.32); }
+#askai-fab svg { width: 19px; height: 19px; }
+#askai-fab.hidden { opacity: 0; pointer-events: none; transform: scale(.9); }
+
+#askai-panel {
+  position: fixed; right: 1.35rem; bottom: 1.35rem; z-index: 61;
+  width: min(410px, calc(100vw - 2.7rem));
+  max-height: min(620px, calc(100vh - 2.7rem));
+  display: none; flex-direction: column; overflow: hidden;
+  background: var(--bg-elevated, var(--bg)); color: var(--ink);
+  border: 1px solid var(--border-strong); border-radius: 16px;
+  box-shadow: 0 18px 48px rgba(0,0,0,0.34);
+}
+#askai-panel.open { display: flex; }
+.askai-head {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 0.6rem;
+  padding: 0.85rem 1rem; border-bottom: 1px solid var(--border);
+  background: var(--bg-subtle);
+}
+.askai-head strong { font-size: 0.93rem; }
+.askai-head p { margin: 0.15rem 0 0; font-size: 0.76rem; color: var(--ink-muted); line-height: 1.35; }
+.askai-close {
+  background: transparent; border: 0; cursor: pointer; color: var(--ink-muted);
+  font-size: 0.95rem; line-height: 1; padding: 0.25rem 0.35rem; border-radius: 6px;
+}
+.askai-close:hover { background: var(--bg); color: var(--ink); }
+.askai-body { padding: 0.85rem 1rem; overflow-y: auto; flex: 1; min-height: 90px; }
+.askai-chips { display: flex; gap: 0.35rem; flex-wrap: wrap; }
+.askai-chips .btn { font-size: 0.74rem; padding: 0.28rem 0.55rem; }
+#ask-answer-box {
+  background: var(--bg); border: 1px solid var(--border-strong);
+  border-left: 4px solid var(--emerald); border-radius: 10px;
+  padding: 0.8rem 0.9rem; margin-bottom: 0.8rem;
+}
+#ask-answer-text { margin: 0; white-space: pre-wrap; font-family: inherit; font-size: 0.86rem; line-height: 1.5; }
+#ask-sources { margin-top: 0.6rem; display: flex; gap: 0.35rem; flex-wrap: wrap; }
+.askai-foot {
+  display: flex; gap: 0.4rem; align-items: center;
+  padding: 0.7rem 0.85rem; border-top: 1px solid var(--border); background: var(--bg-subtle);
+}
+.askai-foot .input { flex: 1; min-width: 0; font-size: 0.83rem; padding: 0.42rem 0.6rem; }
+@media (max-width: 560px) {
+  #askai-panel { right: 0.6rem; left: 0.6rem; bottom: 0.6rem; width: auto; }
+  #askai-fab { right: 0.8rem; bottom: 0.8rem; }
+}
 </style>
 </head>
 <body>
@@ -55,45 +127,24 @@ table.data-table tr:hover td { background: var(--bg-subtle); }
       </button>
       <button class="sb-link" id="nav-voice" onclick="switchView('voice')">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3z"/><path d="M19 10v2a7 7 0 01-14 0v-2M12 19v4"/></svg>
-        <span class="sb-text">Voice Host &amp; Live Meeting</span>
+        <span class="sb-text">Meetings &amp; Operations</span>
       </button>
-      <a class="sb-link" href="/pages/meetings.html">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h10M4 18h14"/><circle cx="19" cy="12" r="2"/></svg>
-        <span class="sb-text">Meetings &amp; Review</span>
-      </a>
       <button class="sb-link" id="nav-tasks" onclick="switchView('tasks')">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
-        <span class="sb-text">Team Task Board</span>
+        <span class="sb-text">Team &amp; Tasks</span>
         <span class="sb-badge" id="sb-open-tasks">0</span>
-      </button>
-      <button class="sb-link" id="nav-team" onclick="switchView('team')">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>
-        <span class="sb-text">Team &amp; Employees</span>
-        <span class="sb-badge" id="sb-team-count">0</span>
       </button>
 
       <div class="sb-section-label">Reports &amp; Intelligence</div>
-      <button class="sb-link" id="nav-summaries" onclick="switchView('summaries')">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
-        <span class="sb-text">Daily Reports &amp; Feedback</span>
-      </button>
       <button class="sb-link" id="nav-analytics" onclick="switchView('analytics')">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
-        <span class="sb-text">Reports, Exports &amp; Analytics</span>
-      </button>
-      <button class="sb-link" id="nav-askai" onclick="switchView('askai')">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
-        <span class="sb-text">Ask-AI Assistant</span>
+        <span class="sb-text">Analytics</span>
       </button>
 
       <div class="sb-section-label">Account</div>
-      <button class="sb-link" id="nav-profile" onclick="switchView('profile')">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-        <span class="sb-text">My Profile</span>
-      </button>
       <button class="sb-link" id="nav-settings" onclick="switchView('settings')">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
-        <span class="sb-text">Settings &amp; Policy</span>
+        <span class="sb-text">Settings</span>
       </button>
     </nav>
 
@@ -139,13 +190,14 @@ table.data-table tr:hover td { background: var(--bg-subtle); }
           </div>
         </div>
         <button class="btn btn-ghost btn-sm" onclick="replayMgrTour()">? Guide</button>
-        <button class="btn btn-primary btn-sm" onclick="downloadExcel(false)">6-Sheet Excel</button>
-        <button class="btn btn-ghost btn-sm" onclick="openModal('export-modal')">PDF &amp; Reports</button>
         <button class="btn btn-orange btn-sm" onclick="triggerStandupAlert()">Notify 7 PM Stand-Up</button>
       </div>
     </header>
 
     <div class="shell-content">
+      <!-- In-page tabs for merged pages (Meetings & Operations / Team & Tasks / Settings) -->
+      <div id="view-group-tabs" style="display:none"></div>
+
       <!-- VIEW 1: SPRINT DASHBOARD (CLEAN OVERVIEW: KPI, SPRINT BOARD, WORKLOAD & TRIAGE) -->
       <section id="view-overview" class="section-panel">
         <!-- Sprint Command & Progress Header -->
@@ -414,6 +466,7 @@ table.data-table tr:hover td { background: var(--bg-subtle); }
             <button class="btn btn-dark btn-sm" onclick="downloadPdf('weekly', false)">Weekly Sprint PDF</button>
             <button class="btn btn-ghost btn-sm" onclick="downloadPdf('monthly', false)">Monthly Summary PDF</button>
             <button class="btn btn-ghost btn-sm" onclick="downloadPdf('weekly', true)">My Team Only PDF</button>
+            <button class="btn btn-ghost btn-sm" onclick="openModal('export-modal')">All Export Options &amp; Client Reports</button>
           </div>
         </section>
         <div class="grid-2">
@@ -428,44 +481,50 @@ table.data-table tr:hover td { background: var(--bg-subtle); }
         <div class="card" id="analytics-actions-card"></div>
       </section>
 
-      <!-- VIEW 7: ASK-AI (TEXT & VOICE) -->
-      <section id="view-askai" class="section-panel">
-        <div class="card">
-          <div class="card-header">
-            <div>
-              <h3 class="card-title">Ask-AI Assistant</h3>
-              <p style="margin:0.15rem 0 0;font-size:0.82rem;color:var(--ink-muted)">Ask about your team's tasks, deadlines, blockers, daily reports or a specific teammate — type or speak.</p>
-            </div>
-          </div>
-          <div style="display:flex;gap:0.55rem;flex-wrap:wrap;margin-bottom:0.85rem">
-            <input class="input" id="ask-input" placeholder="e.g. What did Harsh complete this week? Which tasks are due today?" style="flex:1;min-width:240px" onkeydown="if(event.key==='Enter'){event.preventDefault();runAskAI();}"/>
-            <button class="btn btn-primary" id="btn-ask-ai" onclick="runAskAI()">Ask AI</button>
-            <button class="btn btn-orange" id="btn-ask-voice" onclick="startAskVoice()">Speak Question</button>
-            <button class="btn btn-amber" id="btn-ask-voice-stop" style="display:none" onclick="stopAskVoice()">Stop Voice Question</button>
-          </div>
-          <div style="display:flex;gap:0.4rem;flex-wrap:wrap;margin-bottom:1rem">
-            <button class="btn btn-ghost btn-sm" onclick="quickAsk('Give me a team summary')">Team summary</button>
-            <button class="btn btn-ghost btn-sm" onclick="quickAsk('Who has the most pending tasks?')">Most pending tasks</button>
-            <button class="btn btn-ghost btn-sm" onclick="quickAsk('Which tasks are due today?')">Due today</button>
-            <button class="btn btn-ghost btn-sm" onclick="quickAsk('What is overdue?')">Overdue</button>
-            <button class="btn btn-ghost btn-sm" onclick="quickAsk('What is blocked?')">Blockers</button>
-            <button class="btn btn-ghost btn-sm" onclick="quickAsk('Which project is delayed?')">Delayed projects</button>
-            <button class="btn btn-ghost btn-sm" onclick="quickAsk('Who is free to take a new task?')">Who has capacity?</button>
-            <button class="btn btn-ghost btn-sm" onclick="quickAsk('What was completed this week?')">Done this week</button>
-          </div>
-          <div id="ask-answer-box" style="display:none;background:var(--bg);border:1px solid var(--border-strong);border-left:4px solid var(--emerald);border-radius:10px;padding:1rem">
-            <pre id="ask-answer-text" style="margin:0;white-space:pre-wrap;font-family:inherit;font-size:0.92rem"></pre>
-            <div id="ask-sources" style="margin-top:0.65rem;display:flex;gap:0.4rem;flex-wrap:wrap"></div>
-          </div>
-        </div>
-      </section>
-
       <!-- VIEW 9: PROFILE -->
       <section id="view-profile" class="section-panel"></section>
 
       <!-- VIEW 10: SETTINGS & POLICY -->
       <section id="view-settings" class="section-panel"></section>
     </div>
+  </div>
+</div>
+
+<!-- Floating Ask-AI Chatbot (toggle) -->
+<button type="button" id="askai-fab" onclick="toggleAskAI()" aria-expanded="false" aria-controls="askai-panel" title="Ask-AI Assistant">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+  <span>Ask AI</span>
+</button>
+
+<div id="askai-panel" role="dialog" aria-label="Ask-AI Assistant" aria-modal="false">
+  <div class="askai-head">
+    <div>
+      <strong>Ask-AI Assistant</strong>
+      <p>Ask about tasks, deadlines, blockers or a teammate — type or speak.</p>
+    </div>
+    <button type="button" class="askai-close" onclick="toggleAskAI(false)" aria-label="Close assistant">&#10005;</button>
+  </div>
+  <div class="askai-body">
+    <div id="ask-answer-box" style="display:none">
+      <pre id="ask-answer-text"></pre>
+      <div id="ask-sources"></div>
+    </div>
+    <div class="askai-chips">
+      <button class="btn btn-ghost btn-sm" onclick="quickAsk('Give me a team summary')">Team summary</button>
+      <button class="btn btn-ghost btn-sm" onclick="quickAsk('Who has the most pending tasks?')">Most pending</button>
+      <button class="btn btn-ghost btn-sm" onclick="quickAsk('Which tasks are due today?')">Due today</button>
+      <button class="btn btn-ghost btn-sm" onclick="quickAsk('What is overdue?')">Overdue</button>
+      <button class="btn btn-ghost btn-sm" onclick="quickAsk('What is blocked?')">Blockers</button>
+      <button class="btn btn-ghost btn-sm" onclick="quickAsk('Which project is delayed?')">Delayed</button>
+      <button class="btn btn-ghost btn-sm" onclick="quickAsk('Who is free to take a new task?')">Capacity</button>
+      <button class="btn btn-ghost btn-sm" onclick="quickAsk('What was completed this week?')">Done this week</button>
+    </div>
+  </div>
+  <div class="askai-foot">
+    <input class="input" id="ask-input" placeholder="Ask anything about your team…" onkeydown="if(event.key==='Enter'){event.preventDefault();runAskAI();}"/>
+    <button class="btn btn-primary btn-sm" id="btn-ask-ai" onclick="runAskAI()">Ask</button>
+    <button class="btn btn-orange btn-sm" id="btn-ask-voice" onclick="startAskVoice()" title="Speak your question">Speak</button>
+    <button class="btn btn-amber btn-sm" id="btn-ask-voice-stop" style="display:none" onclick="stopAskVoice()">Stop</button>
   </div>
 </div>
 
@@ -723,20 +782,43 @@ table.data-table tr:hover td { background: var(--bg-subtle); }
   </div>
 </div>
 
-<script src="/js/api.js?v=20261202v14"></script>
-<script src="/js/profile_settings.js?v=20261202v14"></script>
+<script src="/js/api.js?v=20261203v16"></script>
+<script src="/js/profile_settings.js?v=20261203v16"></script>
 <script>
 const VIEW_TITLES = {
   overview:   ["Team Dashboard", "KPIs, team workload & items that need attention"],
-  voice:      ["Voice Host & Live Meeting Studio", "7 PM AI stand-up studio, live speaker ID, 60s digest & recordings"],
-  summaries:  ["Daily Reports, Feedback & Escalations", "Review employee updates, leave/delete comments & escalate blockers"],
-  tasks:      ["Team Task Board", "Drag-and-drop task board, task inspector, Teams notify & backlog actions"],
-  team:       ["Team & Employee Directory", "View & edit employee details, Teams IDs, department & voice status"],
-  analytics:  ["Reports, Exports & Analytics", "Excel/PDF report exports, verification charts, fair scores & feedback"],
-  askai:      ["Ask-AI Team Intelligence", "Natural language & voice queries across permitted records"],
-  profile:    ["My Profile & Security", "Account details, Teams ID, voice template & PIN"],
-  settings:   ["Settings & Integrations", "Microphone, language, Dark/Light theme & Teams channel notifications"],
+  voice:      ["Meetings & Operations", "7 PM AI stand-up studio, live speaker ID, recordings, meeting archive & daily reports"],
+  summaries:  ["Meetings & Operations", "7 PM AI stand-up studio, live speaker ID, recordings, meeting archive & daily reports"],
+  tasks:      ["Team & Tasks", "Task board, task inspector, Teams notify, employee directory & team details"],
+  team:       ["Team & Tasks", "Task board, task inspector, Teams notify, employee directory & team details"],
+  analytics:  ["Analytics", "Excel/PDF report exports, verification charts, fair scores & feedback"],
+  profile:    ["Settings", "Profile, security, voice template, theme & Teams channel notifications"],
+  settings:   ["Settings", "Profile, security, voice template, theme & Teams channel notifications"],
 };
+
+// Merged page groups: several views share one sidebar entry and switch via in-page tabs.
+const VIEW_GROUPS = {
+  voice:     { nav: "nav-voice",    tabs: [["voice","Voice Host & Live Meeting"],["summaries","Daily Reports & Feedback"],["__meetings","Meetings & Review"]] },
+  summaries: { nav: "nav-voice",    tabs: [["voice","Voice Host & Live Meeting"],["summaries","Daily Reports & Feedback"],["__meetings","Meetings & Review"]] },
+  tasks:     { nav: "nav-tasks",    tabs: [["tasks","Team Task Board"],["team","Team & Employees"]] },
+  team:      { nav: "nav-tasks",    tabs: [["tasks","Team Task Board"],["team","Team & Employees"]] },
+  settings:  { nav: "nav-settings", tabs: [["settings","Settings & Policy"],["profile","My Profile"]] },
+  profile:   { nav: "nav-settings", tabs: [["settings","Settings & Policy"],["profile","My Profile"]] },
+};
+
+function renderGroupTabs(view) {
+  const bar = document.getElementById("view-group-tabs");
+  if (!bar) return;
+  const grp = VIEW_GROUPS[view];
+  if (!grp) { bar.style.display = "none"; bar.innerHTML = ""; return; }
+  bar.style.display = "flex";
+  bar.innerHTML = grp.tabs.map(([v, label]) => {
+    if (v === "__meetings") {
+      return `<a class="vg-tab" href="/pages/meetings.html">${label} &rarr;</a>`;
+    }
+    return `<button type="button" class="vg-tab${v === view ? " active" : ""}" onclick="switchView('${v}')">${label}</button>`;
+  }).join("");
+}
 
 let user = null, myDriftHealth = null, sysSettings = null, fairData = null, digestData = null;
 let team = [], allTasks = [], allSummaries = [], analytics = null, misidLogs = [];
@@ -772,6 +854,21 @@ let _liveSpeakerHints = [], _liveMergedSpeakers = {}, _lastMeetingReport = null,
 function openModal(id)  { document.getElementById(id)?.classList.add("open"); }
 function closeModal(id) { document.getElementById(id)?.classList.remove("open"); }
 
+function toggleAskAI(force) {
+  const panel = document.getElementById("askai-panel");
+  const fab = document.getElementById("askai-fab");
+  if (!panel || !fab) return;
+  const open = typeof force === "boolean" ? force : !panel.classList.contains("open");
+  panel.classList.toggle("open", open);
+  fab.classList.toggle("hidden", open);
+  fab.setAttribute("aria-expanded", String(open));
+  if (open) setTimeout(() => document.getElementById("ask-input")?.focus(), 40);
+  else if (typeof stopAskVoice === "function" && document.getElementById("btn-ask-voice-stop")?.style.display !== "none") stopAskVoice();
+}
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape" && document.getElementById("askai-panel")?.classList.contains("open")) toggleAskAI(false);
+});
+
 let currentMgrView = "overview";
 function replayMgrTour() {
   if (typeof tmStartPageTour === "function") tmStartPageTour("mgr_" + currentMgrView, true);
@@ -787,7 +884,9 @@ function switchView(view, updateHash = true) {
   document.querySelectorAll(".section-panel").forEach(p => p.classList.remove("active"));
   document.querySelectorAll(".sb-link").forEach(b => b.classList.remove("active"));
   document.getElementById(`view-${view}`)?.classList.add("active");
-  document.getElementById(`nav-${view}`)?.classList.add("active");
+  const navId = (VIEW_GROUPS[view] && VIEW_GROUPS[view].nav) || `nav-${view}`;
+  document.getElementById(navId)?.classList.add("active");
+  renderGroupTabs(view);
   const meta = VIEW_TITLES[view] || ["TaskMeet Control Hub", ""];
   document.getElementById("hdr-name").textContent = meta[0];
   document.getElementById("hdr-meta").textContent = `${user?.full_name || "Leader"} (${(user?.role || "").toUpperCase()}${user?.role==="sub_manager"?" · "+(user?.department||"Dept"):""}) · ${meta[1]}`;
@@ -2500,7 +2599,7 @@ async function runAskAI() {
   } catch (_) {
     renderAskResult({ answer: "Could not reach the server. Please check your connection and try again." });
   } finally {
-    if (btn) { btn.disabled = false; btn.textContent = "Ask AI"; }
+    if (btn) { btn.disabled = false; btn.textContent = "Ask"; }
   }
 }
 

@@ -521,6 +521,8 @@ async function renderSettingsView(containerId, user, sysSettings, callbacks = {}
   }
 
   const isEmpSettings = user && user.role === "employee";
+  // Manager / Sub-Manager settings page hides personal audio prefs and the admin live-voice toggles.
+  const isMgrSettings = user && ["manager", "sub_manager"].includes(user.role);
   el.innerHTML = `
     ${isEmpSettings && user.non_voice_method ? `
     <section class="card" style="margin-bottom:1.25rem;border-left:4px solid #EE7C53;background:rgba(238,124,83,0.07)">
@@ -538,9 +540,9 @@ async function renderSettingsView(containerId, user, sysSettings, callbacks = {}
         <a class="btn btn-primary" href="/pages/enroll.html" style="text-decoration:none;white-space:nowrap">🎙 Enroll Voice Now →</a>
       </div>
     </section>` : ""}
-    <div class="grid-2" style="margin-bottom:1.25rem">
+    <div class="${isMgrSettings ? "" : "grid-2"}" style="margin-bottom:1.25rem">
       <!-- Personal Audio & Workspace Preferences -->
-      <section class="card" style="margin-bottom:0;${isEmpSettings ? "display:none" : ""}">
+      <section class="card" style="margin-bottom:0;${(isEmpSettings || isMgrSettings) ? "display:none" : ""}">
         <div class="card-header">
           <h3 class="card-title">Personal Workspace &amp; Audio Preferences</h3>
           <span class="badge badge-emerald">Saved Per User</span>
@@ -605,7 +607,7 @@ async function renderSettingsView(containerId, user, sysSettings, callbacks = {}
       </section>
 
       <!-- Privacy Controls -->
-      <section class="card" style="margin-bottom:0${isEmpSettings ? ";grid-column:1/-1" : ""}">
+      <section class="card" style="margin-bottom:0${(isEmpSettings || isMgrSettings) ? ";grid-column:1/-1" : ""}">
         <div class="card-header">
           <h3 class="card-title">Privacy &amp; Your Data</h3>
           <span class="badge badge-stone">Stored Only On Company Systems</span>
@@ -691,7 +693,7 @@ async function renderSettingsView(containerId, user, sysSettings, callbacks = {}
     </section>` : ""}
 
     <!-- Admin-Controlled Live Meeting Voice Features (Applies when Manager starts a meeting) -->
-    <section class="card" id="settings-live-voice-controls" style="margin-top:1.25rem;border-top:4px solid var(--coral);${isEmpSettings ? 'display:none' : ''}">
+    <section class="card" id="settings-live-voice-controls" style="margin-top:1.25rem;border-top:4px solid var(--coral);${(isEmpSettings || isMgrSettings) ? 'display:none' : ''}">
       <div class="card-header">
         <div>
           <h3 class="card-title">Live Meeting Voice Automation (Admin Toggle → Applies to Manager)</h3>
@@ -1102,14 +1104,11 @@ const TM_PAGE_TOURS = {
     { selector: "#analytics-reports-center", title: "Reports & Exports", body: "Download Excel workbooks and Daily / Weekly / Monthly PDF reports." },
     { selector: "#view-analytics .grid-2", title: "Analytics Charts", body: "Voice recognition outcomes, score distribution and reject-rate trends." },
   ],
-  mgr_askai: [
-    { selector: "#ask-input", title: "Ask-AI Assistant", body: "Ask about pending work, due dates, overdue tasks, blockers, a teammate's progress, or projects — by typing or speaking." },
-  ],
   mgr_profile: [
     { selector: ".profile-hero", title: "Manager Voice Profile & Teams ID", body: "Update your enrolled voice or Microsoft Teams ID from here." },
   ],
   mgr_settings: [
-    { selector: "#set-mic-select", title: "Audio, Theme & Team Notifications", body: "Choose your microphone, stand-up language, Dark/Light theme, and where team updates are posted in Microsoft Teams." },
+    { selector: "#set-teams-webhook", title: "Team Notifications", body: "Set where stand-up summaries and task updates are posted in Microsoft Teams." },
     { selector: "#settings-team-mgmt", title: "Add / Remove Left Office Members", body: "Add new employees or cleanly remove employees who have left the office directly inside Settings." },
   ],
   admin_health: [
@@ -1295,6 +1294,9 @@ window.tmOpenCommandPalette = function () {
   }
   if (typeof downloadExcel === "function") {
     items.push({ label: "Download Client-Ready Excel", hint: "Export", action: () => downloadExcel(true) });
+  }
+  if (typeof toggleAskAI === "function" && document.getElementById("askai-panel")) {
+    items.push({ label: "Ask-AI Assistant", hint: "Assistant", action: () => toggleAskAI(true) });
   }
 
   let selIdx = 0;

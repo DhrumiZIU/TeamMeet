@@ -48,25 +48,20 @@
           label: "Sprint & Operations",
           items: [
             { id: "overview", href: "/pages/manager.html#overview", label: "Dashboard", icon: "hub" },
-            { id: "voice", href: "/pages/manager.html#voice", label: "Voice Host & Live Meeting", icon: "mic" },
-            { id: "meetings", href: "/pages/meetings.html", label: "Meetings & Review", icon: "meet" },
-            { id: "tasks", href: "/pages/manager.html#tasks", label: "Team Task Board", icon: "tasks", badgeKey: "mgr_open_tasks" },
-            { id: "team", href: "/pages/manager.html#team", label: "Team & Employees", icon: "team", badgeKey: "mgr_team_count" },
+            { id: "voice", href: "/pages/manager.html#voice", label: "Meetings & Operations", icon: "mic" },
+            { id: "tasks", href: "/pages/manager.html#tasks", label: "Team & Tasks", icon: "tasks", badgeKey: "mgr_open_tasks" },
           ],
         },
         {
           label: "Reports & Intelligence",
           items: [
-            { id: "summaries", href: "/pages/manager.html#summaries", label: "Daily Reports & Feedback", icon: "doc" },
-            { id: "analytics", href: "/pages/manager.html#analytics", label: "Reports, Exports & Analytics", icon: "chart" },
-            { id: "askai", href: "/pages/manager.html#askai", label: "Ask-AI Assistant", icon: "chat" },
+            { id: "analytics", href: "/pages/manager.html#analytics", label: "Analytics", icon: "chart" },
           ],
         },
         {
           label: "Account",
           items: [
-            { id: "profile", href: "/pages/manager.html#profile", label: "My Profile", icon: "user" },
-            { id: "settings", href: "/pages/manager.html#settings", label: "Settings & Policy", icon: "gear" },
+            { id: "settings", href: "/pages/manager.html#settings", label: "Settings", icon: "gear" },
           ],
         },
       ];
@@ -134,6 +129,17 @@
     return v2Sections(role).flatMap(g => g.items);
   }
 
+  // Standalone pages folded into a merged sidebar entry still highlight that entry.
+  const PAGE_ALIAS = {
+    manager:     { meetings: "voice", summaries: "voice", team: "tasks", profile: "settings", askai: "settings" },
+    sub_manager: { meetings: "voice", summaries: "voice", team: "tasks", profile: "settings", askai: "settings" },
+  };
+  function resolveActive(role, page, groups) {
+    const ids = new Set(groups.flatMap(g => g.items.map(i => i.id)));
+    if (ids.has(page)) return page;
+    return (PAGE_ALIAS[role] || {})[page] || page;
+  }
+
   function initials(name) {
     const p = String(name || "TM").trim().split(/\s+/);
     return ((p[0] || "T")[0] + ((p[1] || p[0] || "M")[p[1] ? 0 : 1] || "")).toUpperCase();
@@ -152,6 +158,7 @@
   function renderNav(nav, user, page) {
     const role = user.role;
     const groups = v2Sections(role);
+    const activeId = resolveActive(role, page, groups);
     const meta = typeof tmGetNavMeta === "function" ? tmGetNavMeta() : {};
     const profileHref = (HOME[role] || "/") + "#profile";
     const subLabel = meta.sub_label || HOME_LABEL[role] || "Workspace";
@@ -161,7 +168,7 @@
         <div class="sb-text"><p class="sb-brand-title">TaskMeet</p><p class="sb-brand-sub">${escapeHtml(subLabel)}</p></div>
       </div>
       <nav class="sb-nav" aria-label="Primary">
-        ${groups.map(g => `<div class="sb-section-label">${escapeHtml(g.label)}</div>${g.items.map(l => linkHtml(l, l.id === page, meta)).join("")}`).join("")}
+        ${groups.map(g => `<div class="sb-section-label">${escapeHtml(g.label)}</div>${g.items.map(l => linkHtml(l, l.id === activeId, meta)).join("")}`).join("")}
         <div id="tm-page-nav"></div>
       </nav>
       <div class="sb-footer">
