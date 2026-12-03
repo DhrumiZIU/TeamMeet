@@ -254,7 +254,7 @@ function renderProfileView(containerId, user, driftHealth, callbacks = {}) {
       <div style="display:flex;gap:0.5rem;flex-wrap:wrap">
         <button class="btn btn-dark btn-sm" onclick="vmProfileAddSample()">+ Add Extra Mic Sample</button>
         <button class="btn btn-amber btn-sm" onclick="vmProfileOpenReRecord()">Re-record Voice</button>
-      </div>` : `<span class="badge badge-stone">View-Only Profile · Password Change Allowed</span>`}
+      </div>` : (user.voice_registered ? `<span class="badge badge-stone">View-Only Profile · Password Change Allowed</span>` : `<div style="display:flex;gap:0.5rem;flex-wrap:wrap;align-items:center"><span class="badge badge-stone">View-Only Profile · Password Change Allowed</span><a class="btn btn-primary btn-sm" href="/pages/enroll.html" style="text-decoration:none">🎙 Enroll Your Voice →</a></div>`)}
     </section>
 
     <div class="profile-grid">
@@ -387,6 +387,26 @@ function renderProfileView(containerId, user, driftHealth, callbacks = {}) {
           <button class="btn btn-orange btn-sm" onclick="vmSaveWeeklyReview()">Save Weekly Self-Review</button>
         </div>
       </section>
+
+      ${isEmp ? `
+      <!-- Privacy & Your Data (merged into Profile for employees) -->
+      <section class="card" style="grid-column:1/-1">
+        <div class="card-header">
+          <h3 class="card-title">Privacy &amp; Your Data</h3>
+          <span class="badge badge-stone">Stored Only On Company Systems</span>
+        </div>
+        <p style="margin:0 0 0.85rem;font-size:0.86rem;color:var(--ink-muted);line-height:1.55">
+          Voice recognition and speech-to-text run on your company's own systems — nothing is sent to outside services.
+          Recordings are deleted right after processing; only an encrypted voice profile is kept so the app can recognise you.
+        </p>
+        <div style="background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:0.75rem 0.9rem;font-size:0.82rem;margin-bottom:1rem">
+          <div><b>Data kept for:</b> up to 3 years, then deleted automatically</div>
+          <div style="margin-top:0.3rem;color:var(--ink-muted)">Your enrolled voice profile can only be changed or removed by an administrator.</div>
+        </div>
+        <div style="display:flex;gap:0.55rem;flex-wrap:wrap">
+          <button class="btn btn-primary btn-sm" onclick="vmExportPrivacyJson()">Download My Data</button>
+        </div>
+      </section>` : ""}
     </div>
   `;
 
@@ -500,10 +520,27 @@ async function renderSettingsView(containerId, user, sysSettings, callbacks = {}
     } catch (_) {}
   }
 
+  const isEmpSettings = user && user.role === "employee";
   el.innerHTML = `
+    ${isEmpSettings && user.non_voice_method ? `
+    <section class="card" style="margin-bottom:1.25rem;border-left:4px solid #EE7C53;background:rgba(238,124,83,0.07)">
+      <div style="display:flex;align-items:center;gap:1rem;flex-wrap:wrap">
+        <div style="flex:1;min-width:200px">
+          <div style="display:flex;align-items:center;gap:0.5rem;margin-bottom:0.3rem">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#EE7C53" stroke-width="2"><path d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3z"/><path d="M19 10v2a7 7 0 01-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+            <b style="color:#EE7C53">Voice Not Enrolled</b>
+          </div>
+          <p style="margin:0;font-size:0.84rem;color:var(--ink-muted)">
+            You are signed in using a PIN. Enroll your voice to enable attendance check-in and stand-up participation.
+            Once enrolled, this prompt will not appear again.
+          </p>
+        </div>
+        <a class="btn btn-primary" href="/pages/enroll.html" style="text-decoration:none;white-space:nowrap">🎙 Enroll Voice Now →</a>
+      </div>
+    </section>` : ""}
     <div class="grid-2" style="margin-bottom:1.25rem">
       <!-- Personal Audio & Workspace Preferences -->
-      <section class="card" style="margin-bottom:0">
+      <section class="card" style="margin-bottom:0;${isEmpSettings ? "display:none" : ""}">
         <div class="card-header">
           <h3 class="card-title">Personal Workspace &amp; Audio Preferences</h3>
           <span class="badge badge-emerald">Saved Per User</span>
@@ -568,7 +605,7 @@ async function renderSettingsView(containerId, user, sysSettings, callbacks = {}
       </section>
 
       <!-- Privacy Controls -->
-      <section class="card" style="margin-bottom:0">
+      <section class="card" style="margin-bottom:0${isEmpSettings ? ";grid-column:1/-1" : ""}">
         <div class="card-header">
           <h3 class="card-title">Privacy &amp; Your Data</h3>
           <span class="badge badge-stone">Stored Only On Company Systems</span>
@@ -654,7 +691,7 @@ async function renderSettingsView(containerId, user, sysSettings, callbacks = {}
     </section>` : ""}
 
     <!-- Admin-Controlled Live Meeting Voice Features (Applies when Manager starts a meeting) -->
-    <section class="card" id="settings-live-voice-controls" style="margin-top:1.25rem;border-top:4px solid var(--coral)">
+    <section class="card" id="settings-live-voice-controls" style="margin-top:1.25rem;border-top:4px solid var(--coral);${isEmpSettings ? 'display:none' : ''}">
       <div class="card-header">
         <div>
           <h3 class="card-title">Live Meeting Voice Automation (Admin Toggle → Applies to Manager)</h3>
@@ -779,7 +816,12 @@ async function renderSettingsView(containerId, user, sysSettings, callbacks = {}
               </div>
             </div>
             <label class="field-label">Initial Password</label>
-            <input class="input" id="set-add-pw" type="password" value="User@1234!" autocomplete="new-password" style="margin-bottom:0.75rem"/>
+            <div class="tm-pw-wrap" style="margin-bottom:0.75rem">
+              <input class="input" id="set-add-pw" type="password" value="User@1234!" autocomplete="new-password"/>
+              <button type="button" class="tm-eye-btn" onclick="const p=document.getElementById('set-add-pw');p.type=p.type==='password'?'text':'password';" title="Show / Hide password" aria-label="Show or hide password">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+              </button>
+            </div>
             <button class="btn btn-primary btn-sm" id="btn-set-add-member" onclick="vmSettingsAddMember()">
               ${user.role === "manager" ? "+ Add Employee" : "+ Add Team Member"}
             </button>

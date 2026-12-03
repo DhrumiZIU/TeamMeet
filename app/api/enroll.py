@@ -353,6 +353,7 @@ async def complete_enrollment(
     user.voice_registered = True
     user.enrollment_step = total_samples
     user.last_re_enroll_at = utcnow()
+    user.non_voice_method = None  # clear PIN fallback once real voice is enrolled
 
     await write_audit(
         db,

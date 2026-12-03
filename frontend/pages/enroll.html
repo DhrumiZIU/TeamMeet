@@ -426,7 +426,7 @@ async function submitNonVoice() {
   if (!r.ok) { clearAuth(); window.location.href = "/"; return; }
   currentUser = await r.json();
   document.getElementById("user-pill").textContent = `${currentUser.full_name} · ${currentUser.role}`;
-  if (currentUser.voice_registered || currentUser.non_voice_method) {
+  if (currentUser.voice_registered && !currentUser.non_voice_method) {
     window.location.replace(_destByRole(currentUser.role));
     return;
   }
