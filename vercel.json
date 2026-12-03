@@ -1,52 +1,299 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
-  "installCommand": "echo 'TaskMeet: no install step (static frontend, no bundler)'",
+  "installCommand": "echo 'TaskMeet: frontend needs no install (no bundler)'",
   "buildCommand": "bash scripts/vercel-build.sh",
   "outputDirectory": "frontend",
   "trailingSlash": false,
+  "rewrites": [
+    {
+      "source": "/openapi.json",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/admin",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/admin/:path*",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/analytics",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/analytics/:path*",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/attendance",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/attendance/:path*",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/audit-log",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/audit-log/:path*",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/auth",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/auth/:path*",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/challenge",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/challenge/:path*",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/config",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/config/:path*",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/docs",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/docs/:path*",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/enroll",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/enroll/:path*",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/health",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/health/:path*",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/identify",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/identify/:path*",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/integrations",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/integrations/:path*",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/live",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/live/:path*",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/me",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/me/:path*",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/meetings",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/meetings/:path*",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/mywork",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/mywork/:path*",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/notifications",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/notifications/:path*",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/privacy",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/privacy/:path*",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/redoc",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/redoc/:path*",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/settings",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/settings/:path*",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/tasks",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/tasks/:path*",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/users",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/users/:path*",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/verify",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/verify/:path*",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/voice",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/voice/:path*",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/voice-admin",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/voice-admin/:path*",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/workspace",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/workspace/:path*",
+      "destination": "/api/index"
+    }
+  ],
+  "functions": {
+    "api/index.py": {
+      "memory": 1024,
+      "maxDuration": 30
+    }
+  },
   "headers": [
     {
       "source": "/(.*)",
       "headers": [
-        { "key": "X-Content-Type-Options", "value": "nosniff" },
-        { "key": "X-Frame-Options", "value": "DENY" },
-        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
-        { "key": "Permissions-Policy", "value": "microphone=(self), camera=(), geolocation=()" },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "microphone=(self), camera=(), geolocation=()"
+        },
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https: wss:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+          "value": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
         }
       ]
     },
     {
       "source": "/(.*)\\.html",
       "headers": [
-        { "key": "Cache-Control", "value": "no-store, no-cache, must-revalidate" }
+        {
+          "key": "Cache-Control",
+          "value": "no-store, no-cache, must-revalidate"
+        }
       ]
     },
     {
       "source": "/",
       "headers": [
-        { "key": "Cache-Control", "value": "no-store, no-cache, must-revalidate" }
+        {
+          "key": "Cache-Control",
+          "value": "no-store, no-cache, must-revalidate"
+        }
       ]
     },
     {
       "source": "/js/config.js",
       "headers": [
-        { "key": "Cache-Control", "value": "no-store, no-cache, must-revalidate" }
+        {
+          "key": "Cache-Control",
+          "value": "no-store, no-cache, must-revalidate"
+        }
       ]
     },
     {
       "source": "/css/(.*)",
       "headers": [
-        { "key": "Cache-Control", "value": "public, max-age=604800" }
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=604800"
+        }
       ]
     },
     {
       "source": "/vendor/(.*)",
       "headers": [
-        { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
       ]
     }
   ]

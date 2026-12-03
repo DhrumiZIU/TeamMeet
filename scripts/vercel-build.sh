@@ -18,7 +18,11 @@ if [ ! -f "$CONFIG" ]; then
   exit 1
 fi
 
-if [ -z "${TM_API_BASE:-}" ]; then
+if [ -n "${TM_SAME_ORIGIN:-}" ]; then
+  # The API is served by api/index.py on this same deployment, so config.js
+  # must keep its empty base and use relative paths. Nothing to inject.
+  echo "TaskMeet: same-origin API (api/index.py) - config.js left at relative paths."
+elif [ -z "${TM_API_BASE:-}" ]; then
   echo ""
   echo "  ============================================================"
   echo "   WARNING: TM_API_BASE is not set."

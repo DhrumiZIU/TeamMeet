@@ -1,0 +1,221 @@
+"""
+api/index.py
+TaskMeet API as a Vercel Python serverless function.
+
+This serves the non-voice half of TaskMeet — auth, tasks, users, meetings,
+workspace, mywork, settings, analytics, audit — from the same origin as the
+static frontend, so the browser needs no CORS and no API base URL.
+
+What is deliberately NOT here
+-----------------------------
+Voice enrollment, speaker identification and the /live WebSocket. They need
+torch (635 MB installed) against a 250 MB function limit, and Vercel functions
+cannot hold a WebSocket open. Those routes answer 503 with an explanation
+rather than 404, so the cause is visible in the browser's network tab instead
+of looking like a missing endpoint. Running them requires the container
+backend (see Dockerfile / render.yaml).
+
+Storage
+-------
+Vercel's filesystem is read-only except /tmp, which is per-instance and
+cleared when the instance recycles. The database therefore lives in /tmp and
+is recreated on each cold start, with the admin account re-seeded, so
+VM_ADMIN_USERNAME / VM_ADMIN_PASSWORD always work. Data written through the
+app does NOT survive a cold start. Set VM_DATABASE_URL to a Postgres URL
+(Neon, Supabase, Vercel Postgres) for real persistence; nothing else needs to
+change.
+"""
+import os
+
+# ---------------------------------------------------------------------------
+# Environment must be set BEFORE importing anything under app.*, because
+# app/db/session.py reads VM_DATABASE_URL and builds the engine at import time.
+# ---------------------------------------------------------------------------
+_TMP_DIR = "/tmp/taskmeet"
+os.makedirs(_TMP_DIR, exist_ok=True)
+os.makedirs(f"{_TMP_DIR}/temp", exist_ok=True)
+os.makedirs(f"{_TMP_DIR}/backups", exist_ok=True)
+
+# Four slashes: scheme:/// + absolute /tmp/... path
+os.environ.setdefault("VM_DATABASE_URL", f"sqlite+aiosqlite:////{_TMP_DIR.lstrip('/')}/taskmeet.db")
+os.environ.setdefault("VM_SKIP_MODEL_WARMUP", "1")   # no model loading in a function
+os.environ.setdefault("HF_HOME", f"{_TMP_DIR}/hf")
+# VM_SECRET_KEY and VM_ENCRYPTION_KEY are deliberately NOT defaulted: a blank
+# signing key would quietly issue forgeable tokens. They must be set as Vercel
+# environment variables, and the app should fail loudly if they are missing.
+
+import importlib
+import logging
+
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
+
+from app.config.settings import get_strings
+
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger("taskmeet.serverless")
+
+# ---------------------------------------------------------------------------
+# Routes that cannot work in a serverless function.
+# ---------------------------------------------------------------------------
+VOICE_ONLY_PREFIXES = (
+    "/enroll",
+    "/identify",
+    "/challenge",
+    "/live",
+    "/voice-admin",
+    "/voice",
+)
+
+_VOICE_UNAVAILABLE = {
+    "detail": (
+        "Voice features are unavailable on this deployment. Speaker "
+        "recognition needs PyTorch (635 MB) and the live stand-up needs a "
+        "WebSocket, neither of which fits a serverless function. Deploy the "
+        "container backend (Dockerfile / render.yaml) and point the frontend "
+        "at it to enable them."
+    ),
+    "code": "voice_requires_container_backend",
+}
+
+# Routers that import without the ML stack. 'live' is excluded entirely: it
+# needs sklearn and a persistent WebSocket.
+_ROUTER_MODULES = (
+    "health", "auth", "attendance", "analytics", "tasks", "users",
+    "privacy", "audit", "settings", "integrations", "notifications",
+    "security_admin", "workspace", "meetings", "mywork", "admin_ops",
+)
+
+app = FastAPI(
+    title="TaskMeet API (serverless)",
+    description="Non-voice TaskMeet API, served same-origin with the frontend.",
+    docs_url="/docs",
+    redoc_url="/redoc",
+)
+
+
+@app.middleware("http")
+async def serverless_guards(request: Request, call_next):
+    """Short-circuit voice routes, then add security headers."""
+    path = request.url.path or ""
+    if any(path.startswith(p) for p in VOICE_ONLY_PREFIXES):
+        return JSONResponse(status_code=503, content=_VOICE_UNAVAILABLE)
+
+    await _ensure_db_ready()
+
+    response = await call_next(request)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    response.headers["X-TaskMeet-Backend"] = "vercel-serverless"
+    return response
+
+
+# ---------------------------------------------------------------------------
+# One-time initialisation per instance.
+#
+# Vercel's Python runtime does not reliably emit ASGI lifespan events, so the
+# database is prepared on the first request instead of at startup. The flag
+# makes later requests on the same warm instance skip straight through.
+# ---------------------------------------------------------------------------
+_db_ready = False
+
+
+async def _ensure_db_ready() -> None:
+    global _db_ready
+    if _db_ready:
+        return
+
+    from app.db.session import init_db
+    await init_db()
+    await _seed_admin()
+    _db_ready = True
+    logger.info("serverless: database initialised and admin seeded")
+
+
+async def _seed_admin() -> None:
+    """
+    Create the first admin if the database has none.
+
+    Mirrors app/main.py's _seed_admin. It is reimplemented here rather than
+    imported because app.main pulls in the live router, and therefore sklearn
+    and torch, which this function must not depend on.
+    """
+    from sqlalchemy import select
+
+    from app.core.security.auth import hash_password
+    from app.db.models import RoleEnum, User
+    from app.db.session import AsyncSessionLocal
+
+    username = os.environ.get("VM_ADMIN_USERNAME", "admin")
+    password = os.environ.get("VM_ADMIN_PASSWORD", "Admin@1234!")
+    email = os.environ.get("VM_ADMIN_EMAIL", "admin@company.com")
+
+    async with AsyncSessionLocal() as db:
+        existing = await db.execute(select(User.id).where(User.role == RoleEnum.admin).limit(1))
+        if existing.scalar_one_or_none() is not None:
+            return
+        db.add(User(
+            username=username,
+            email=email,
+            full_name="System Administrator",
+            hashed_password=hash_password(password),
+            role=RoleEnum.admin,
+            voice_registered=True,     # admin bypasses voice enrollment
+            enrollment_step=6,
+        ))
+        await db.commit()
+        logger.info("serverless: seeded admin %r", username)
+
+
+# ---------------------------------------------------------------------------
+# Routers
+# ---------------------------------------------------------------------------
+_loaded, _skipped = [], []
+for _name in _ROUTER_MODULES:
+    try:
+        _mod = importlib.import_module(f"app.api.{_name}")
+    except ModuleNotFoundError as exc:
+        _skipped.append((_name, f"missing module: {exc.name}"))
+        continue
+    except Exception as exc:                      # noqa: BLE001 - keep booting
+        # A router that needs an absent dependency must not take down the
+        # whole API; the rest still serves.
+        _skipped.append((_name, f"{type(exc).__name__}: {exc}"))
+        continue
+    router = getattr(_mod, "router", None)
+    if router is None:
+        _skipped.append((_name, "no 'router' attribute"))
+        continue
+    app.include_router(router)
+    _loaded.append(_name)
+
+logger.info("serverless: routers loaded=%s skipped=%s", _loaded, _skipped)
+
+
+@app.get("/config/strings/{lang}.json")
+async def localized_strings(lang: str):
+    return get_strings(lang)
+
+
+@app.get("/api/_diag")
+async def diagnostics():
+    """Deployment self-check: which routers loaded and why any were skipped."""
+    return {
+        "backend": "vercel-serverless",
+        "routers_loaded": _loaded,
+        "routers_skipped": [{"module": m, "reason": r} for m, r in _skipped],
+        "voice_available": False,
+        "voice_prefixes_disabled": list(VOICE_ONLY_PREFIXES),
+        "database": (
+            "postgres" if "postgres" in os.environ.get("VM_DATABASE_URL", "")
+            else "sqlite in /tmp (ephemeral - resets on cold start)"
+        ),
+        "db_initialised": _db_ready,
+    }
+
+
+@app.exception_handler(Exception)
+async def unhandled(request: Request, exc: Exception):
+    logger.error("unhandled error on %s: %s", request.url.path, exc, exc_info=True)
+    return JSONResponse(status_code=500, content={"detail": "Internal server error"})

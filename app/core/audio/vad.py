@@ -8,7 +8,11 @@ from dataclasses import dataclass
 from typing import List, Dict
 
 import numpy as np
-import torch
+from app.core.lazy import lazy_module
+
+# Deferred: only detect_speech()/get_vad_model() need torch, but this
+# module is reached via preprocess by routers that never run VAD.
+torch = lazy_module("torch")
 
 from app.config.settings import get_config
 

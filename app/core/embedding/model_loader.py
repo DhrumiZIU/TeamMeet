@@ -11,12 +11,29 @@ import threading
 import time
 from typing import Optional
 
-import torch
-import torchaudio
+from app.core.lazy import lazy_module
 
-# Compatibility shim: torchaudio >= 2.9 removed list_audio_backends(), which speechbrain 1.x checks on import.
-if not hasattr(torchaudio, "list_audio_backends"):
-    torchaudio.list_audio_backends = lambda: ["soundfile"]
+# Deferred so that get_model_health() -- which only reads counters -- can be
+# imported by the health endpoint without loading ~250 MB of torch.
+torch = lazy_module("torch")
+torchaudio = lazy_module("torchaudio")
+
+_compat_applied = False
+
+
+def _ensure_torchaudio_compat() -> None:
+    """
+    torchaudio >= 2.9 removed list_audio_backends(), which speechbrain 1.x
+    probes on import. This ran at module scope before, but hasattr() on the
+    lazy proxy would defeat the deferral, so it now runs immediately before
+    the first speechbrain import instead.
+    """
+    global _compat_applied
+    if _compat_applied:
+        return
+    if not hasattr(torchaudio, "list_audio_backends"):
+        torchaudio.list_audio_backends = lambda: ["soundfile"]
+    _compat_applied = True
 
 from app.config.settings import get_config, resolve_path
 
@@ -66,6 +83,7 @@ def get_ecapa_model():
         with _lock:
             if _ecapa_model is None:
                 t0 = time.perf_counter()
+                _ensure_torchaudio_compat()
                 from speechbrain.inference.speaker import EncoderClassifier
 
                 cfg = get_config()["embedding"]
@@ -101,6 +119,7 @@ def get_fusion_model():
     if _xvect_model is None:
         with _lock:
             if _xvect_model is None:
+                _ensure_torchaudio_compat()
                 from speechbrain.inference.speaker import EncoderClassifier
 
                 source = cfg.get("fusion_model", "speechbrain/spkrec-xvect-voxceleb")

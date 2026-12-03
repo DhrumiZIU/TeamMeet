@@ -7,7 +7,10 @@ from dataclasses import dataclass
 from typing import List, Optional, Tuple
 
 import numpy as np
-import torch
+from app.core.lazy import lazy_module
+
+# Deferred: ~250 MB of RSS that only the embedding functions below need.
+torch = lazy_module("torch")
 
 from app.config.settings import get_config
 from app.core.embedding.model_loader import get_ecapa_model, get_fusion_model

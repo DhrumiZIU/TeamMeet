@@ -11,8 +11,13 @@ import tempfile
 from typing import Tuple
 
 import numpy as np
-import soundfile as sf
-from scipy import signal
+from app.core.lazy import lazy_module
+
+# Deferred: libsndfile is only needed when audio is actually decoded, and
+# find_ffmpeg()/secure_delete() are imported by routers that never decode.
+sf = lazy_module("soundfile")
+# Deferred: scipy is 99 MB and only resample_poly() below needs it.
+signal = lazy_module("scipy.signal")
 
 from app.config.settings import get_config, resolve_path
 
