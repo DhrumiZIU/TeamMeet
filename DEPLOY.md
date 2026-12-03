@@ -178,9 +178,56 @@ To point a local frontend at a remote API without rebuilding, append
 | Voice profiles unreadable after redeploy | `VM_ENCRYPTION_KEY` changed | Restore the original key. There is no other recovery. |
 | Enrollments vanish after redeploy | Disk not mounted at `/app/data` | Check the disk in the Render dashboard. |
 
-## Alternative: one host, no split
+## Run the whole thing locally: `docker compose up`
 
-If the Vercel split is not worth the wiring, the included `Dockerfile` serves
-the frontend *and* the API from a single container — `app/main.py` already
-mounts `frontend/` at `/`. Deploy just that one service to Render, Railway or
-Fly, skip Steps 2 and 3 entirely, and no CORS configuration is needed.
+This is the only configuration where **every** feature works, and it needs no
+hosting account:
+
+```bash
+cp .env.example .env     # fill in VM_SECRET_KEY and VM_ENCRYPTION_KEY
+docker compose up --build
+open http://localhost:8000
+```
+
+Sign in with `VM_ADMIN_USERNAME` / `VM_ADMIN_PASSWORD` (default
+`admin` / `Admin@1234!`).
+
+[`docker-compose.yml`](docker-compose.yml) brings up two services:
+
+| | |
+|---|---|
+| `api` | The whole app on Python **3.12**, frontend and API on one origin |
+| `db` | Postgres 16, so created users and tasks persist |
+
+The first build pulls ~1 GB of CPU-only PyTorch, so allow 10–20 minutes. The
+first start then downloads the Silero VAD and ECAPA-TDNN weights into the
+`modelcache` volume; later starts reuse them.
+
+### Why Python 3.12 specifically
+
+`faster-whisper` and `onnxruntime` publish **no wheels for Python 3.15**. On a
+3.15 interpreter the voice features cannot run at all, whatever else is
+configured. The container pins 3.12, where every voice package has a
+`manylinux_2_28` wheel — which `python:3.12-slim` (Debian bookworm, glibc 2.36)
+satisfies.
+
+### What this gets you that serverless cannot
+
+| Feature | Vercel serverless | This container |
+|---|---|---|
+| Login, tasks, users, meetings | yes | yes |
+| Created data persists | **no** — `/tmp` is per-instance | yes, in Postgres |
+| Session revocation | no — stateless tokens | yes, database-backed |
+| Voice enrollment / speaker ID | **no** — torch is 636 MB vs a 250 MB cap | **yes** |
+| Live stand-up `/live` | **no** — no WebSocket support | **yes** |
+| 7 PM stand-up scheduler | **no** — no always-on process | **yes** |
+
+## Deploying that same container
+
+Any host that runs a container works, with no code changes: Render (see
+[`render.yaml`](render.yaml)), Railway, Fly.io, or a plain VM. Point it at the
+`Dockerfile`, give it a Postgres URL in `VM_DATABASE_URL` (or a persistent disk
+at `/app/data` for SQLite), and set the secrets from `.env.example`.
+
+Budget about **2 GB of RAM**: torch, ECAPA-TDNN and faster-whisper together
+measured ~700 MB–1 GB resident, so a 512 MB free instance will be killed.

@@ -13,6 +13,9 @@ sqlalchemy[asyncio]>=2.0.30
 greenlet>=3.0
 alembic>=1.13.1
 aiosqlite>=0.20.0
+# Postgres driver. Needed whenever VM_DATABASE_URL is a postgresql+asyncpg://
+# URL, which is how docker-compose.yml and any shared-database deployment run.
+asyncpg>=0.29.0
 
 # --- Auth & Security ---
 passlib[bcrypt]>=1.7.4

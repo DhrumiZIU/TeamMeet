@@ -1,0 +1,90 @@
+# ============================================================================
+# docker-compose.yml — the whole of TaskMeet, integrated, on one URL
+# ----------------------------------------------------------------------------
+# Brings up everything the Vercel deployment cannot:
+#
+#   * frontend and API on a single origin (http://localhost:8000), because
+#     app/main.py mounts frontend/ at "/" — no CORS, no API base URL
+#   * Postgres, so created users and tasks persist instead of vanishing
+#   * the full voice stack on Python 3.12, where faster-whisper and
+#     onnxruntime have wheels (they have none for Python 3.15)
+#   * a real WebSocket for /live, and the stand-up/security schedulers
+#
+# Usage:
+#   cp .env.example .env     # then fill in the two keys it names
+#   docker compose up --build
+#   open http://localhost:8000
+#
+# The first build downloads ~1 GB of CPU-only PyTorch, so allow 10-20 minutes.
+# The first start then fetches the Silero VAD and ECAPA-TDNN weights into the
+# model-cache volume; later starts reuse them.
+# ============================================================================
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: taskmeet
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-taskmeet_local_dev}
+      POSTGRES_DB: taskmeet
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      # The API must not start migrating before Postgres accepts connections.
+      test: ["CMD-SHELL", "pg_isready -U taskmeet -d taskmeet"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8000:8000"
+    environment:
+      # ---- Database ---------------------------------------------------
+      # Shared Postgres, so sessions and data survive restarts. This is what
+      # the serverless deployment could not provide.
+      VM_DATABASE_URL: postgresql+asyncpg://taskmeet:${POSTGRES_PASSWORD:-taskmeet_local_dev}@db:5432/taskmeet
+
+      # ---- Secrets ----------------------------------------------------
+      # Taken from your .env. VM_ENCRYPTION_KEY must be a Fernet key, and
+      # changing it makes every enrolled voice profile unreadable.
+      VM_SECRET_KEY: ${VM_SECRET_KEY:?set VM_SECRET_KEY in .env}
+      VM_ENCRYPTION_KEY: ${VM_ENCRYPTION_KEY:?set VM_ENCRYPTION_KEY in .env}
+
+      # ---- First admin ------------------------------------------------
+      VM_ADMIN_USERNAME: ${VM_ADMIN_USERNAME:-admin}
+      VM_ADMIN_PASSWORD: ${VM_ADMIN_PASSWORD:-Admin@1234!}
+      VM_ADMIN_EMAIL: ${VM_ADMIN_EMAIL:-admin@company.com}
+
+      # ---- Host / origin ----------------------------------------------
+      # Same origin, so no CORS entry is needed; just trust the host header.
+      VM_ALLOWED_HOSTS: localhost,127.0.0.1,0.0.0.0,api
+
+      # Sessions are validated against Postgres here, so full revocation
+      # works and tokens keep their normal 15-minute lifetime. The stateless
+      # fallback is deliberately NOT enabled.
+      PYTHONUNBUFFERED: "1"
+    volumes:
+      # Model weights and generated files. Keeping this out of the image means
+      # ECAPA and Whisper download once rather than on every rebuild.
+      - modelcache:/app/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8000/health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      # Generous: the first start downloads model weights before serving.
+      start_period: 300s
+
+volumes:
+  pgdata:
+  modelcache:
