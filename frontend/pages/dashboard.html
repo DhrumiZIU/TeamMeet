@@ -41,14 +41,8 @@ table.data-table tr:hover td { background: var(--bg-subtle); }
         <span class="sb-text">My Work Tasks</span>
         <span class="sb-badge" id="sb-open-tasks">0</span>
       </button>
-      <button class="sb-link" id="nav-summaries" onclick="switchSection('summaries')">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
-        <span class="sb-text">Daily Reports &amp; Feedback</span>
-      </button>
-      <button class="sb-link" id="nav-askai" onclick="switchSection('askai')">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
-        <span class="sb-text">Ask-AI Assistant</span>
-      </button>
+
+
 
       <div class="sb-section-label">Meetings</div>
       <a class="sb-link" href="/pages/meetings.html">
@@ -144,72 +138,7 @@ table.data-table tr:hover td { background: var(--bg-subtle); }
           <div class="kpi-card emerald" style="cursor:pointer" onclick="switchSection('tasks')"><div class="kpi-label">Completed</div><div class="kpi-val" id="kpi-done">0</div></div>
         </section>
 
-        <!-- Send Daily Task / Work Update to Manager -->
-        <section class="voice-hub" id="emp-send-update-card">
-          <div class="card-header" style="margin-bottom:0.85rem">
-            <div>
-              <div style="display:flex;gap:0.45rem;align-items:center;flex-wrap:wrap;margin-bottom:0.25rem">
-                <h2 style="margin:0;font-size:1.14rem">Send Task &amp; Work Update to Manager</h2>
-                <span class="badge badge-terra">Direct to Manager</span>
-              </div>
-              <p class="muted" style="margin:0">
-                Couldn't attend the 7:00 PM stand-up or completed a task? Enter what you did and send a message directly to your Manager.
-              </p>
-            </div>
-            <div style="display:flex;gap:0.45rem;align-items:center;flex-wrap:wrap">
-              <button class="btn btn-dark btn-sm" onclick="switchSection('tasks')">My Work Tasks</button>
-              <button class="btn btn-amber btn-sm" onclick="switchSection('summaries')">Sent Reports</button>
-            </div>
-          </div>
-
-          <div class="grid-2" style="gap:0.65rem;margin-bottom:0.65rem">
-            <div style="grid-column:span 1">
-              <label class="field-label">Task Completed / Worked On</label>
-              <input class="input" id="emp-upd-task" placeholder="e.g. Fixed CSV export; Tested login page"/>
-            </div>
-            <div style="display:grid;grid-template-columns:1fr 1fr 100px;gap:0.5rem">
-              <div>
-                <label class="field-label">Task Status</label>
-                <select class="input" id="emp-upd-status">
-                  <option value="Completed" selected>Completed</option>
-                  <option value="In Progress">In Progress</option>
-                  <option value="Pending">Pending</option>
-                </select>
-              </div>
-              <div>
-                <label class="field-label">Project</label>
-                <input class="input" id="emp-upd-project" value="General" placeholder="General"/>
-              </div>
-              <div>
-                <label class="field-label">Mins</label>
-                <input class="input" id="emp-upd-mins" type="number" min="0" max="720" placeholder="60"/>
-              </div>
-            </div>
-          </div>
-
-          <div style="margin-bottom:0.65rem">
-            <label class="field-label">Message / Update for Manager (e.g. Missed Meeting Update)</label>
-            <textarea class="input" id="emp-upd-msg" rows="2" placeholder="Write what task you did, progress details, or a missed-meeting message so your Manager sees it immediately…"></textarea>
-          </div>
-
-          <div class="grid-2" style="gap:0.65rem;margin-bottom:0.85rem">
-            <div>
-              <label class="field-label">Pending / Tomorrow's Plan (Optional)</label>
-              <input class="input" id="emp-upd-pending" placeholder="e.g. Deploying staging build tomorrow"/>
-            </div>
-            <div>
-              <label class="field-label">Blockers / Help Needed (Optional)</label>
-              <input class="input" id="emp-upd-blockers" placeholder="e.g. Waiting for API staging key"/>
-            </div>
-          </div>
-
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:0.6rem;flex-wrap:wrap">
-            <span style="font-size:0.78rem;color:var(--ink-muted)">Creates a task entry and notifies your Manager &amp; shows on their Daily Reports board.</span>
-            <button class="btn btn-primary" id="btn-emp-upd-send" onclick="submitEmployeeWorkUpdate('emp-upd')">Send Task &amp; Update to Manager →</button>
-          </div>
-        </section>
-
-        <!-- Employee Read-Only Review & Approval Card (Summary Editing Restricted to Manager) -->
+                        <!-- Employee Read-Only Review & Approval Card (Summary Editing Restricted to Manager) -->
         <section class="card" id="latest-summary-card" style="display:none;border-top:4px solid var(--coral)">
           <div class="card-header">
             <div>
@@ -299,30 +228,8 @@ table.data-table tr:hover td { background: var(--bg-subtle); }
         </section>
       </div>
 
-      <!-- SECTION 5: ASK-AI PERSONAL ASSISTANT -->
-      <div id="section-askai" class="section-panel">
-        <section class="card">
-          <div class="card-header">
-            <div>
-              <h3 class="card-title">Personal Ask-AI Assistant (Local · Role-Scoped)</h3>
-              <p style="margin:0.15rem 0 0;font-size:0.82rem;color:var(--ink-muted)">Ask in text or voice — strictly scoped to your own tasks and reports.</p>
-            </div>
-            <span class="badge badge-stone">Zero Cloud · Private</span>
-          </div>
-          <div style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-bottom:0.85rem">
-            <input class="input" id="emp-ask-input" placeholder="e.g. What is due today? What did I complete this week?" style="flex:1;min-width:220px" onkeydown="if(event.key==='Enter'){event.preventDefault();askPersonalAI();}"/>
-            <button class="btn btn-primary" onclick="askPersonalAI()">Ask AI</button>
-            <button class="btn btn-orange" id="btn-emp-ask-voice" onclick="startEmpAskVoice()">Speak Question</button>
-            <button class="btn btn-amber" id="btn-emp-ask-stop" style="display:none" onclick="stopEmpAskVoice()">Stop Voice</button>
-          </div>
-          <div style="display:flex;gap:0.4rem;flex-wrap:wrap;margin-bottom:1rem">
-            <button class="btn btn-ghost btn-sm" onclick="quickEmpAsk('What are my pending tasks?')">Pending tasks?</button>
-            <button class="btn btn-ghost btn-sm" onclick="quickEmpAsk('What are my blockers?')">Any blockers?</button>
-            <button class="btn btn-ghost btn-sm" onclick="quickEmpAsk('What did I complete?')">Completed work?</button>
-          </div>
-          <div id="emp-ask-out" style="display:none;background:var(--bg);border:1px solid var(--border-strong);border-left:4px solid var(--emerald);border-radius:10px;padding:1rem;font-size:0.9rem;white-space:pre-wrap"></div>
-        </section>
-      </div>
+      <!-- SECTION 5: ASK-AI (hidden panel kept for JS compatibility) -->
+      <div id="section-askai" class="section-panel" style="display:none!important"></div>
 
       <!-- SECTION 6: PROFILE -->
       <div id="section-profile" class="section-panel"></div>
@@ -1072,5 +979,165 @@ async function doReRecord() {
   tmMaybeShowFirstTimeGuide();
 })();
 </script>
+
+<!-- ── Floating Ask-AI Chatbot Widget ───────────────────────────── -->
+<style>
+#ai-fab {
+  position: fixed; bottom: 1.5rem; right: 1.5rem; z-index: 9999;
+  width: 56px; height: 56px; border-radius: 50%;
+  background: linear-gradient(135deg, #EE7C53, #A3492F);
+  border: none; cursor: pointer;
+  box-shadow: 0 4px 18px rgba(238,124,83,0.45);
+  display: flex; align-items: center; justify-content: center;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+#ai-fab:hover { transform: scale(1.1); box-shadow: 0 6px 24px rgba(238,124,83,0.6); }
+#ai-fab svg { width: 26px; height: 26px; }
+
+#ai-chatbot {
+  position: fixed; bottom: 5.5rem; right: 1.5rem; z-index: 9998;
+  width: 370px; max-width: calc(100vw - 2rem);
+  background: var(--bg-solid); border: 1.5px solid var(--border-strong);
+  border-radius: 18px; box-shadow: 0 8px 40px rgba(0,0,0,0.35);
+  display: none; flex-direction: column; overflow: hidden;
+}
+#ai-chatbot.open { display: flex; }
+
+#ai-chat-header {
+  background: linear-gradient(135deg, #EE7C53 0%, #A3492F 100%);
+  padding: 0.8rem 1rem; display: flex; align-items: center;
+  justify-content: space-between; gap: 0.5rem;
+}
+#ai-chat-header span { font-weight: 700; font-size: 0.95rem; color: #fff; }
+#ai-chat-close {
+  background: rgba(255,255,255,0.18); border: none; color: #fff;
+  border-radius: 50%; width: 28px; height: 28px; cursor: pointer;
+  font-size: 1rem; display: flex; align-items: center; justify-content: center;
+}
+#ai-chat-close:hover { background: rgba(255,255,255,0.32); }
+
+#ai-chat-messages {
+  flex: 1; overflow-y: auto; padding: 0.85rem;
+  min-height: 220px; max-height: 320px;
+  display: flex; flex-direction: column; gap: 0.6rem;
+}
+.ai-msg { font-size: 0.85rem; line-height: 1.55; padding: 0.6rem 0.8rem;
+  border-radius: 12px; max-width: 90%; white-space: pre-wrap; }
+.ai-msg.bot { background: var(--bg-subtle); color: var(--ink);
+  border-bottom-left-radius: 4px; align-self: flex-start; }
+.ai-msg.user { background: #EE7C53; color: #fff;
+  border-bottom-right-radius: 4px; align-self: flex-end; }
+
+#ai-quick-btns {
+  display: flex; gap: 0.4rem; flex-wrap: wrap;
+  padding: 0 0.85rem 0.6rem;
+}
+#ai-quick-btns button {
+  font-size: 0.74rem; padding: 0.25rem 0.6rem;
+  border-radius: 999px; border: 1px solid var(--border-strong);
+  background: var(--bg-subtle); color: var(--ink-muted); cursor: pointer;
+}
+#ai-quick-btns button:hover { border-color: #EE7C53; color: #EE7C53; }
+
+#ai-chat-footer {
+  display: flex; gap: 0.4rem; padding: 0.75rem;
+  border-top: 1px solid var(--border);
+}
+#ai-chat-input {
+  flex: 1; border-radius: 10px; font-size: 0.85rem;
+  padding: 0.5rem 0.75rem; border: 1.5px solid var(--border-strong);
+  background: var(--bg); color: var(--ink);
+}
+#ai-chat-input:focus { outline: none; border-color: #EE7C53; }
+#ai-chat-send {
+  background: #EE7C53; border: none; color: #fff;
+  border-radius: 10px; padding: 0.5rem 0.9rem;
+  cursor: pointer; font-weight: 700; font-size: 0.85rem;
+}
+#ai-chat-send:hover { background: #d9693d; }
+</style>
+
+<!-- FAB toggle button -->
+<button id="ai-fab" onclick="tmToggleAIChat()" title="Ask-AI Assistant" aria-label="Open AI Assistant">
+  <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2">
+    <path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/>
+  </svg>
+</button>
+
+<!-- Chatbot drawer -->
+<div id="ai-chatbot">
+  <div id="ai-chat-header">
+    <div style="display:flex;align-items:center;gap:0.5rem">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+      <span>Ask-AI Assistant</span>
+    </div>
+    <button id="ai-chat-close" onclick="tmToggleAIChat()" aria-label="Close">✕</button>
+  </div>
+  <div id="ai-chat-messages">
+    <div class="ai-msg bot">Hi! Ask me anything about your tasks, deadlines, blockers or completed work.</div>
+  </div>
+  <div id="ai-quick-btns">
+    <button onclick="tmChatQuick('What are my pending tasks?')">Pending tasks?</button>
+    <button onclick="tmChatQuick('What did I complete?')">Completed work?</button>
+    <button onclick="tmChatQuick('Any blockers?')">Blockers?</button>
+    <button onclick="tmChatQuick('What is due today?')">Due today?</button>
+  </div>
+  <div id="ai-chat-footer">
+    <input id="ai-chat-input" placeholder="Ask anything about your work…"
+      onkeydown="if(event.key==='Enter'){event.preventDefault();tmChatSend();}"/>
+    <button id="ai-chat-send" onclick="tmChatSend()">Send</button>
+  </div>
+</div>
+
+<script>
+function tmToggleAIChat() {
+  const bot = document.getElementById("ai-chatbot");
+  bot.classList.toggle("open");
+  if (bot.classList.contains("open")) {
+    document.getElementById("ai-chat-input").focus();
+  }
+}
+
+function tmChatQuick(q) {
+  document.getElementById("ai-chat-input").value = q;
+  tmChatSend();
+}
+
+async function tmChatSend() {
+  const inp = document.getElementById("ai-chat-input");
+  const q = inp.value.trim();
+  if (!q) return;
+  inp.value = "";
+  const msgs = document.getElementById("ai-chat-messages");
+
+  // Add user bubble
+  const uBubble = document.createElement("div");
+  uBubble.className = "ai-msg user";
+  uBubble.textContent = q;
+  msgs.appendChild(uBubble);
+  msgs.scrollTop = msgs.scrollHeight;
+
+  // Thinking bubble
+  const thinking = document.createElement("div");
+  thinking.className = "ai-msg bot";
+  thinking.textContent = "Thinking…";
+  msgs.appendChild(thinking);
+  msgs.scrollTop = msgs.scrollHeight;
+
+  try {
+    const r = await apiFetch("/analytics/ask-ai", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ question: q }),
+    });
+    const d = await r.json();
+    thinking.textContent = r.ok ? (d.answer || d.detail || "No answer returned.") : (d.detail || "Error from AI.");
+  } catch (e) {
+    thinking.textContent = "Could not reach AI — check your connection.";
+  }
+  msgs.scrollTop = msgs.scrollHeight;
+}
+</script>
+
 </body>
 </html>
