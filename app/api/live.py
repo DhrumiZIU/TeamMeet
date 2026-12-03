@@ -573,8 +573,8 @@ async def live_speaker_stream(websocket: WebSocket):
     await websocket.accept()
     cfg = get_config()
     live_cfg = cfg.get("live", {})
-    win_sec = min(float(live_cfg.get("window_seconds", 4.0)), 3.0)
-    step_sec = min(float(live_cfg.get("step_seconds", 1.0)), 0.40)
+    win_sec = min(float(live_cfg.get("window_seconds", 4.0)), 2.8)
+    step_sec = min(float(live_cfg.get("step_seconds", 1.0)), 0.25)
     max_q = max(int(live_cfg.get("max_ws_queue", 64)), 64)
     interrupt_enabled = bool(live_cfg.get("interrupt_alert_enabled", False))
     interrupt_voice_name = str(live_cfg.get("interrupt_voice_name", "Flo (English (US))"))
@@ -603,7 +603,9 @@ async def live_speaker_stream(websocket: WebSocket):
         step_len = int(step_sec * target_sr)
         last_processed_samples = 0
         asr_buf = np.zeros(0, dtype=np.float32)
-        asr_task: Optional[asyncio.Task] = None
+        asr_queue: asyncio.Queue = asyncio.Queue(maxsize=8)
+        speech_started = False
+        noise_floor = 0.0028
         last_spk = {"speaker_id": None, "speaker_name": "Listening...", "confidence_pct": 0.0}
         live_transcript_parts: List[str] = []
         live_turns_by_speaker: Dict[str, dict] = {}
@@ -617,10 +619,18 @@ async def live_speaker_stream(websocket: WebSocket):
             nonlocal last_spk
             try:
                 phrase_rms = float(np.sqrt(np.mean(phrase ** 2)))
-                tr = await asyncio.to_thread(transcribe_to_english, normalize_loudness(phrase), target_sr, lang_hint)
+                tr = await asyncio.to_thread(
+                    transcribe_to_english,
+                    normalize_loudness(phrase),
+                    target_sr,
+                    lang_hint,
+                    None,
+                    None,
+                    True,
+                )
                 txt = (tr.english_text or "").strip()
-                # Ignore ultra-short fragments or Whisper quiet hallucinations
-                if len(txt) < 3 or (phrase_rms < 0.012 and txt.lower().strip(".!? ") in ("you", "thank you", "thanks")):
+                # Ignore ultra-short fragments or Whisper silence hallucinations
+                if len(txt) < 3 or (phrase_rms < 0.0030 and txt.lower().strip(".!? ") in ("you", "thank you", "thanks")):
                     return
 
                 spk_id = spk["speaker_id"] or last_spk.get("speaker_id")
@@ -636,11 +646,11 @@ async def live_speaker_stream(websocket: WebSocket):
                             spk_conf = max(spk_conf, 80.0)
                             last_spk = {"speaker_id": spk_id, "speaker_name": spk_name, "confidence_pct": spk_conf}
                 # Fallback: run stateless single-shot matcher on phrase audio if still unidentified
-                if not spk_id and templates and len(phrase) >= int(0.70 * target_sr):
+                if not spk_id and templates and len(phrase) >= int(0.55 * target_sr):
                     hp_phrase = _highpass_filter(phrase, sr=target_sr)
                     p_vad = await asyncio.to_thread(detect_speech, hp_phrase, target_sr, 0.34)
-                    if len(p_vad.speech_audio) >= int(0.60 * target_sr):
-                        p_q = evaluate_quality(hp_phrase, p_vad.speech_audio, p_vad.mask, sr=target_sr, min_speech_seconds=0.60)
+                    if len(p_vad.speech_audio) >= int(0.48 * target_sr):
+                        p_q = evaluate_quality(hp_phrase, p_vad.speech_audio, p_vad.mask, sr=target_sr, min_speech_seconds=0.48)
                         p_match = await asyncio.to_thread(
                             LiveSpeakerPipeline().evaluate_window,
                             p_vad.speech_audio,
@@ -686,6 +696,16 @@ async def live_speaker_stream(websocket: WebSocket):
             except Exception:
                 pass
 
+        async def _asr_worker():
+            while True:
+                item = await asr_queue.get()
+                if item is None:
+                    break
+                phrase, spk = item
+                await _emit_live_transcript(phrase, spk)
+
+        asr_worker_task = asyncio.create_task(_asr_worker())
+
         try:
             while True:
                 chunk = await audio_q.get()
@@ -693,31 +713,31 @@ async def live_speaker_stream(websocket: WebSocket):
                     break
                 ring = np.concatenate([ring, chunk])
                 asr_buf = np.concatenate([asr_buf, chunk])
-                # Tight 3.2s rolling acoustic buffer + 8s rolling buffer for Whisper
-                if len(ring) > int(target_sr * 3.2):
-                    ring = ring[-int(target_sr * 3.2):]
-                if len(asr_buf) > target_sr * 8:
-                    asr_buf = asr_buf[-target_sr * 8:]
+                # Tight 2.8s rolling acoustic buffer + 6s rolling buffer for live Whisper
+                if len(ring) > int(target_sr * 2.8):
+                    ring = ring[-int(target_sr * 2.8):]
+                if len(asr_buf) > target_sr * 6:
+                    asr_buf = asr_buf[-target_sr * 6:]
                 last_processed_samples += len(chunk)
 
-                if len(ring) >= int(0.75 * target_sr) and last_processed_samples >= step_len:
+                if len(ring) >= int(0.55 * target_sr) and last_processed_samples >= step_len:
                     last_processed_samples = 0
                     window = ring[-min(len(ring), win_len):]
                     hp_win = _highpass_filter(window, sr=target_sr)
                     vad = await asyncio.to_thread(detect_speech, hp_win, target_sr, 0.34)
-                    turn_speech = extract_latest_turn_audio(hp_win, vad, target_sr, pause_gap_sec=0.35)
-                    q_rep = evaluate_quality(hp_win, turn_speech, vad.mask, sr=target_sr, min_speech_seconds=0.60)
+                    turn_speech = extract_latest_turn_audio(hp_win, vad, target_sr, pause_gap_sec=0.30)
+                    q_rep = evaluate_quality(hp_win, turn_speech, vad.mask, sr=target_sr, min_speech_seconds=0.50)
 
                     win_rms = float(np.sqrt(np.mean(hp_win ** 2))) if len(hp_win) else 0.0
                     is_non_speech = (
-                        len(turn_speech) < int(0.60 * target_sr)
-                        or win_rms < 0.0022
+                        len(turn_speech) < int(0.50 * target_sr)
+                        or win_rms < 0.0018
                         or "SILENCE_ONLY" in q_rep.reason_codes
                     )
                     if is_non_speech:
                         silence_streak += 1
-                        full_win_silent = (not vad.segments) or (len(turn_speech) < int(0.25 * target_sr))
-                        if silence_streak >= 3 or (full_win_silent and win_rms < 0.003):
+                        full_win_silent = (not vad.segments) or (len(turn_speech) < int(0.22 * target_sr))
+                        if silence_streak >= 3 or (full_win_silent and win_rms < 0.0028):
                             voter.reset()
                             last_spk = {"speaker_id": None, "speaker_name": "Listening...", "confidence_pct": 0.0}
                             unknown_streak = 0
@@ -809,17 +829,57 @@ async def live_speaker_stream(websocket: WebSocket):
                                 "voice": interrupt_voice_name,
                             })
 
-                # Stream responsive live English text + live running summary every ~2.5s speech or natural pause
-                if (asr_task is None or asr_task.done()) and len(asr_buf) >= int(1.5 * target_sr):
-                    tail_len = min(len(asr_buf), int(0.55 * target_sr))
-                    tail_rms = float(np.sqrt(np.mean(asr_buf[-tail_len:] ** 2)))
-                    pause_ready = len(asr_buf) >= int(1.6 * target_sr) and tail_rms < 0.007
-                    window_ready = len(asr_buf) >= int(2.6 * target_sr)
-                    if pause_ready or window_ready:
+                # Instant VAD-guided speech detection + zero-drop utterance queue for real-time transcription
+                tail_len = min(len(asr_buf), int(0.32 * target_sr))
+                tail_rms = float(np.sqrt(np.mean(asr_buf[-tail_len:] ** 2))) if tail_len else 0.0
+                body_rms = float(np.sqrt(np.mean(asr_buf ** 2))) if len(asr_buf) else 0.0
+                body_peak = float(np.max(np.abs(asr_buf))) if len(asr_buf) else 0.0
+                pause_thresh = max(0.0030, min(0.011, noise_floor * 1.75))
+                has_voice = body_peak >= 0.009 and (
+                    body_rms >= max(0.0020, noise_floor * 1.35) or tail_rms >= pause_thresh
+                )
+
+                if not has_voice:
+                    if tail_rms > 0.0:
+                        noise_floor = 0.90 * noise_floor + 0.10 * min(tail_rms, 0.008)
+                    if speech_started and len(asr_buf) >= int(0.60 * target_sr):
                         phrase = asr_buf.copy()
                         asr_buf = np.zeros(0, dtype=np.float32)
-                        if float(np.sqrt(np.mean(phrase ** 2))) > 0.008:
-                            asr_task = asyncio.create_task(_emit_live_transcript(phrase, dict(last_spk)))
+                        speech_started = False
+                        if asr_queue.full():
+                            try:
+                                asr_queue.get_nowait()
+                            except asyncio.QueueEmpty:
+                                pass
+                        await asr_queue.put((phrase, dict(last_spk)))
+                    elif len(asr_buf) >= int(0.60 * target_sr):
+                        # Trim dead leading silence while keeping a 0.16s pre-roll so word onset isn't clipped
+                        asr_buf = asr_buf[-int(0.16 * target_sr):]
+                        speech_started = False
+                else:
+                    if not speech_started:
+                        speech_started = True
+                        try:
+                            await websocket.send_json({
+                                "type": "listening_state",
+                                "speaking": True,
+                                "speaker_name": last_spk.get("speaker_name") or "Listening...",
+                            })
+                        except Exception:
+                            pass
+                    pause_ready = len(asr_buf) >= int(0.65 * target_sr) and tail_rms < pause_thresh
+                    dip_ready = len(asr_buf) >= int(1.55 * target_sr) and tail_rms < (body_rms * 0.65)
+                    cap_ready = len(asr_buf) >= int(2.25 * target_sr)
+                    if pause_ready or dip_ready or cap_ready:
+                        phrase = asr_buf.copy()
+                        asr_buf = np.zeros(0, dtype=np.float32)
+                        speech_started = False
+                        if asr_queue.full():
+                            try:
+                                asr_queue.get_nowait()
+                            except asyncio.QueueEmpty:
+                                pass
+                        await asr_queue.put((phrase, dict(last_spk)))
         except asyncio.CancelledError:
             pass
         except Exception as exc:
@@ -828,10 +888,14 @@ async def live_speaker_stream(websocket: WebSocket):
             except Exception:
                 pass
         finally:
-            if asr_task and not asr_task.done():
-                asr_task.cancel()
+            try:
+                asr_queue.put_nowait(None)
+            except asyncio.QueueFull:
+                pass
+            if not asr_worker_task.done():
+                asr_worker_task.cancel()
                 try:
-                    await asr_task
+                    await asr_worker_task
                 except Exception:
                     pass
 

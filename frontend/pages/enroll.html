@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
 <title>TaskMeet — First-Login Voice Enrollment</title>
 <script>try{document.documentElement.setAttribute("data-theme",localStorage.getItem("tm_theme")||"dark")}catch(_){}</script>
-<link rel="stylesheet" href="/css/theme.css?v=20261202v14"/>
+<link rel="stylesheet" href="/css/theme.css?v=20261203v1"/>
 <style>
 body {
   min-height: 100vh;
@@ -99,8 +99,11 @@ body {
       <span>I have read and agree to the Voice Data Processing Notice (v1.0)</span>
     </label>
     <button class="btn btn-primary btn-block" id="consent-btn" disabled onclick="submitConsent()">Continue to Voice Samples →</button>
-    <p style="text-align:center;margin:0.9rem 0 0;font-size:0.82rem">
-      <a href="#" onclick="showNonVoice();return false;" style="color:#EE7C53;font-weight:700">Decline voice? Set up Security PIN instead →</a>
+    <button type="button" class="btn btn-ghost btn-block" id="btn-skip-voice" style="margin-top:0.65rem" onclick="skipVoiceForNow()">
+      Skip Voice for Now (Continue to Dashboard →)
+    </button>
+    <p style="text-align:center;margin:0.55rem 0 0;font-size:0.78rem;color:var(--ink-muted)">
+      You can enroll your voice anytime later from your Dashboard or My Profile page.
     </p>
   </div>
 
@@ -155,34 +158,10 @@ body {
     <h2 style="margin:0.5rem 0">Voice Enrollment Complete!</h2>
     <p style="color:var(--ink-muted)">Your encrypted voiceprint centroid has been created. Opening your dashboard…</p>
   </div>
-
-  <!-- Non-voice Alternative Phase -->
-  <div id="phase-nonvoice" style="display:none">
-    <h3 style="margin:0 0 0.8rem">Non-Voice Verification Setup</h3>
-    <div style="margin-bottom:0.8rem">
-      <label class="field-label">Method</label>
-      <select class="input" id="nv-method" onchange="document.getElementById('pin-wrap').style.display=this.value==='pin'?'block':'none'">
-        <option value="pin">6-Digit Security PIN</option>
-      </select>
-    </div>
-    <div id="pin-wrap" style="margin-bottom:0.9rem">
-      <label class="field-label">PIN (6+ digits)</label>
-      <div class="tm-pw-wrap">
-        <input class="input" id="nv-pin" type="password" placeholder="Enter 6+ digit PIN"/>
-        <button type="button" class="tm-eye-btn" onclick="const p=document.getElementById('nv-pin');p.type=p.type==='password'?'text':'password';" title="Show / Hide PIN" aria-label="Show or hide PIN">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-        </button>
-      </div>
-    </div>
-    <button class="btn btn-primary btn-block" onclick="submitNonVoice()">Save Non-Voice Method</button>
-    <p style="text-align:center;margin-top:0.8rem;font-size:0.82rem">
-      <a href="#" onclick="showConsent();return false;" style="color:#15803D;font-weight:700">← Back to Voice Enrollment</a>
-    </p>
-  </div>
 </div>
 
-<script src="/js/api.js?v=20261202v14"></script>
-<script src="/js/quality-coach.js?v=20261202v14"></script>
+<script src="/js/api.js?v=20261203v1"></script>
+<script src="/js/quality-coach.js?v=20261203v1"></script>
 <script>
 const SENTENCES_BY_LANG = {
   en: [
@@ -397,25 +376,25 @@ function drawWaveform() {
   loop();
 }
 
-function showNonVoice() {
-  document.getElementById("phase-consent").style.display = "none";
-  document.getElementById("phase-nonvoice").style.display = "block";
-}
-function showConsent() {
-  document.getElementById("phase-nonvoice").style.display = "none";
-  document.getElementById("phase-consent").style.display = "block";
-}
-async function submitNonVoice() {
-  const method = document.getElementById("nv-method").value;
-  const pin = document.getElementById("nv-pin").value;
-  const r = await apiFetch("/enroll/non-voice", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ method, pin: method === "pin" ? pin : null })
-  });
-  const d = await r.json();
-  if (!r.ok) return showToast(d.detail || "Error", true);
-  window.location.replace(_destByRole(currentUser.role));
+async function skipVoiceForNow() {
+  const btn = document.getElementById("btn-skip-voice");
+  if (btn) btn.disabled = true;
+  try {
+    const r = await apiFetch("/enroll/non-voice", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ method: "deferred" })
+    });
+    const d = await r.json();
+    if (!r.ok) {
+      if (btn) btn.disabled = false;
+      return showToast(d.detail || "Could not skip voice right now", true);
+    }
+    window.location.replace(_destByRole(currentUser.role));
+  } catch (e) {
+    if (btn) btn.disabled = false;
+    showToast("Error skipping voice step", true);
+  }
 }
 
 (async () => {
@@ -426,7 +405,7 @@ async function submitNonVoice() {
   if (!r.ok) { clearAuth(); window.location.href = "/"; return; }
   currentUser = await r.json();
   document.getElementById("user-pill").textContent = `${currentUser.full_name} · ${currentUser.role}`;
-  if (currentUser.voice_registered || currentUser.non_voice_method) {
+  if (currentUser.voice_registered) {
     window.location.replace(_destByRole(currentUser.role));
     return;
   }

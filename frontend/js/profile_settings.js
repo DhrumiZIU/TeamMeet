@@ -217,10 +217,33 @@ function _initials(fullName) {
   return (parts[0] || "U").slice(0, 2).toUpperCase();
 }
 
+function _privacyCardHtml(priv = {}, { isEmp = false, fullWidth = false } = {}) {
+  const retentionDays = priv.retention_days || 1095;
+  return `
+      <section class="card" id="privacy-data-card" style="margin-bottom:0${fullWidth ? ";grid-column:1 / -1" : ""}">
+        <div class="card-header">
+          <h3 class="card-title">Privacy &amp; Your Data</h3>
+          <span class="badge badge-stone">Stored Only On Company Systems</span>
+        </div>
+        <p style="margin:0 0 0.85rem;font-size:0.86rem;color:var(--ink-muted);line-height:1.55">
+          Voice recognition and speech-to-text run on your company's own systems — nothing is sent to outside services.
+          Recordings are deleted right after processing; only an encrypted voice profile is kept so the app can recognise you.
+        </p>
+        <div style="background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:0.75rem 0.9rem;font-size:0.82rem;margin-bottom:1rem">
+          <div><b>Data kept for:</b> ${retentionDays} days, then deleted automatically</div>
+          <div style="margin-top:0.3rem;color:var(--ink-muted)">${isEmp ? "You can enroll your voice profile anytime while pending; once enrolled, changes or removal are managed by an administrator." : "Your enrolled voice profile can only be changed or removed by an administrator."}</div>
+        </div>
+        <div style="display:flex;gap:0.55rem;flex-wrap:wrap">
+          <button class="btn btn-primary btn-sm" onclick="vmExportPrivacyJson()">Download My Data</button>
+        </div>
+      </section>`;
+}
+
 function renderProfileView(containerId, user, driftHealth, callbacks = {}) {
   const el = document.getElementById(containerId);
   if (!el || !user) return;
   const dh = driftHealth || {};
+  const priv = (callbacks.sysSettings && callbacks.sysSettings.privacy) || {};
   const isEmp = user.role === "employee";
   const roAttr = isEmp ? "disabled readonly" : "";
   const versionsHtml = (dh.versions || []).length
@@ -229,6 +252,13 @@ function renderProfileView(containerId, user, driftHealth, callbacks = {}) {
 
   const createdStr = user.created_at ? user.created_at.slice(0, 10) : "—";
   const lastLoginStr = user.last_login_at ? user.last_login_at.slice(0, 16).replace("T", " ") : "Current Session";
+
+  const empHeaderAction = !user.voice_registered
+    ? `<div style="display:flex;gap:0.45rem;flex-wrap:wrap;align-items:center">
+         <span class="badge badge-stone">View-Only Profile</span>
+         <a class="btn btn-primary btn-sm" id="prof-enroll-voice-btn" href="/pages/enroll.html">Enroll / Register Voice →</a>
+       </div>`
+    : `<span class="badge badge-stone">View-Only Profile · Voice Enrolled</span>`;
 
   el.innerHTML = `
     <section class="profile-hero">
@@ -240,7 +270,7 @@ function renderProfileView(containerId, user, driftHealth, callbacks = {}) {
             <span class="badge badge-emerald">${escapeHtml(user.role.toUpperCase())}</span>
             ${user.voice_registered
               ? `<span class="badge badge-amber">Voice Enrolled v${dh.current_version || 1}</span>`
-              : `<span class="badge badge-crimson">Enrollment Pending</span>`}
+              : `<span class="badge badge-crimson">${user.non_voice_method === "deferred" ? "Voice Skipped · Pending" : "Enrollment Pending"}</span>`}
           </div>
           <p style="margin:0;font-size:0.86rem;color:#D1FAE5">
             @${escapeHtml(user.username)} · ${escapeHtml(user.email)} · Department: ${escapeHtml(user.department || "General")}
@@ -251,10 +281,11 @@ function renderProfileView(containerId, user, driftHealth, callbacks = {}) {
         </div>
       </div>
       ${!isEmp ? `
-      <div style="display:flex;gap:0.5rem;flex-wrap:wrap">
+      <div style="display:flex;gap:0.5rem;flex-wrap:wrap;align-items:center">
+        ${!user.voice_registered ? `<a class="btn btn-primary btn-sm" id="prof-enroll-voice-btn" href="/pages/enroll.html">Enroll / Register Voice →</a>` : ""}
         <button class="btn btn-dark btn-sm" onclick="vmProfileAddSample()">+ Add Extra Mic Sample</button>
         <button class="btn btn-amber btn-sm" onclick="vmProfileOpenReRecord()">Re-record Voice</button>
-      </div>` : `<span class="badge badge-stone">View-Only Profile · Password Change Allowed</span>`}
+      </div>` : empHeaderAction}
     </section>
 
     <div class="profile-grid">
@@ -297,38 +328,43 @@ function renderProfileView(containerId, user, driftHealth, callbacks = {}) {
         </div>
       </section>
 
-      <!-- Row 1 · Right: Password & Backup PIN -->
+      <!-- Row 1 · Right: Change Password -->
       <section class="card">
         <div class="card-header">
-          <h3 class="card-title">Password &amp; Security PIN</h3>
+          <h3 class="card-title">Change Password</h3>
           <span class="badge badge-stone">Min 8 chars · Upper · Digit · Special</span>
         </div>
         <div class="profile-meta-grid">
           <div style="grid-column:1 / -1">
             <label class="field-label">Current Password</label>
-            <input class="input" type="password" id="prof-cur-pw" placeholder="Enter current password"/>
+            <div class="tm-pw-wrap">
+              <input class="input" type="password" id="prof-cur-pw" placeholder="Enter current password"/>
+              <button type="button" class="tm-eye-btn" onclick="tmTogglePwEye(this)" title="Show Password" aria-label="Show or hide current password" aria-pressed="false">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+              </button>
+            </div>
           </div>
           <div>
             <label class="field-label">New Password</label>
-            <input class="input" type="password" id="prof-new-pw" placeholder="Strong new password"/>
+            <div class="tm-pw-wrap">
+              <input class="input" type="password" id="prof-new-pw" placeholder="Strong new password"/>
+              <button type="button" class="tm-eye-btn" onclick="tmTogglePwEye(this)" title="Show Password" aria-label="Show or hide new password" aria-pressed="false">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+              </button>
+            </div>
           </div>
           <div>
             <label class="field-label">Confirm New Password</label>
-            <input class="input" type="password" id="prof-confirm-pw" placeholder="Re-enter new password"/>
+            <div class="tm-pw-wrap">
+              <input class="input" type="password" id="prof-confirm-pw" placeholder="Re-enter new password"/>
+              <button type="button" class="tm-eye-btn" onclick="tmTogglePwEye(this)" title="Show Password" aria-label="Show or hide confirm password" aria-pressed="false">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+              </button>
+            </div>
           </div>
         </div>
-        <div><button class="btn btn-dark" onclick="vmChangePassword()">Update Password</button></div>
-        <div class="profile-sub-block">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;margin-bottom:0.5rem">
-            <b style="font-size:0.88rem">Backup Security PIN</b>
-            <span class="badge ${user.has_pin ? "badge-emerald" : "badge-stone"}">${user.has_pin ? "PIN Configured" : "Not Set"}</span>
-          </div>
-          <p style="margin:0 0 0.6rem;font-size:0.8rem;color:var(--ink-muted)">A 6–12 digit PIN used to confirm your identity when voice sign-in is not possible.</p>
-          ${!isEmp ? `<div style="display:flex;gap:0.5rem;flex-wrap:wrap">
-            <input class="input" type="password" id="prof-pin-pw" placeholder="Account password" style="flex:1;min-width:140px"/>
-            <input class="input" type="password" id="prof-pin-val" placeholder="6–12 digit PIN" style="flex:1;min-width:130px"/>
-            <button class="btn btn-primary btn-sm" onclick="vmSaveBackupPin()">Save PIN</button>
-          </div>` : `<span style="font-size:0.8rem;color:var(--ink-muted)">Status only — ask your Manager or Admin to change your PIN.</span>`}
+        <div class="profile-card-foot">
+          <button class="btn btn-dark" onclick="vmChangePassword()">Update Password</button>
         </div>
       </section>
 
@@ -346,7 +382,7 @@ function renderProfileView(containerId, user, driftHealth, callbacks = {}) {
             <div style="font-size:0.8rem;color:var(--ink-muted)">Samples recorded: ${user.enrollment_step}/6 · Version ${dh.current_version || 1}</div>
           </div>
           <span class="badge ${user.voice_registered ? "badge-emerald" : "badge-amber"}">
-            ${user.voice_registered ? "Verified Active" : "Incomplete"}
+            ${user.voice_registered ? "Verified Active" : (user.non_voice_method === "deferred" ? "Skipped · Pending" : "Incomplete")}
           </span>
         </div>
         <div class="setting-row">
@@ -370,7 +406,9 @@ function renderProfileView(containerId, user, driftHealth, callbacks = {}) {
             <input class="input" type="file" id="prof-extra-sample" accept="audio/*" style="flex:1;min-width:190px;padding:0.42rem"/>
             <button class="btn btn-primary btn-sm" onclick="vmProfileAddSample()">Upload Sample</button>
           </div>
-        </div>` : ""}
+        </div>` : (!user.voice_registered ? `<div class="profile-card-foot">
+          <a class="btn btn-primary btn-sm btn-block" id="voice-card-enroll-btn" href="/pages/enroll.html">Enroll / Register Your Voice →</a>
+        </div>` : "")}
       </section>
 
       <!-- Row 2 · Right: Weekly Self-Review -->
@@ -387,6 +425,7 @@ function renderProfileView(containerId, user, driftHealth, callbacks = {}) {
           <button class="btn btn-orange btn-sm" onclick="vmSaveWeeklyReview()">Save Weekly Self-Review</button>
         </div>
       </section>
+      ${isEmp ? _privacyCardHtml(priv, { isEmp: true, fullWidth: true }) : ""}
     </div>
   `;
 
@@ -441,20 +480,6 @@ function renderProfileView(containerId, user, driftHealth, callbacks = {}) {
     showToast("Password changed cleanly");
   };
 
-  window.vmSaveBackupPin = async function () {
-    const pw  = document.getElementById("prof-pin-pw").value;
-    const pin = document.getElementById("prof-pin-val").value.trim();
-    const r = await apiFetch("/auth/pin/setup", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ password: pw, pin }),
-    });
-    const d = await r.json();
-    if (!r.ok) return showToast(d.detail || "Could not save PIN", true);
-    showToast("Fallback voice PIN saved");
-    if (callbacks.onUserUpdated) await callbacks.onUserUpdated();
-  };
-
   window.vmProfileAddSample = async function () {
     const inp = document.getElementById("prof-extra-sample");
     const f = inp && inp.files[0];
@@ -498,6 +523,11 @@ async function renderSettingsView(containerId, user, sysSettings, callbacks = {}
       const rU = await apiFetch("/users");
       if (rU.ok) staffList = await rU.json();
     } catch (_) {}
+  }
+
+  if (user.role === "employee") {
+    el.innerHTML = _privacyCardHtml(priv, { isEmp: true, fullWidth: false });
+    return;
   }
 
   el.innerHTML = `
@@ -568,23 +598,7 @@ async function renderSettingsView(containerId, user, sysSettings, callbacks = {}
       </section>
 
       <!-- Privacy Controls -->
-      <section class="card" style="margin-bottom:0">
-        <div class="card-header">
-          <h3 class="card-title">Privacy &amp; Your Data</h3>
-          <span class="badge badge-stone">Stored Only On Company Systems</span>
-        </div>
-        <p style="margin:0 0 0.85rem;font-size:0.86rem;color:var(--ink-muted);line-height:1.55">
-          Voice recognition and speech-to-text run on your company's own systems — nothing is sent to outside services.
-          Recordings are deleted right after processing; only an encrypted voice profile is kept so the app can recognise you.
-        </p>
-        <div style="background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:0.75rem 0.9rem;font-size:0.82rem;margin-bottom:1rem">
-          <div><b>Data kept for:</b> ${priv.retention_days || 1095} days, then deleted automatically</div>
-          <div style="margin-top:0.3rem;color:var(--ink-muted)">Your enrolled voice profile can only be changed or removed by an administrator.</div>
-        </div>
-        <div style="display:flex;gap:0.55rem;flex-wrap:wrap">
-          <button class="btn btn-primary btn-sm" onclick="vmExportPrivacyJson()">Download My Data</button>
-        </div>
-      </section>
+      ${_privacyCardHtml(priv, { isEmp: false, fullWidth: false })}
     </div>
 
     <!-- System Matching & Security Policy (Admin only) -->
@@ -779,7 +793,12 @@ async function renderSettingsView(containerId, user, sysSettings, callbacks = {}
               </div>
             </div>
             <label class="field-label">Initial Password</label>
-            <input class="input" id="set-add-pw" type="password" value="User@1234!" autocomplete="new-password" style="margin-bottom:0.75rem"/>
+            <div class="tm-pw-wrap" style="margin-bottom:0.75rem">
+              <input class="input" id="set-add-pw" type="password" value="User@1234!" autocomplete="new-password"/>
+              <button type="button" class="tm-eye-btn" onclick="tmTogglePwEye(this)" title="Show Password" aria-label="Show or hide initial password" aria-pressed="false">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+              </button>
+            </div>
             <button class="btn btn-primary btn-sm" id="btn-set-add-member" onclick="vmSettingsAddMember()">
               ${user.role === "manager" ? "+ Add Employee" : "+ Add Team Member"}
             </button>
@@ -819,7 +838,7 @@ async function renderSettingsView(containerId, user, sysSettings, callbacks = {}
           <div style="display:flex;gap:0.35rem;flex-wrap:wrap;margin-top:0.2rem">
             <span class="badge badge-stone">${escapeHtml(u.role.toUpperCase())}</span>
             <span class="badge badge-stone">${escapeHtml(u.department || "General")}</span>
-            <span class="badge ${u.voice_registered ? "badge-emerald" : "badge-amber"}">${u.voice_registered ? "Voice Enrolled" : "Pending Voice"}</span>
+            <span class="badge ${u.voice_registered ? "badge-emerald" : "badge-amber"}">${u.voice_registered ? "Voice Enrolled" : (u.non_voice_method === "deferred" ? "Voice Skipped" : "Pending Voice")}</span>
           </div>
         </div>
         <div style="display:flex;gap:0.4rem;flex-wrap:wrap">
@@ -1032,11 +1051,9 @@ const TM_PAGE_TOURS = {
     { selector: "#emp-ask-input", title: "Personal Ask-AI Assistant", body: "Ask questions about your own tasks, blockers, or completed work in text or voice." },
   ],
   emp_profile: [
-    { selector: ".profile-hero", title: "My Profile (Read-Only)", body: "View your account details, voice status, and Teams ID. Only Password Change is enabled here." },
+    { selector: ".profile-hero", title: "My Profile, Self-Review & Privacy", body: "View your account details, enroll your voice if pending, change password, submit your weekly self-review, and export Privacy & Your Data." },
     { selector: "#prof-cur-pw", title: "Change Password", body: "Enter your current password and a strong new password to update your login." },
-  ],
-  emp_settings: [
-    { selector: "#set-mic-select", title: "Microphone & Language", body: "Choose your preferred audio input device and default stand-up language (Auto EN/HI/GU)." },
+    { selector: "#privacy-data-card", title: "Privacy & Your Data", body: "Review local company data storage policy and download a copy of your data anytime." },
   ],
   mgr_overview: [
     { selector: ".sidebar-toggle-btn", title: "Sidebar Toggle", body: "Collapse or expand the Manager navigation sidebar anytime." },

@@ -351,6 +351,7 @@ async def complete_enrollment(
 
     await recompute_and_save_centroid(db, user.id, model_version=mver, reason="initial_enrollment")
     user.voice_registered = True
+    user.non_voice_method = None
     user.enrollment_step = total_samples
     user.last_re_enroll_at = utcnow()
 
@@ -458,8 +459,11 @@ async def set_non_voice(
     db: AsyncSession = Depends(get_db),
     user: User = Depends(get_current_user),
 ):
-    """Allow user to opt out of voice enrollment in favour of PIN or TOTP."""
-    if body.method == "pin":
+    """Allow user to skip/defer voice enrollment now (or configure legacy PIN/TOTP backup)."""
+    if body.method in ("deferred", "skip"):
+        user.non_voice_method = "deferred"
+        user.voice_registered = False
+    elif body.method == "pin":
         if not body.pin or len(body.pin) < 6:
             raise HTTPException(status_code=422, detail="PIN must be at least 6 digits.")
         user.pin_hash = hash_password(body.pin)
@@ -485,7 +489,7 @@ async def set_non_voice(
             "note": "Scan QR code with your authenticator app.",
         }
     else:
-        raise HTTPException(status_code=422, detail="method must be 'pin' or 'totp'")
+        raise HTTPException(status_code=422, detail="method must be 'deferred', 'pin', or 'totp'")
 
     await write_audit(
         db,
@@ -495,4 +499,4 @@ async def set_non_voice(
         ip_address=request.client.host if request.client else None,
     )
     await db.commit()
-    return {"detail": f"Non-voice method '{body.method}' configured."}
+    return {"detail": f"Non-voice method '{body.method}' configured.", "voice_registered": bool(user.voice_registered)}

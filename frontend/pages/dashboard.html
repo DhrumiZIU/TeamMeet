@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
 <title>TaskMeet — Employee Sprint Workspace</title>
 <script>try{document.documentElement.setAttribute("data-theme",localStorage.getItem("tm_theme")||"dark")}catch(_){}</script>
-<link rel="stylesheet" href="/css/theme.css?v=20261202v14"/>
+<link rel="stylesheet" href="/css/theme.css?v=20261203v1"/>
 <style>
 .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-md); }
 table.data-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
@@ -61,10 +61,6 @@ table.data-table tr:hover td { background: var(--bg-subtle); }
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
         <span class="sb-text">My Profile &amp; Review</span>
       </button>
-      <button class="sb-link" id="nav-settings" onclick="switchSection('settings')">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
-        <span class="sb-text">Settings &amp; Privacy</span>
-      </button>
     </nav>
 
     <div class="sb-footer">
@@ -116,6 +112,8 @@ table.data-table tr:hover td { background: var(--bg-subtle); }
     <div class="shell-content">
       <!-- SECTION 1: OVERVIEW & 7 PM VOICE STAND-UP -->
       <div id="section-overview" class="section-panel">
+        <!-- Voice Enrollment Prompt (Shown only while voice_registered === false) -->
+        <div id="emp-enroll-banner" style="display:none;margin-bottom:1rem"></div>
         <!-- Personal Insights Banner -->
         <section class="hero-banner">
           <div>
@@ -316,11 +314,8 @@ table.data-table tr:hover td { background: var(--bg-subtle); }
         </section>
       </div>
 
-      <!-- SECTION 6: PROFILE -->
+      <!-- SECTION 6: PROFILE & PRIVACY -->
       <div id="section-profile" class="section-panel"></div>
-
-      <!-- SECTION 7: SETTINGS & PRIVACY -->
-      <div id="section-settings" class="section-panel"></div>
     </div>
   </div>
 </div>
@@ -419,7 +414,12 @@ table.data-table tr:hover td { background: var(--bg-subtle); }
     <h3 style="margin:0 0 0.5rem">Re-record Voice Profile</h3>
     <p style="font-size:0.86rem;color:var(--ink-muted);margin:0 0 1rem">Confirm your password to clear your old template and record fresh samples.</p>
     <label class="field-label">Password</label>
-    <input class="input" type="password" id="rerecord-pw" style="margin-bottom:1rem"/>
+    <div class="tm-pw-wrap" style="margin-bottom:1rem">
+      <input class="input" type="password" id="rerecord-pw" placeholder="Enter your password"/>
+      <button type="button" class="tm-eye-btn" onclick="tmTogglePwEye(this)" title="Show Password" aria-label="Show or hide password" aria-pressed="false">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+      </button>
+    </div>
     <div style="display:flex;gap:0.6rem;justify-content:flex-end">
       <button class="btn btn-ghost" onclick="closeModal('rerecord-modal')">Cancel</button>
       <button class="btn btn-danger" onclick="doReRecord()">Reset &amp; Re-enroll</button>
@@ -427,16 +427,15 @@ table.data-table tr:hover td { background: var(--bg-subtle); }
   </div>
 </div>
 
-<script src="/js/api.js?v=20261202v14"></script>
-<script src="/js/profile_settings.js?v=20261202v14"></script>
+<script src="/js/api.js?v=20261203v1"></script>
+<script src="/js/profile_settings.js?v=20261203v1"></script>
 <script>
 const SECTION_TITLES = {
   overview:   ["TaskMeet Employee Workspace", "Send tasks & updates to Manager, personal insights & live tasks"],
   tasks:      ["My Work Tasks", "Send completed tasks to Manager, manage priorities & Proof of Work"],
   summaries:  ["Daily Reports & Feedback", "Stand-up reports, sent updates & manager feedback"],
   askai:      ["Personal Ask-AI Assistant", "Search your own work history by text or spoken question"],
-  profile:    ["My Profile & Weekly Self-Review", "Account details, Teams ID, voice template & PIN"],
-  settings:   ["Settings & Privacy Controls", "Audio input device, language defaults, DPDP privacy & policy"],
+  profile:    ["My Profile, Review & Privacy", "Account details, password, voice status, self-review & DPDP privacy"],
 };
 
 let user = null, driftHealth = null, sysSettings = null, insights = null, fairInfo = null;
@@ -474,7 +473,8 @@ function replayEmpTour() {
 }
 
 function switchSection(name, updateHash = true) {
-  const safeName = Object.prototype.hasOwnProperty.call(SECTION_TITLES, name) ? name : "overview";
+  const mapped = name === "settings" ? "profile" : name;
+  const safeName = Object.prototype.hasOwnProperty.call(SECTION_TITLES, mapped) ? mapped : "overview";
   const sbNav = document.querySelector(".sb-nav");
   const prevNavScroll = sbNav ? sbNav.scrollTop : 0;
   currentEmpSection = safeName;
@@ -523,11 +523,11 @@ async function refreshAll() {
   renderSummaries();
   await refreshNotificationsWidget(switchSection);
   renderProfileView("section-profile", user, driftHealth, {
+    sysSettings,
     onUserUpdated: async () => { await refreshAll(); },
     onOpenAddSample: () => openModal("add-sample-modal"),
     onOpenReRecord: () => openModal("rerecord-modal"),
   });
-  await renderSettingsView("section-settings", user, sysSettings, {});
 }
 
 function updateChromeIdentity() {
@@ -547,6 +547,28 @@ function updateChromeIdentity() {
 
 function renderHeroAndInsights() {
   if (!user) return;
+  const enrollBanner = document.getElementById("emp-enroll-banner");
+  if (enrollBanner) {
+    if (!user.voice_registered) {
+      enrollBanner.style.display = "block";
+      enrollBanner.innerHTML = `
+        <section class="card" style="margin-bottom:0;border-left:4px solid var(--coral);display:flex;align-items:center;justify-content:space-between;gap:0.85rem;flex-wrap:wrap">
+          <div>
+            <div style="display:flex;align-items:center;gap:0.45rem;flex-wrap:wrap">
+              <strong style="font-size:0.95rem">Enroll / Register Your Voice</strong>
+              <span class="badge badge-amber">${user.non_voice_method === "deferred" ? "Skipped on First Login" : "Voice Pending"}</span>
+            </div>
+            <p style="margin:0.2rem 0 0;font-size:0.82rem;color:var(--ink-muted)">
+              You skipped voice enrollment earlier. Register your 6 voice samples anytime so live stand-ups identify you automatically. Once enrolled, this reminder is removed.
+            </p>
+          </div>
+          <a class="btn btn-primary btn-sm" id="ov-enroll-voice-btn" href="/pages/enroll.html">Enroll / Register Voice →</a>
+        </section>`;
+    } else {
+      enrollBanner.style.display = "none";
+      enrollBanner.innerHTML = "";
+    }
+  }
   document.getElementById("hero-greeting").textContent = `Good Day, ${user.full_name} (${user.department || "General"})`;
   if (insights) {
     document.getElementById("hero-meeting-status").textContent = `7:00 PM Stand-Up: ${insights.meeting_status}`;
@@ -1028,7 +1050,7 @@ async function doReRecord() {
 (async () => {
   setupSidebarControls();
   const _initHashSec = (location.hash || "").replace(/^#/, "").trim();
-  const _startSec = Object.prototype.hasOwnProperty.call(SECTION_TITLES, _initHashSec) ? _initHashSec : "overview";
+  const _startSec = _initHashSec === "settings" ? "profile" : (Object.prototype.hasOwnProperty.call(SECTION_TITLES, _initHashSec) ? _initHashSec : "overview");
   switchSection(_startSec, false);
   const _m = typeof tmGetNavMeta === "function" ? tmGetNavMeta() : {};
   if (_m.full_name) {
@@ -1043,14 +1065,16 @@ async function doReRecord() {
     if (ot && _m.emp_open_tasks !== undefined) ot.textContent = String(_m.emp_open_tasks);
   }
   window.addEventListener("hashchange", () => {
-    const h = (location.hash || "").replace(/^#/, "").trim();
+    const rawH = (location.hash || "").replace(/^#/, "").trim();
+    const h = rawH === "settings" ? "profile" : rawH;
     if (Object.prototype.hasOwnProperty.call(SECTION_TITLES, h)) switchSection(h, false);
   });
 
   user = await requireAuthUser(["employee"]);
   if (!user) return;
   await refreshAll();
-  const postHash = (location.hash || "").replace(/^#/, "").trim();
+  const rawPostHash = (location.hash || "").replace(/^#/, "").trim();
+  const postHash = rawPostHash === "settings" ? "profile" : rawPostHash;
   if (Object.prototype.hasOwnProperty.call(SECTION_TITLES, postHash) && postHash !== currentEmpSection) {
     switchSection(postHash, false);
   }

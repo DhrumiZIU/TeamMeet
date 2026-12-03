@@ -800,6 +800,103 @@ def summarize_work_update(english_text: str, speaker_name: Optional[str] = None)
     )
 
 
+# ── Labelled summary sections (keeps edited summary text and work lists in sync) ──
+# summarize_work_update() writes summaries as
+#   "<Name> update — Completed: a; b. Pending work: c. Assigned tasks: ... Tomorrow's plan: d. Blockers noted: e."
+# When a manager edits that text, the Completed / Pending / Tomorrow / Blockers lists must follow it.
+_SUMMARY_SECTION_LABELS: List[Tuple[str, str]] = [
+    ("completed_work", r"completed(?:\s+work)?"),
+    ("pending_work", r"pending(?:\s+work)?"),
+    ("_assigned", r"assigned\s+tasks"),
+    ("tomorrow_plan", r"tomorrow(?:['’]s)?(?:\s+plan)?|plan\s+for\s+tomorrow"),
+    ("blockers", r"blockers?(?:\s+noted)?"),
+]
+_SUMMARY_SECTION_TITLES = {
+    "completed_work": "Completed",
+    "pending_work": "Pending work",
+    "_assigned": "Assigned tasks",
+    "tomorrow_plan": "Tomorrow's plan",
+    "blockers": "Blockers noted",
+}
+_SUMMARY_LIST_KEYS = ("completed_work", "pending_work", "tomorrow_plan", "blockers")
+_SUMMARY_LABEL_RE = re.compile(
+    r"(?<![A-Za-z'’])(?:"
+    + "|".join(f"(?P<{key.lstrip('_')}>{pat})" for key, pat in _SUMMARY_SECTION_LABELS)
+    + r")\s*:",
+    re.IGNORECASE,
+)
+
+
+def _summary_label_matches(text: str) -> List[Tuple[str, "re.Match[str]"]]:
+    out = []
+    for m in _SUMMARY_LABEL_RE.finditer(text or ""):
+        key = next(k for k, _ in _SUMMARY_SECTION_LABELS if m.group(k.lstrip("_")) is not None)
+        out.append((key, m))
+    return out
+
+
+def _split_section_items(body: str) -> List[str]:
+    items = []
+    for part in re.split(r"[;\n]+|(?<=[.!?])\s+", body or ""):
+        item = part.strip().lstrip("-*•·").strip().rstrip(" .;,").strip()
+        if item:
+            items.append(item)
+    return items
+
+
+def parse_summary_sections(text: str) -> Optional[Dict[str, List[str]]]:
+    """
+    Extract the Completed / Pending / Tomorrow / Blockers lists from labelled summary text.
+    Returns None when the text has no section labels (free-form text). When labels are present,
+    any section that is missing from the text comes back as an empty list (the manager removed it).
+    """
+    matches = _summary_label_matches(text)
+    if not matches:
+        return None
+    sections: Dict[str, List[str]] = {k: [] for k in _SUMMARY_LIST_KEYS}
+    for i, (key, m) in enumerate(matches):
+        end = matches[i + 1][1].start() if i + 1 < len(matches) else len(text)
+        if key in sections:
+            sections[key].extend(_split_section_items(text[m.end():end]))
+    return sections
+
+
+def rebuild_summary_sections(
+    text: str,
+    completed_work: List[str],
+    pending_work: List[str],
+    tomorrow_plan: List[str],
+    blockers: List[str],
+) -> str:
+    """
+    Rewrite the labelled sections of a summary so they match the given lists, keeping the
+    leading "<Name> update — " prefix and any "Assigned tasks:" section. Free-form text
+    (no section labels) is returned unchanged.
+    """
+    matches = _summary_label_matches(text)
+    if not matches:
+        return text
+    prefix = text[: matches[0][1].start()]
+    assigned = ""
+    for i, (key, m) in enumerate(matches):
+        if key == "_assigned":
+            end = matches[i + 1][1].start() if i + 1 < len(matches) else len(text)
+            assigned = text[m.end():end].strip().rstrip(" .;")
+    values = {
+        "completed_work": completed_work,
+        "pending_work": pending_work,
+        "_assigned": [assigned] if assigned else [],
+        "tomorrow_plan": tomorrow_plan,
+        "blockers": blockers,
+    }
+    parts = []
+    for key, _ in _SUMMARY_SECTION_LABELS:
+        items = [str(x).strip() for x in values[key] if str(x).strip()]
+        if items:
+            parts.append(f"{_SUMMARY_SECTION_TITLES[key]}: {'; '.join(items)}.")
+    return (prefix + (" ".join(parts) or "No work items listed.")).strip()
+
+
 def extract_spoken_name_candidate(english_text: str) -> Tuple[Optional[str], str]:
     """
     Extract a speaker name when the speaker responds to 'Please tell me your name'.
