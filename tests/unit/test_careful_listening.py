@@ -34,3 +34,31 @@ def test_hallucinations_and_loops_are_dropped():
 
 def test_confidence_is_bounded():
     assert _confidence(0.0) == 1.0 and 0.0 < _confidence(-0.7) < 1.0 and _confidence(-50) == 0.0
+
+
+def test_live_fast_mode_uses_single_greedy_pass(monkeypatch):
+    from app.services import whisper_service as ws
+
+    calls = []
+
+    class FakeModel:
+        def transcribe(self, audio, **kwargs):
+            calls.append(kwargs)
+            seg = SimpleNamespace(text="I finished the API task.", avg_logprob=-0.25, no_speech_prob=0.05)
+            info = SimpleNamespace(language=kwargs.get("language") or "en", language_probability=0.98)
+            return [seg], info
+
+    monkeypatch.setattr(ws, "get_whisper_model_for", lambda _=None: (FakeModel(), "base"))
+    pcm = _tone(sec=1.2, amp=0.01)
+
+    res_en = ws.transcribe_to_english(pcm, 16000, language_hint="en", live_fast=True)
+    assert "finished the api task" in res_en.english_text.lower()
+    assert len(calls) == 1
+    assert calls[0]["beam_size"] == 1 and calls[0]["best_of"] == 1 and calls[0]["task"] == "transcribe"
+    assert res_en.second_listen is False
+
+    calls.clear()
+    res_hi = ws.transcribe_to_english(pcm, 16000, language_hint="hi", live_fast=True)
+    assert len(calls) == 1
+    assert calls[0]["task"] == "translate" and calls[0]["language"] == "hi"
+    assert res_hi.detected_language == "hi"

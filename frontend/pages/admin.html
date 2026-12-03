@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
 <title>TaskMeet — Admin Control Center</title>
 <script>try{document.documentElement.setAttribute("data-theme",localStorage.getItem("tm_theme")||"dark")}catch(_){}</script>
-<link rel="stylesheet" href="/css/theme.css?v=20261202v14"/>
+<link rel="stylesheet" href="/css/theme.css?v=20261203v17"/>
 <style>
 .section-panel { display: none; }
 .section-panel.active { display: block; }
@@ -367,7 +367,7 @@ table.data-table tr:hover td { background: var(--bg-subtle); }
     <label class="field-label">Initial Password (8+ chars, upper + digit + special)</label>
     <div class="tm-pw-wrap" style="margin-bottom:1rem">
       <input class="input" id="nu-pw" type="password" value="User@1234!" autocomplete="new-password"/>
-      <button type="button" class="tm-eye-btn" onclick="const p=document.getElementById('nu-pw');p.type=p.type==='password'?'text':'password';" title="Show / Hide password" aria-label="Show or hide password">
+      <button type="button" class="tm-eye-btn" onclick="tmTogglePwEye(this)" title="Show Password" aria-label="Show or hide initial password" aria-pressed="false">
         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
       </button>
     </div>
@@ -403,7 +403,7 @@ table.data-table tr:hover td { background: var(--bg-subtle); }
     <label class="field-label">Reset Password (leave blank to keep unchanged)</label>
     <div class="tm-pw-wrap" style="margin-bottom:0.75rem">
       <input class="input" id="eu-pw" type="password" autocomplete="new-password" placeholder="Optional new strong password"/>
-      <button type="button" class="tm-eye-btn" onclick="const p=document.getElementById('eu-pw');p.type=p.type==='password'?'text':'password';" title="Show / Hide password" aria-label="Show or hide password">
+      <button type="button" class="tm-eye-btn" onclick="tmTogglePwEye(this)" title="Show Password" aria-label="Show or hide reset password" aria-pressed="false">
         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
       </button>
     </div>
@@ -464,8 +464,8 @@ table.data-table tr:hover td { background: var(--bg-subtle); }
   </div>
 </div>
 
-<script src="/js/api.js?v=20261202v14"></script>
-<script src="/js/profile_settings.js?v=20261202v14"></script>
+<script src="/js/api.js?v=20261203v17"></script>
+<script src="/js/profile_settings.js?v=20261203v17"></script>
 <script>
 const ADMIN_TITLES = {
   health:    ["Health & Governance Overview", "Runtime health, ML status, role coverage & active sessions"],
@@ -794,8 +794,8 @@ function renderUsers() {
     const cls = `admin-user-row role-${u.role} ${u.is_active ? "" : "is-inactive"}`;
     const clean = _admCleanIdent(u);
     const authBadge = u.voice_registered
-      ? (u.non_voice_method ? `Enrolled (${u.non_voice_method.toUpperCase()})` : "Voice Enrolled")
-      : "Pending Enrollment";
+      ? "Voice Enrolled"
+      : (u.non_voice_method === "deferred" ? "Voice Skipped (Pending)" : "Pending Enrollment");
     const safeName = escapeHtml(u.full_name).replace(/'/g, "&#39;");
     return `
       <div class="${cls}">

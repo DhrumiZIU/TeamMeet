@@ -4,11 +4,12 @@ TaskMeet Role-Separated Task Approval Pipeline (Draft -> Edited -> Checked -> Se
 Department-Scoped Sub-Manager Controls, Proof of Work, Carry-Forward Automation,
 Report Feedback & Escalations, 6-Sheet + Per-Employee + Client-Ready Excel Export, and Daily/Weekly/Monthly PDF Export.
 """
+import asyncio
 import io
 import json
 import re
 from datetime import datetime, timedelta, timezone
-from typing import List, Optional
+from typing import List, Optional, Union
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import StreamingResponse
@@ -30,13 +31,16 @@ from app.core.security.auth import (
 )
 from app.db.models import Attendance, DecisionEnum, MeetingSummary, RoleEnum, Task, User
 from app.db.session import get_db
+from app.services.meetings import settings_store
 from app.services.notifications import push_notification
+from app.services.summary_classifier import classify_summary_text
 from app.services.pdf_export import build_taskmeet_pdf
 from app.services.work_summarizer import (
     annotate_work_items_with_timing,
     apply_timing_guardrail,
     compute_variance_label,
     format_duration_label,
+    rebuild_summary_sections,
     verify_proof_relevance,
 )
 
@@ -106,19 +110,21 @@ class SummaryUpdateBody(BaseModel):
     blockers: Optional[List[str]] = None
 
 
+class SummaryClassifyBody(BaseModel):
+    text: str
+
+
 class EmployeeWorkUpdateBody(BaseModel):
     task_title: Optional[str] = None
     task_status: str = "Completed"  # Completed | In Progress | Pending
     project: Optional[str] = "General"
     message: Optional[str] = None
-    pending_work: Optional[str] = None
-    tomorrow_plan: Optional[str] = None
-    blockers: Optional[str] = None
+    # The dashboard sends free text (one item per line / ";"); API clients may send lists.
+    pending_work: Optional[Union[str, List[str]]] = None
+    tomorrow_plan: Optional[Union[str, List[str]]] = None
+    blockers: Optional[Union[str, List[str]]] = None
     logged_minutes: Optional[float] = None
     completed_work: Optional[List[str]] = None
-    pending_work: Optional[List[str]] = None
-    tomorrow_plan: Optional[List[str]] = None
-    blockers: Optional[List[str]] = None
 
 
 class TemplateTaskBody(BaseModel):
@@ -301,9 +307,11 @@ async def get_my_summaries(
     return [_summary_to_dict(s, users, user_tasks=my_tasks) for s in rows]
 
 
-def _split_update_lines(raw: Optional[str]) -> list[str]:
+def _split_update_lines(raw: Optional[Union[str, List[str]]]) -> list[str]:
     if not raw:
         return []
+    if isinstance(raw, list):
+        raw = "\n".join(str(x) for x in raw if x is not None)
     return [x.strip(" -*\t•") for x in re.split(r"[\n;]+", raw) if x and x.strip(" -*\t•")]
 
 
@@ -1221,6 +1229,27 @@ async def comment_on_daily_report(
     return {"id": s.id, "manager_comment": s.manager_comment, "manager_rating": s.manager_rating}
 
 
+async def _classify_summary(db: AsyncSession, text: str) -> dict:
+    """Auto-sort summary text into work lists. The local LLM is used only when the admin enabled it."""
+    try:
+        llm_on = settings_store.llm_enabled_effective(await settings_store.get_admin_settings(db))
+    except Exception:
+        llm_on = False
+    return await asyncio.to_thread(classify_summary_text, text, llm_on)
+
+
+@router.post("/summaries/classify")
+async def classify_daily_report_text(
+    body: SummaryClassifyBody,
+    db: AsyncSession = Depends(get_db),
+    actor: User = Depends(require_manager),
+):
+    """Preview how summary text would be sorted into Completed / Pending / Tomorrow / Blockers (nothing is saved)."""
+    if len(body.text or "") > 20000:
+        raise HTTPException(413, "Summary text is too long.")
+    return await _classify_summary(db, body.text or "")
+
+
 @router.patch("/summaries/{summary_id}")
 async def update_daily_report_by_supervisor(
     summary_id: str,
@@ -1229,20 +1258,54 @@ async def update_daily_report_by_supervisor(
     db: AsyncSession = Depends(get_db),
     actor: User = Depends(require_manager),
 ):
-    """Manager-only summary editing (preserves approval state) and notifies the employee."""
+    """
+    Manager-only summary editing (preserves approval state) and notifies the employee.
+
+    The summary text and the Completed / Pending / Tomorrow / Blockers lists are kept in sync:
+    - lists sent explicitly always win;
+    - lists not sent are re-derived from the edited text: labelled sections ("Completed: ...",
+      "Pending work: ...") are parsed exactly; free-form text is auto-sorted (local LLM with
+      guardrails when enabled, otherwise rules);
+    - when lists change but the text was not edited, the labelled sections of the text are rewritten.
+    """
     s = (await db.execute(select(MeetingSummary).where(MeetingSummary.id == summary_id))).scalar_one_or_none()
     if not s:
         raise HTTPException(404, "Report not found")
+
+    def _clean(items: Optional[List[str]]) -> Optional[List[str]]:
+        return None if items is None else [str(x).strip() for x in items if str(x).strip()]
+
+    lists = {
+        "completed_work": _clean(body.completed_work),
+        "pending_work": _clean(body.pending_work),
+        "tomorrow_plan": _clean(body.tomorrow_plan),
+        "blockers": _clean(body.blockers),
+    }
+    text_edited = body.english_summary is not None and body.english_summary.strip() != (s.summary or "").strip()
     if body.english_summary is not None:
         s.summary = body.english_summary.strip()
-    if body.completed_work is not None:
-        s.completed_work = json.dumps(body.completed_work)
-    if body.pending_work is not None:
-        s.pending_work = json.dumps(body.pending_work)
-    if body.tomorrow_plan is not None:
-        s.tomorrow_plan = json.dumps(body.tomorrow_plan)
-    if body.blockers is not None:
-        s.blockers = json.dumps(body.blockers)
+
+    if text_edited and any(v is None for v in lists.values()):
+        auto = await _classify_summary(db, s.summary)
+        # Labelled text is authoritative (a removed section → empty list). Free-form text only
+        # replaces the lists when it actually mentions work, so "Great day overall" keeps them.
+        if auto["source"] == "labels" or any(auto[k] for k in lists):
+            for key in lists:
+                if lists[key] is None:
+                    lists[key] = auto[key]
+
+    for key, val in lists.items():
+        if val is not None:
+            setattr(s, key, json.dumps(val))
+
+    if not text_edited and any(v is not None for v in lists.values()):
+        s.summary = rebuild_summary_sections(
+            s.summary or "",
+            json.loads(s.completed_work or "[]"),
+            json.loads(s.pending_work or "[]"),
+            json.loads(s.tomorrow_plan or "[]"),
+            json.loads(s.blockers or "[]"),
+        )
     await push_notification(
         db,
         s.user_id,
@@ -1259,7 +1322,10 @@ async def update_daily_report_by_supervisor(
         ip_address=request.client.host if request.client else None,
     )
     await db.commit()
-    return {"id": s.id, "english_summary": s.summary}
+    await db.refresh(s)
+    emp = (await db.execute(select(User).where(User.id == s.user_id))).scalar_one_or_none()
+    emp_tasks = (await db.execute(select(Task).where(Task.assignee_id == s.user_id))).scalars().all()
+    return _summary_to_dict(s, {emp.id: emp} if emp else {}, user_tasks=emp_tasks)
 
 
 @router.delete("/summaries/{summary_id}/feedback")

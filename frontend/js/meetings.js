@@ -700,6 +700,14 @@
     }
     loadPeople();
     search(1);
+    // Meetings finished on the Voice Host page land here — refresh the list when this tab is shown again
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") search(PAGE);
+    });
+    window.addEventListener("hashchange", () => {
+      const hm = (location.hash || "").match(/meeting=([\w-]{8,64})/);
+      if (hm) { search(PAGE); openMeeting(hm[1], false); }
+    });
     const m = (location.hash || "").match(/meeting=([\w-]{8,64})/);
     if (m) openMeeting(m[1], false);
     else if (location.hash === "#create" && OPTIONS.can_host) activateSection("create");

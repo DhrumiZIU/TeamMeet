@@ -389,12 +389,29 @@ def _pick_supported_language(info, supported: set) -> Optional[str]:
     return best
 
 
+def _condition_live_fast_audio(audio_f32: np.ndarray, sr: int) -> np.ndarray:
+    """Zero-latency DC removal, quiet-mic lift, and short edge pad for live streaming chunks."""
+    if not len(audio_f32):
+        return audio_f32
+    y = audio_f32 - float(np.mean(audio_f32))
+    rms = float(np.sqrt(np.mean(y ** 2)))
+    if 1e-4 < rms < 0.08:
+        gain = min(14.0, 0.09 / rms)
+        y = y * gain
+    peak = float(np.max(np.abs(y)))
+    if peak > 0.92:
+        y = y * (0.92 / peak)
+    pad = np.zeros(int(sr * 0.14), dtype=np.float32)
+    return np.concatenate([pad, y.astype(np.float32), pad])
+
+
 def transcribe_to_english(
     audio: np.ndarray,
     sr: int = 16000,
     language_hint: Optional[str] = None,
     model_size: Optional[str] = None,
     vocabulary: Optional[Iterable[str]] = None,
+    live_fast: bool = False,
 ) -> WhisperTranscription:
     """
     Transcribe English, Hindi, or Gujarati speech locally via Faster-Whisper
@@ -403,6 +420,7 @@ def transcribe_to_english(
     v2: `model_size` (tiny|base|small) and `vocabulary` (team names, project keys, admin terms) are
     optional per-request overrides; `asr_context(...)` sets them for nested callers (e.g. diarization)
     and the admin's runtime selection applies otherwise. With no override the behaviour is unchanged.
+    Set `live_fast=True` for low-latency streaming chunks (single greedy pass, no retry/noisereduce).
     """
     if len(audio) < int(sr * 0.3):
         return WhisperTranscription("", "en", 0.0, 0.0)
@@ -418,6 +436,71 @@ def transcribe_to_english(
 
     standup_prompt = build_vocab_prompt(vocab_terms) if vocab_terms else STANDUP_PROMPT
     hotwords = build_hotwords(vocab_terms) if vocab_terms else None
+
+    if live_fast:
+        audio_f32 = _condition_live_fast_audio(audio_f32, sr)
+        direct_translate = bool(cfg.get("translate_non_english_to_english", True) and hint in ("hi", "gu"))
+        segs, info = model.transcribe(
+            audio_f32,
+            language=hint,
+            task="translate" if direct_translate else "transcribe",
+            vad_filter=False,
+            beam_size=1,
+            best_of=1,
+            temperature=0.0,
+            condition_on_previous_text=False,
+            repetition_penalty=1.10,
+            no_repeat_ngram_size=3,
+            initial_prompt=standup_prompt if hint in (None, "en") else None,
+            compression_ratio_threshold=2.2,
+            log_prob_threshold=-1.05,
+            no_speech_threshold=0.58,
+            **({"hotwords": hotwords} if hotwords else {}),
+        )
+        first_pass_text, mean_lp, dropped = _collect(segs)
+        second_listen = False
+        det_lang = (hint or getattr(info, "language", None) or "en").lower()
+        prob = float(getattr(info, "language_probability", 1.0) or 1.0)
+        if det_lang in ("ur",) and "hi" in supported:
+            det_lang = "hi"
+        if not hint and det_lang not in supported:
+            picked = _pick_supported_language(info, supported)
+            if picked:
+                det_lang = picked
+        english_text = first_pass_text
+        if not direct_translate and cfg.get("translate_non_english_to_english", True) and det_lang != "en" and first_pass_text:
+            tr_segs, _ = model.transcribe(
+                audio_f32,
+                language=det_lang,
+                task="translate",
+                vad_filter=False,
+                beam_size=1,
+                best_of=1,
+                temperature=0.0,
+                condition_on_previous_text=False,
+                repetition_penalty=1.10,
+                no_repeat_ngram_size=3,
+                initial_prompt=standup_prompt,
+                log_prob_threshold=-1.05,
+                no_speech_threshold=0.58,
+                **({"hotwords": hotwords} if hotwords else {}),
+            )
+            translated, _tr_lp, _tr_dropped = _collect(tr_segs)
+            if translated:
+                english_text = translated
+        english_text = clean_mixed_english_terms(english_text)
+        return WhisperTranscription(
+            english_text=english_text,
+            detected_language=det_lang,
+            language_probability=round(prob, 4),
+            duration_sec=duration_sec,
+            model_used=model_used,
+            vocabulary_applied=len(vocab_terms),
+            listen_confidence=_confidence(mean_lp),
+            second_listen=second_listen,
+            dropped_segments=dropped,
+        )
+
     cc = _careful_cfg()
     careful = cc["enabled"]
     if careful:

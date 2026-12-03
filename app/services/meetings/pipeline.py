@@ -123,8 +123,13 @@ def refresh_search_text(meeting: Meeting, segments: List, minutes: dict, names: 
 async def create_meeting(db: AsyncSession, host: User, title: str, segments: List[dict], source: str,
                          meeting_date: Optional[datetime] = None, language: Optional[str] = None,
                          asr_model: Optional[str] = None, duration_sec: Optional[float] = None,
-                         request=None) -> Meeting:
-    """Create the meeting + segments + review proposals + minutes in the caller's transaction (no commit)."""
+                         request=None, staged_tasks: Optional[List[Task]] = None) -> Meeting:
+    """Create the meeting + segments + review proposals + minutes in the caller's transaction (no commit).
+
+    staged_tasks: tasks the live meeting already created (Voice Host staging card). They are recorded as
+    accepted review items linked to those tasks, and only speech NOT credited to a speaker
+    (segment dict "credited" is False) becomes new proposals — so nothing is created twice.
+    """
     when = meeting_date or utcnow()
     m = Meeting(title=(title or "Team meeting").strip()[:200] or "Team meeting", host_id=host.id,
                 department=host.department, meeting_date=when, status="in_review", source=source,
@@ -142,13 +147,46 @@ async def create_meeting(db: AsyncSession, host: User, title: str, segments: Lis
         db.add(row)
         seg_rows.append(row)
     await db.flush()
-    items = await generate_items(db, host, m, seg_rows)
+    if staged_tasks is None:
+        items = await generate_items(db, host, m, seg_rows)
+    else:
+        items = staged_task_items(m.id, host, staged_tasks)
+        for r in items:
+            db.add(r)
+        open_rows = [row for row, s in zip(seg_rows, segments[:MAX_SEGMENTS]) if not s.get("credited")]
+        items += await generate_items(db, host, m, open_rows) if open_rows else []
     m.participant_ids = compute_participants(seg_rows, items, host.id)
     await rebuild_minutes(db, m, seg_rows, items)
     await write_audit(db, "meeting_created", actor_id=host.id, target_id=m.id, request=request,
                       details={"source": source, "segments": len(seg_rows), "proposals": len(items),
                                "asr_model": asr_model})
     return m
+
+
+def staged_task_items(meeting_id: str, host: User, tasks: List[Task]) -> List[MeetingReviewItem]:
+    """Accepted review items mirroring tasks the live meeting already staged/assigned."""
+    now = utcnow()
+    out, seen = [], set()
+    for t in tasks:
+        if t is None or t.id in seen:
+            continue
+        seen.add(t.id)
+        est_min = float(getattr(t, "estimated_hours", 1.0) or 1.0) * 60.0
+        state = getattr(t, "workflow_state", None) or "Sent"
+        out.append(MeetingReviewItem(
+            meeting_id=meeting_id, kind="task", status="accepted", title=(t.title or "Task")[:255],
+            item_status=t.status or "Pending", owner_id=t.assignee_id, speaker_id=t.assignee_id,
+            priority=t.priority if t.priority in ("High", "Medium", "Low") else "Medium",
+            due_date=t.deadline.date() if t.deadline else None, project=(t.project or "Meeting")[:128],
+            complexity=getattr(t, "complexity", None) or "Medium", estimated_minutes=est_min,
+            confidence=1.0, confidence_label="High",
+            confidence_reasons=json.dumps([
+                "Created during the live meeting"
+                + (" — approve & send it from the Voice Host staging card" if state == "Draft" else "")
+            ]),
+            source_segment_ids="[]", created_task_id=t.id, decided_by=host.id, decided_at=now,
+        ))
+    return out
 
 
 async def generate_items(db: AsyncSession, actor: User, m: Meeting, seg_rows: List[MeetingTranscriptSegment]) -> List[MeetingReviewItem]:
@@ -179,6 +217,8 @@ def segments_from_diarized(diarized) -> List[dict]:
             "speaker_id": getattr(s, "speaker_id", None) if getattr(s, "identified", False) else None,
             "speaker_label": getattr(s, "speaker_name", None) or "Speaker",
             "identified": bool(getattr(s, "identified", False)),
+            # speech already credited to a person by the live meeting (voice match, spoken name, delegation)
+            "credited": bool(getattr(s, "identified", False) or getattr(s, "credited", False)),
             "low_confidence": bool(getattr(s, "low_confidence", False) or getattr(s, "overlap_suspected", False)),
             "source_language": getattr(s, "source_language", "en") or "en",
             "text": (getattr(s, "english_text", "") or "").strip(),

@@ -119,7 +119,6 @@
         label: "Account",
         items: [
           { id: "profile", href: "/pages/dashboard.html#profile", label: "My Profile & Review", icon: "user" },
-          { id: "settings", href: "/pages/dashboard.html#settings", label: "Settings & Privacy", icon: "gear" },
         ],
       },
     ];

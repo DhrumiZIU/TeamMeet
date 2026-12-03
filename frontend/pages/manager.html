@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
 <title>TaskMeet — Manager Sprint &amp; Operations Hub</title>
 <script>try{document.documentElement.setAttribute("data-theme",localStorage.getItem("tm_theme")||"dark")}catch(_){}</script>
-<link rel="stylesheet" href="/css/theme.css?v=20261203v16"/>
+<link rel="stylesheet" href="/css/theme.css?v=20261203v17"/>
 <script src="/vendor/chart.umd.min.js"></script>
 <style>
 .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-md); }
@@ -626,7 +626,15 @@ table.data-table tr:hover td { background: var(--bg-subtle); }
       </div>
       <div><label class="field-label">Department</label><input class="input" id="nu-dept" value="Engineering"/></div>
     </div>
-    <div style="margin-bottom:1rem"><label class="field-label">Initial Password (min 8 chars, 1 upper, 1 digit, 1 special)</label><input class="input" id="nu-pw" type="password" autocomplete="new-password" placeholder="e.g. Welcome@123!"/></div>
+    <div style="margin-bottom:1rem">
+      <label class="field-label">Initial Password (min 8 chars, 1 upper, 1 digit, 1 special)</label>
+      <div class="tm-pw-wrap">
+        <input class="input" id="nu-pw" type="password" autocomplete="new-password" placeholder="e.g. Welcome@123!"/>
+        <button type="button" class="tm-eye-btn" onclick="tmTogglePwEye(this)" title="Show Password" aria-label="Show or hide initial password" aria-pressed="false">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+        </button>
+      </div>
+    </div>
     <div style="display:flex;gap:0.6rem;justify-content:flex-end">
       <button class="btn btn-ghost" onclick="closeModal('add-user-modal')">Cancel</button>
       <button class="btn btn-primary" id="nu-save-btn" onclick="createUser()">Create Team Member</button>
@@ -655,7 +663,12 @@ table.data-table tr:hover td { background: var(--bg-subtle); }
       </div>
     </div>
     <label class="field-label">Reset Password (leave blank to keep unchanged)</label>
-    <input class="input" id="eu-pw" type="password" autocomplete="new-password" placeholder="Optional new strong password" style="margin-bottom:0.75rem"/>
+    <div class="tm-pw-wrap" style="margin-bottom:0.75rem">
+      <input class="input" id="eu-pw" type="password" autocomplete="new-password" placeholder="Optional new strong password"/>
+      <button type="button" class="tm-eye-btn" onclick="tmTogglePwEye(this)" title="Show Password" aria-label="Show or hide reset password" aria-pressed="false">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+      </button>
+    </div>
     <label style="display:flex;align-items:center;gap:0.45rem;font-size:0.85rem;font-weight:700;cursor:pointer;margin-bottom:1rem">
       <input type="checkbox" id="eu-leave" style="width:17px;height:17px;accent-color:var(--coral)"/> Currently On Leave
     </label>
@@ -782,8 +795,8 @@ table.data-table tr:hover td { background: var(--bg-subtle); }
   </div>
 </div>
 
-<script src="/js/api.js?v=20261203v16"></script>
-<script src="/js/profile_settings.js?v=20261203v16"></script>
+<script src="/js/api.js?v=20261203v17"></script>
+<script src="/js/profile_settings.js?v=20261203v17"></script>
 <script>
 const VIEW_TITLES = {
   overview:   ["Team Dashboard", "KPIs, team workload & items that need attention"],
@@ -1190,7 +1203,13 @@ function renderSummaries() {
       ${canEditSummary ? `
         <div id="mgr-sum-editor-${s.id}" style="display:none;margin-bottom:0.75rem;background:var(--bg-subtle);padding:0.75rem;border-radius:10px;border:1px solid var(--border)">
           <label class="field-label">Edit Summary (Manager Only)</label>
-          <textarea class="input" id="mgr-sum-ta-${s.id}" rows="2" style="margin-bottom:0.5rem">${escapeHtml(s.english_summary)}</textarea>
+          <textarea class="input" id="mgr-sum-ta-${s.id}" rows="2" style="margin-bottom:0.5rem" oninput="mgrSummaryTextChanged('${s.id}')" placeholder="e.g. completed the web app, payment gateway still pending, tomorrow load tests">${escapeHtml(s.english_summary)}</textarea>
+          <div class="summary-grid" style="margin-bottom:0.5rem">
+            <div><label class="field-label">Completed Work (one per line)</label><textarea class="input" id="mgr-sum-cw-${s.id}" rows="3" oninput="this.dataset.touched='1'">${escapeHtml((s.completed_work || []).join("\n"))}</textarea></div>
+            <div><label class="field-label">Pending Work (one per line)</label><textarea class="input" id="mgr-sum-pw-${s.id}" rows="3" oninput="this.dataset.touched='1'">${escapeHtml((s.pending_work || []).join("\n"))}</textarea></div>
+            <div><label class="field-label">Tomorrow's Plan (one per line)</label><textarea class="input" id="mgr-sum-tp-${s.id}" rows="3" oninput="this.dataset.touched='1'">${escapeHtml((s.tomorrow_plan || []).join("\n"))}</textarea></div>
+          </div>
+          <div id="mgr-sum-hint-${s.id}" style="color:var(--ink-muted);font-size:0.78rem;margin-bottom:0.5rem">Type the summary above — the boxes fill in automatically. Boxes you edit by hand are kept.</div>
           <div style="display:flex;gap:0.45rem;justify-content:flex-end">
             <button class="btn btn-ghost btn-sm" onclick="toggleMgrSummaryEdit('${s.id}', false)">Cancel</button>
             <button class="btn btn-primary btn-sm" onclick="saveMgrSummaryEdit('${s.id}')">Save Summary</button>
@@ -1223,25 +1242,102 @@ function renderSummaries() {
   }).join("");
 }
 
+const _MGR_SUM_BOXES = [["completed_work", "cw"], ["pending_work", "pw"], ["tomorrow_plan", "tp"]];
+const _mgrSumState = {};   // sid -> { timer, filledFor, blockers, seq }
+
+function _mgrSumBox(sid, short) { return document.getElementById(`mgr-sum-${short}-${sid}`); }
+
 function toggleMgrSummaryEdit(sid, open) {
   const txtEl = document.getElementById(`mgr-sum-text-${sid}`);
   const edEl = document.getElementById(`mgr-sum-editor-${sid}`);
   if (!edEl) return;
+  if (!open) {  // Cancel → discard unsaved edits so the next open starts from the saved report
+    const ta = document.getElementById(`mgr-sum-ta-${sid}`);
+    if (ta) ta.value = ta.defaultValue;
+    for (const [, short] of _MGR_SUM_BOXES) {
+      const el = _mgrSumBox(sid, short);
+      if (el) { el.value = el.defaultValue; delete el.dataset.touched; }
+    }
+    clearTimeout(_mgrSumState[sid]?.timer);
+    delete _mgrSumState[sid];
+  }
   edEl.style.display = open ? "block" : "none";
   if (txtEl) txtEl.style.display = open ? "none" : "block";
+}
+
+function _mgrSumLines(id) {
+  const el = document.getElementById(id);
+  return (el?.value || "").split(/\n+/).map(x => x.replace(/^[\s\-*•]+/, "").trim()).filter(Boolean);
+}
+
+function mgrSummaryTextChanged(sid) {
+  const st = (_mgrSumState[sid] ||= { seq: 0 });
+  clearTimeout(st.timer);
+  st.timer = setTimeout(() => _mgrSumClassifyNow(sid), 600);
+}
+
+// Ask the server (local LLM with guardrails, or keyword rules) how the text sorts into the boxes,
+// then fill every box the manager has not edited by hand.
+async function _mgrSumClassifyNow(sid) {
+  const st = (_mgrSumState[sid] ||= { seq: 0 });
+  clearTimeout(st.timer);
+  const ta = document.getElementById(`mgr-sum-ta-${sid}`);
+  const hint = document.getElementById(`mgr-sum-hint-${sid}`);
+  const txt = (ta?.value || "").trim();
+  if (!txt || st.filledFor === txt) return;
+  const seq = ++st.seq;
+  if (hint) hint.textContent = "Sorting the summary into Completed / Pending / Tomorrow…";
+  let d = null;
+  try {
+    const r = await apiFetch("/tasks/summaries/classify", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text: txt }),
+    });
+    d = r.ok ? await r.json() : null;
+  } catch (e) { d = null; }
+  if (seq !== st.seq || (ta?.value || "").trim() !== txt) return;  // a newer keystroke superseded this
+  if (!d) { if (hint) hint.textContent = "Could not auto-sort right now — fill the boxes by hand or just Save."; return; }
+  const found = _MGR_SUM_BOXES.some(([k]) => (d[k] || []).length);
+  if (d.source !== "labels" && !found) {
+    if (hint) hint.textContent = "No work items found in the text — boxes left as they were.";
+    st.filledFor = txt; st.blockers = null;
+    return;
+  }
+  for (const [key, short] of _MGR_SUM_BOXES) {
+    const el = _mgrSumBox(sid, short);
+    if (el && !el.dataset.touched) el.value = (d[key] || []).join("\n");
+  }
+  st.filledFor = txt;
+  st.blockers = Array.isArray(d.blockers) ? d.blockers : null;
+  const how = { llm: "by the local AI (checked against your text)", rules: "by keyword rules", labels: "from the Completed: / Pending work: / Tomorrow's plan: labels" }[d.source] || "";
+  if (hint) hint.textContent = `Boxes auto-filled ${how}. Review them, then Save.${st.blockers?.length ? ` Blockers: ${st.blockers.join("; ")}` : ""}`;
 }
 
 async function saveMgrSummaryEdit(sid) {
   const ta = document.getElementById(`mgr-sum-ta-${sid}`);
   const txt = (ta?.value || "").trim();
   if (!txt) return showToast("Summary cannot be empty", true);
+  const textChanged = txt !== (ta.defaultValue || "").trim();
+  if (textChanged) await _mgrSumClassifyNow(sid);   // make sure the boxes reflect the final text
+  const st = _mgrSumState[sid] || {};
+  const boxesMatchText = textChanged && st.filledFor === txt;
+  // Save exactly what the manager sees in the boxes. If auto-sort didn't run, send only the
+  // boxes edited by hand and let the server sort the rest from the text.
+  const payload = { english_summary: txt };
+  for (const [key, short] of _MGR_SUM_BOXES) {
+    const el = _mgrSumBox(sid, short);
+    if (el && (boxesMatchText || el.dataset.touched || el.value !== el.defaultValue)) payload[key] = _mgrSumLines(el.id);
+  }
+  if (boxesMatchText && Array.isArray(st.blockers)) payload.blockers = st.blockers;
   const r = await apiFetch(`/tasks/summaries/${sid}`, {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ english_summary: txt }),
+    body: JSON.stringify(payload),
   });
   const d = await r.json().catch(() => ({}));
   if (!r.ok) return showToast(d.detail || "Could not update summary", true);
+  delete _mgrSumState[sid];
   showToast("Summary updated cleanly!");
   await refreshAll();
 }
@@ -2232,8 +2328,8 @@ function renderTeamDirectory() {
       ${filtered.map(u => {
         const canEditThis = isMgr && ["employee", "sub_manager"].includes(u.role);
         const authBadge = u.voice_registered
-          ? (u.non_voice_method ? `Enrolled (${u.non_voice_method.toUpperCase()})` : "Voice Enrolled")
-          : "Pending Enrollment";
+          ? "Voice Enrolled"
+          : (u.non_voice_method === "deferred" ? "Voice Skipped (Pending)" : "Pending Enrollment");
         return `
           <div class="admin-user-row role-${u.role}">
             <div style="display:flex;align-items:center;gap:0.78rem;min-width:250px;flex:1">
@@ -3010,7 +3106,12 @@ async function saveMeetingSummaryEdit(summaryId) {
   if (!r.ok) return showToast(d.detail || "Could not update summary", true);
   if (_lastMeetingReport && Array.isArray(_lastMeetingReport.speaker_summaries)) {
     for (const ss of _lastMeetingReport.speaker_summaries) {
-      if (ss.summary_id === summaryId) ss.english_summary = d.english_summary || txt;
+      if (ss.summary_id !== summaryId) continue;
+      ss.english_summary = d.english_summary || txt;
+      // Server re-derives Completed / Pending / Tomorrow from the edited text — keep the card in sync.
+      for (const k of ["completed_work", "pending_work", "tomorrow_plan", "blockers"]) {
+        if (Array.isArray(d[k])) ss[k] = d[k];
+      }
     }
   }
   showToast("Speaker summary updated!");
@@ -3178,7 +3279,11 @@ function renderMeetingStagingCard() {
       </div>
     </div>`).join("");
 
-  document.getElementById("latest-content").innerHTML = actionBar + sumHtml + unkAssignHtml + `
+  const reviewUrl = _lastMeetingReport?.review_url;
+  const reviewLink = reviewUrl
+    ? `<div style="margin-bottom:0.7rem;font-size:0.85rem;color:var(--ink-muted)">Saved to Meetings &amp; Review (transcript, minutes, tasks) — <a href="${escapeHtml(reviewUrl)}">open meeting review</a></div>`
+    : "";
+  document.getElementById("latest-content").innerHTML = reviewLink + actionBar + sumHtml + unkAssignHtml + `
     <details style="margin-top:0.8rem">
       <summary style="cursor:pointer;font-weight:700;font-size:0.83rem;color:var(--ink-muted)">View Chronological Interleaved Voice Timeline (${(d.segments || []).length} turns)</summary>
       <div style="margin-top:0.5rem">${turnsHtml}</div>
@@ -3482,6 +3587,10 @@ async function startLiveWSOnStream(stream) {
     const curSec = typeof sec === "number" ? sec : 0;
     if (d.type === "ready") {
       _renderLiveSpeakerHud(d);
+    } else if (d.type === "listening_state") {
+      if (lbl && d.speaking && !(lbl.textContent || "").startsWith("Detected:")) {
+        lbl.textContent = "Hearing voice · transcribing…";
+      }
     } else if (d.type === "speaker_update") {
       _renderLiveSpeakerHud(d);
       if (d.decision === "ACCEPT" && d.speaker_id) {
