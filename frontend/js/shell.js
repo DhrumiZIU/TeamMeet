@@ -105,8 +105,6 @@
         items: [
           { id: "overview", href: "/pages/dashboard.html#overview", label: "Overview & Stand-Up", icon: "hub" },
           { id: "tasks", href: "/pages/dashboard.html#tasks", label: "My Work Tasks", icon: "tasks", badgeKey: "emp_open_tasks" },
-          { id: "summaries", href: "/pages/dashboard.html#summaries", label: "Daily Reports & Feedback", icon: "doc" },
-          { id: "askai", href: "/pages/dashboard.html#askai", label: "Ask-AI Assistant", icon: "chat" },
         ],
       },
       {
@@ -132,6 +130,7 @@
   const PAGE_ALIAS = {
     manager:     { meetings: "voice", summaries: "voice", team: "tasks", profile: "settings", askai: "settings" },
     sub_manager: { meetings: "voice", summaries: "voice", team: "tasks", profile: "settings", askai: "settings" },
+    employee:    { summaries: "overview", askai: "overview", settings: "profile" },
     admin:       { users: "settings", profile: "settings", techstack: "settings", security: "audit", workspace: "health" },
     auditor:     { users: "settings", profile: "settings", techstack: "settings", security: "audit", workspace: "health" },
   };

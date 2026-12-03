@@ -1793,12 +1793,6 @@ function renderTasksAndBroadcast() {
           <button class="btn btn-ghost btn-sm" onclick="openModal('export-modal')">PDF Reports</button>
           <button class="btn btn-ghost btn-sm" onclick="runCarryForward()">Carry Forward Overdue</button>
           <button class="btn btn-danger btn-sm" id="btn-mgr-cleanup-7d" onclick="cleanupCompleted7d()" title="Delete completed tasks older than 7 days">Delete Completed (7+ Days)</button>
-          <select class="input" id="tpl-key" style="width:auto;padding:0.35rem 0.5rem;font-size:0.8rem">
-            <option value="qa_cycle">Template: QA Cycle</option>
-            <option value="weekly_report">Template: Weekly Report</option>
-            <option value="security_audit">Template: Security Audit</option>
-          </select>
-          <button class="btn btn-dark btn-sm" onclick="addFromTemplate()">+ Add Template</button>
         </div>
       </div>
 
@@ -1940,18 +1934,6 @@ async function runCarryForward() {
   const r = await apiFetch("/tasks/carry-forward", { method: "POST" });
   const d = await r.json();
   if (r.ok) { showToast(`Carried forward ${d.carried_forward_count} overdue task(s)`); await refreshAll(); }
-}
-
-async function addFromTemplate() {
-  const tpl = document.getElementById("tpl-key").value;
-  const uid = document.getElementById("add-assignee").value || (team.find(u => u.role === "employee")?.id) || team[0]?.id;
-  if (!uid) return showToast("Create an employee first", true);
-  const r = await apiFetch("/tasks/from-template", {
-    method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ template_key: tpl, assignee_id: uid, as_draft: false }),
-  });
-  if (r.ok) { showToast("Template task assigned directly"); await refreshAll(); }
-  else { const d = await r.json().catch(() => ({})); showToast(d.detail || "Could not assign template task", true); }
 }
 
 function renderAnalytics() {
@@ -3481,7 +3463,8 @@ async function startLiveWSOnStream(stream) {
 (async () => {
   setupSidebarControls();
   tmMountAssistant({
-    subtitle: "Ask about your team's tasks, deadlines, blockers or daily reports.",
+    title: "Manager Assistant",
+    greeting: "Hi! Ask me about your team's tasks, deadlines, blockers or daily reports.",
     quickAsks: ["Give me a team summary", "Who has the most pending tasks?", "Which tasks are due today?", "What is overdue?", "What is blocked?", "Who is free to take a new task?"],
   });
   const _initHashView = (location.hash || "").replace(/^#/, "").trim();

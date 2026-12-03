@@ -1049,9 +1049,6 @@ const TM_PAGE_TOURS = {
   emp_summaries: [
     { selector: "#summaries-container", title: "Daily Reports & Feedback", body: "Review English-translated summaries from your stand-ups along with supervisor ratings and comments." },
   ],
-  emp_askai: [
-    { selector: "#emp-ask-input", title: "Personal Ask-AI Assistant", body: "Ask questions about your own tasks, blockers, or completed work in text or voice." },
-  ],
   emp_profile: [
     { selector: ".profile-hero", title: "My Profile, Self-Review & Privacy", body: "View your account details, enroll your voice if pending, change password, submit your weekly self-review, and export Privacy & Your Data." },
     { selector: "#prof-cur-pw", title: "Change Password", body: "Enter your current password and a strong new password to update your login." },
@@ -1270,8 +1267,8 @@ window.tmOpenCommandPalette = function () {
   if (typeof downloadExcel === "function") {
     items.push({ label: "Download Client-Ready Excel", hint: "Export", action: () => downloadExcel(true) });
   }
-  if (typeof toggleAskAI === "function" && document.getElementById("askai-panel")) {
-    items.push({ label: "Ask-AI Assistant", hint: "Assistant", action: () => toggleAskAI(true) });
+  if (typeof window.tmToggleAssistant === "function") {
+    items.push({ label: "Ask-AI Assistant", hint: "Assistant", action: () => window.tmToggleAssistant(true) });
   }
 
   let selIdx = 0;
