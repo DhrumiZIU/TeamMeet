@@ -365,7 +365,12 @@ table.data-table tr:hover td { background: var(--bg-subtle); }
       <option value="employee">Employee</option>
     </select>
     <label class="field-label">Initial Password (8+ chars, upper + digit + special)</label>
-    <input class="input" id="nu-pw" type="password" value="User@1234!" autocomplete="new-password" style="margin-bottom:1rem"/>
+    <div class="tm-pw-wrap" style="margin-bottom:1rem">
+      <input class="input" id="nu-pw" type="password" value="User@1234!" autocomplete="new-password"/>
+      <button type="button" class="tm-eye-btn" onclick="const p=document.getElementById('nu-pw');p.type=p.type==='password'?'text':'password';" title="Show / Hide password" aria-label="Show or hide password">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+      </button>
+    </div>
     <div style="display:flex;gap:0.6rem;justify-content:flex-end">
       <button class="btn btn-ghost" onclick="closeModal('add-user-modal')">Cancel</button>
       <button class="btn btn-primary" id="nu-save-btn" onclick="submitNewUser()">Create Account</button>
@@ -396,7 +401,12 @@ table.data-table tr:hover td { background: var(--bg-subtle); }
       </div>
     </div>
     <label class="field-label">Reset Password (leave blank to keep unchanged)</label>
-    <input class="input" id="eu-pw" type="password" autocomplete="new-password" placeholder="Optional new strong password" style="margin-bottom:0.75rem"/>
+    <div class="tm-pw-wrap" style="margin-bottom:0.75rem">
+      <input class="input" id="eu-pw" type="password" autocomplete="new-password" placeholder="Optional new strong password"/>
+      <button type="button" class="tm-eye-btn" onclick="const p=document.getElementById('eu-pw');p.type=p.type==='password'?'text':'password';" title="Show / Hide password" aria-label="Show or hide password">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+      </button>
+    </div>
     <div style="display:flex;gap:1.25rem;flex-wrap:wrap;margin-bottom:1rem">
       <label style="display:flex;align-items:center;gap:0.45rem;font-size:0.85rem;font-weight:700;cursor:pointer">
         <input type="checkbox" id="eu-active" style="width:17px;height:17px;accent-color:var(--coral)"/> Account Active
