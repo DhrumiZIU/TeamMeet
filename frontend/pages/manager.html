@@ -3180,7 +3180,11 @@ function renderMeetingStagingCard() {
       </div>
     </div>`).join("");
 
-  document.getElementById("latest-content").innerHTML = actionBar + sumHtml + unkAssignHtml + `
+  const reviewUrl = _lastMeetingReport?.review_url;
+  const reviewLink = reviewUrl
+    ? `<div style="margin-bottom:0.7rem;font-size:0.85rem;color:var(--ink-muted)">Saved to Meetings &amp; Review (transcript, minutes, tasks) — <a href="${escapeHtml(reviewUrl)}">open meeting review</a></div>`
+    : "";
+  document.getElementById("latest-content").innerHTML = reviewLink + actionBar + sumHtml + unkAssignHtml + `
     <details style="margin-top:0.8rem">
       <summary style="cursor:pointer;font-weight:700;font-size:0.83rem;color:var(--ink-muted)">View Chronological Interleaved Voice Timeline (${(d.segments || []).length} turns)</summary>
       <div style="margin-top:0.5rem">${turnsHtml}</div>

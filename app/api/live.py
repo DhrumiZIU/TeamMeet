@@ -33,7 +33,7 @@ from app.core.matching.decision import UNKNOWN_PROMPT_EN
 from app.core.audio.quality import evaluate_quality
 from app.core.security.audit import write_audit
 from app.core.security.auth import decode_access_token, get_current_user, require_meeting_manager
-from app.db.models import RoleEnum, User
+from app.db.models import RoleEnum, Task, User
 from app.db.session import AsyncSessionLocal, get_db
 from app.services.whisper_service import transcribe_to_english
 from app.services.work_summarizer import (
@@ -224,6 +224,7 @@ async def diarize_multi_speaker_meeting(
                 })
 
     for target_u, seg in delegated_utterances:
+        seg.credited = True  # its tasks are staged under target_u — don't re-propose it in Meetings & Review
         per_speaker_texts.setdefault(target_u.id, []).append(seg.english_text.strip())
         per_speaker_langs.setdefault(target_u.id, seg.source_language)
         per_speaker_conf[target_u.id] = max(per_speaker_conf.get(target_u.id, 0.0), seg.confidence_pct or 80.0)
@@ -254,6 +255,12 @@ async def diarize_multi_speaker_meeting(
                     **persisted,
                 })
         speaker_summaries.extend(build_delegatee_summary_entries(speaker_summaries, users_by_id))
+
+    # Record the finished meeting in Meetings & Review (transcript, minutes, staged tasks as accepted
+    # items, unmatched speech as open proposals) so it shows up there after the meeting ends.
+    meeting_id = await _record_live_meeting(
+        request, db, current_user, prep, segments, speaker_summaries, meeting_title, asr_model, should_persist,
+    )
 
     await write_audit(
         db,
@@ -291,8 +298,40 @@ async def diarize_multi_speaker_meeting(
         "unknown_turns": unknown_turns,
         "has_unknown_speakers": len(unknown_turns) > 0,
         "unknown_prompt": UNKNOWN_PROMPT_EN if unknown_turns else None,
+        "meeting_id": meeting_id,
+        "review_url": f"/pages/meetings.html#meeting={meeting_id}" if meeting_id else None,
         "latency_ms": round((time.perf_counter() - t0) * 1000.0, 1),
     }, current_user)
+
+
+async def _record_live_meeting(request, db, current_user, prep, segments, speaker_summaries,
+                               meeting_title, asr_model, tasks_were_staged: bool) -> Optional[str]:
+    """Persist the finished live meeting into Meetings & Review. Returns the meeting id (None if no speech)."""
+    from app.services import whisper_service as _ws
+    from app.services.meetings import pipeline as _pipeline
+
+    segs = _pipeline.segments_from_diarized(segments)
+    if not segs:
+        return None
+    staged = None
+    if tasks_were_staged:
+        task_ids = [t.get("id") for s in speaker_summaries for t in (s.get("assigned_tasks") or []) if t.get("id")]
+        staged = list((await db.execute(select(Task).where(Task.id.in_(task_ids)))).scalars().all()) if task_ids else []
+        order = {tid: i for i, tid in enumerate(task_ids)}
+        staged.sort(key=lambda t: order.get(t.id, 0))
+    meeting = await _pipeline.create_meeting(
+        db,
+        current_user,
+        meeting_title or "Live meeting",
+        segs,
+        source="live_diarize",
+        language=_pipeline.dominant_language(segs),
+        asr_model=_ws.resolve_model_choice(asr_model),
+        duration_sec=round(len(prep.raw_audio) / float(prep.sample_rate), 2),
+        request=request,
+        staged_tasks=staged,
+    )
+    return meeting.id
 
 
 async def _diarize_into_review(
