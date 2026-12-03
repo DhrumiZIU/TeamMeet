@@ -143,15 +143,22 @@ class LiveSpeakerPipeline:
         match_mode = "instant"
         split_c = 1.0
 
-        # Acoustic change-point check on windows >= 1.55s to catch rapid no-pause speaker handoffs
-        if len(norm_speech) >= int(1.55 * sr):
-            seg_len = int(0.92 * sr)
+        if len(norm_speech) >= int(1.30 * sr):
+            seg_len = int(0.65 * sr)
             head_emb = extract_embedding(norm_speech[:seg_len], sr)
-            tail_emb = extract_embedding(norm_speech[-int(0.95 * sr):], sr)
+            tail_emb = extract_embedding(norm_speech[-seg_len:], sr)
             internal_sim = cosine_similarity(head_emb.vector, tail_emb.vector)
             split_c = round(internal_sim, 4)
+            active_head_sim = cosine_similarity(head_emb.vector, self.active_vec) if self.active_vec is not None else 1.0
+            active_tail_sim = cosine_similarity(tail_emb.vector, self.active_vec) if self.active_vec is not None else 1.0
+            active_handoff = (
+                self.active_speaker_id is not None
+                and active_head_sim >= 0.72
+                and active_tail_sim <= 0.42
+                and internal_sim <= 0.62
+            )
 
-            if internal_sim < 0.50:
+            if internal_sim < 0.50 or active_handoff:
                 handoff_detected = True
                 trim_ring_samples = int(1.05 * sr)
                 probe_vec = tail_emb.vector
