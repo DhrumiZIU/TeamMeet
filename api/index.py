@@ -276,6 +276,66 @@ async def localized_strings(lang: str):
     return get_strings(lang)
 
 
+@app.post("/api/cron/tick")
+@app.get("/api/cron/tick")
+async def cron_tick(request: Request, standup: int = 0):
+    """
+    Replacement for the always-on scheduler loops, driven by Vercel Cron.
+
+    app/main.py runs standup_scheduler_loop and security_jobs_loop forever,
+    which a serverless function cannot: it exists only for the length of a
+    request. This endpoint performs one iteration of the same work, so an
+    external scheduler can drive it.
+
+    Call with ?standup=1 to also send the daily stand-up reminders; the cron
+    entry in vercel.json does that at 19:00 UTC. Plain calls only drain the
+    scheduled-job and security queues, which is safe to repeat as often as
+    you like.
+
+    Protected by CRON_SECRET: Vercel sends it as a bearer token on cron
+    invocations. If the variable is unset the endpoint refuses to run rather
+    than leaving an unauthenticated trigger exposed.
+    """
+    expected = (os.environ.get("CRON_SECRET") or "").strip()
+    if not expected:
+        return JSONResponse(status_code=503, content={
+            "detail": "CRON_SECRET is not configured; refusing to run unauthenticated.",
+        })
+
+    supplied = (request.headers.get("authorization") or "").removeprefix("Bearer ").strip()
+    # Constant-time compare: this is a shared secret on a public URL.
+    import hmac
+    if not hmac.compare_digest(supplied, expected):
+        return JSONResponse(status_code=401, content={"detail": "Bad or missing cron secret."})
+
+    await _ensure_db_ready()
+
+    from app.db.session import AsyncSessionLocal
+    from app.services.notifications import (
+        process_scheduled_jobs,
+        trigger_daily_standup_reminders,
+    )
+    from app.services.scheduled_jobs import run_due_jobs
+
+    result: dict = {"scheduled_jobs": None, "standup_notified": None, "security_jobs": "ok"}
+
+    async with AsyncSessionLocal() as db:
+        result["scheduled_jobs"] = await process_scheduled_jobs(db)
+        if standup:
+            result["standup_notified"] = await trigger_daily_standup_reminders(db)
+        await db.commit()
+
+    try:
+        await run_due_jobs(AsyncSessionLocal)
+    except Exception as exc:                        # noqa: BLE001
+        # A failing security job must not cost us the scheduled-job work above.
+        logger.warning("cron: security jobs failed: %s", exc)
+        result["security_jobs"] = f"failed: {type(exc).__name__}"
+
+    logger.info("cron tick: %s", result)
+    return result
+
+
 @app.get("/api/_diag")
 async def diagnostics():
     """Deployment self-check: which routers loaded and why any were skipped."""

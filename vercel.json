@@ -7,6 +7,10 @@
   "trailingSlash": false,
   "rewrites": [
     {
+      "source": "/api/:path*",
+      "destination": "/api/index"
+    },
+    {
       "source": "/openapi.json",
       "destination": "/api/index"
     },
@@ -295,6 +299,12 @@
           "value": "public, max-age=31536000, immutable"
         }
       ]
+    }
+  ],
+  "crons": [
+    {
+      "path": "/api/cron/tick?standup=1",
+      "schedule": "0 19 * * *"
     }
   ]
 }
