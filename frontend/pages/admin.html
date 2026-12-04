@@ -3,9 +3,9 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
-<title>TaskMeet — Admin Control Center</title>
-<script>try{document.documentElement.setAttribute("data-theme",localStorage.getItem("tm_theme")||"dark")}catch(_){}</script>
-<link rel="stylesheet" href="/css/theme.css?v=20261204v18"/>
+<title>TaskMeet — Manager Control Center</title>
+<script>try{var s=localStorage.getItem("tm_theme");var m=(s==="dark"||s==="light")?s:((window.matchMedia&&window.matchMedia("(prefers-color-scheme: light)").matches)?"light":"dark");document.documentElement.setAttribute("data-theme",m)}catch(_){document.documentElement.setAttribute("data-theme","dark")}</script>
+<link rel="stylesheet" href="/css/theme.css?v=20261205v25"/>
 <style>
 .section-panel { display: none; }
 .section-panel.active { display: block; }
@@ -41,7 +41,7 @@ table.data-table tr:hover td { background: var(--bg-subtle); }
       <div id="tm-sidebar-logo"></div>
       <div class="sb-text">
         <p class="sb-brand-title">TaskMeet</p>
-        <p class="sb-brand-sub">Admin Control Center</p>
+        <p class="sb-brand-sub">Manager Control Center</p>
       </div>
     </div>
 
@@ -77,27 +77,8 @@ table.data-table tr:hover td { background: var(--bg-subtle); }
         <span class="sb-text">Meetings &amp; Review</span>
       </a>
 
-      <div class="sb-section-label">Account</div>
-      <button class="sb-link" id="nav-settings" onclick="switchAdminView('settings')">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
-        <span class="sb-text">Settings</span>
-        <span class="sb-badge" id="sb-user-count">0</span>
-      </button>
     </nav>
 
-    <div class="sb-footer">
-      <div class="sb-user-card" onclick="switchAdminView('settings');setAdminSettingsTab('profile')">
-        <div class="sb-avatar" id="sb-avatar">AD</div>
-        <div class="sb-user-meta">
-          <div class="sb-user-name" id="sb-user-name">Administrator</div>
-          <div class="sb-user-role" id="sb-user-role">SYSTEM ADMIN</div>
-        </div>
-      </div>
-      <button class="btn btn-danger btn-sm btn-block sb-logout-btn" onclick="logout()" title="Logout">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
-        <span class="sb-text">Logout</span>
-      </button>
-    </div>
   </aside>
 
   <div class="app-main">
@@ -107,7 +88,7 @@ table.data-table tr:hover td { background: var(--bg-subtle); }
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
         </button>
         <div>
-          <h1 class="shell-page-title" id="hdr-name">Admin Control Center</h1>
+          <h1 class="shell-page-title" id="hdr-name">Manager Control Center</h1>
           <p class="shell-page-sub" id="hdr-meta"></p>
         </div>
       </div>
@@ -125,10 +106,6 @@ table.data-table tr:hover td { background: var(--bg-subtle); }
             <div id="notif-list"></div>
           </div>
         </div>
-        <button class="btn btn-ghost btn-sm" data-tm-guide-btn="1" style="display:none" onclick="replayAdminTour()">? Guide</button>
-        <button class="btn btn-primary btn-sm" onclick="openAddUserModal()">+ Add Manager</button>
-        <button class="btn btn-orange btn-sm" id="btn-send-to-all" onclick="sendTasksToAll()" title="Send each member their pending tasks on Teams — members with no tasks are skipped">Send to All</button>
-        <button class="btn btn-ghost btn-sm" onclick="refreshAll()">Refresh</button>
       </div>
     </header>
 
@@ -139,7 +116,6 @@ table.data-table tr:hover td { background: var(--bg-subtle); }
           <div class="kpi-card espresso" style="cursor:pointer" onclick="switchAdminView('settings');setAdminSettingsTab('team')"><div class="kpi-label">Active Accounts</div><div class="kpi-val" id="kpi-users">0</div></div>
           <div class="kpi-card" style="cursor:pointer" onclick="switchAdminView('settings');setAdminSettingsTab('team')"><div class="kpi-label">Enrolled Voices</div><div class="kpi-val" id="kpi-enrolled">0</div></div>
           <div class="kpi-card crimson" style="cursor:pointer" onclick="switchAdminView('audit')"><div class="kpi-label">Security Alerts</div><div class="kpi-val" id="kpi-spoof">0</div></div>
-          <div class="kpi-card amber" style="cursor:pointer" onclick="switchAdminView('audit')"><div class="kpi-label">Audit Chain</div><div class="kpi-val" id="kpi-chain">OK</div></div>
         </section>
 
         <!-- Team Analytics -->
@@ -159,7 +135,7 @@ table.data-table tr:hover td { background: var(--bg-subtle); }
           <div class="card-header">
             <div>
               <h3 class="card-title">History</h3>
-              <p style="margin:0.15rem 0 0;font-size:0.81rem;color:var(--ink-muted)">Most recent recorded activity across the audit chain</p>
+              <p style="margin:0.15rem 0 0;font-size:0.81rem;color:var(--ink-muted)">Most recent recorded activity across the workspace</p>
             </div>
             <button class="btn btn-ghost btn-sm" onclick="switchAdminView('audit')">Full History &amp; Audit &rarr;</button>
           </div>
@@ -169,21 +145,9 @@ table.data-table tr:hover td { background: var(--bg-subtle); }
 
       <!-- VIEW 3: FEEDBACK DASHBOARD (SUPERVISOR REPORT FEEDBACK + MISIDENTIFICATION LOG WITH DELETE) -->
       <section id="view-feedback" class="section-panel">
-        <section class="hero-banner">
-          <div>
-            <span class="badge badge-amber" style="margin-bottom:0.35rem">Quality &amp; Calibration Review</span>
-            <h2 style="margin:0;font-size:1.12rem">Supervisor Feedback &amp; Voice Calibration Dashboard</h2>
-            <p style="margin:0.2rem 0 0;font-size:0.83rem;color:var(--ink-muted)">
-              Review daily report comments, ratings, and speaker misidentification feedback — with instant delete controls.
-            </p>
-          </div>
-          <button class="btn btn-primary btn-sm" onclick="openModal('misid-modal')">+ Log Misidentification</button>
-        </section>
-
         <div class="kpi-grid" style="margin-bottom:1.1rem">
           <div class="kpi-card"><div class="kpi-label">Report Feedbacks</div><div class="kpi-val" id="fb-kpi-rep">0</div></div>
           <div class="kpi-card emerald"><div class="kpi-label">Avg Supervisor Rating</div><div class="kpi-val" id="fb-kpi-rating">—</div></div>
-          <div class="kpi-card amber"><div class="kpi-label">Misid Calibration Logs</div><div class="kpi-val" id="fb-kpi-mis">0</div></div>
           <div class="kpi-card terra"><div class="kpi-label">Total Daily Reports</div><div class="kpi-val" id="fb-kpi-total">0</div></div>
         </div>
 
@@ -201,17 +165,6 @@ table.data-table tr:hover td { background: var(--bg-subtle); }
             </div>
           </div>
           <div id="adm-report-feedback-list"></div>
-        </div>
-
-        <div class="card">
-          <div class="card-header">
-            <div>
-              <h3 class="card-title">Speaker Misidentification Feedback Log</h3>
-              <p style="margin:0.15rem 0 0;font-size:0.82rem;color:var(--ink-muted)">Logged recognition edge-cases &amp; acoustic notes (click Delete to remove stale feedback).</p>
-            </div>
-            <button class="btn btn-primary btn-sm" onclick="openModal('misid-modal')">+ Log Misidentification</button>
-          </div>
-          <div id="adm-misid-feedback-list"></div>
         </div>
       </section>
 
@@ -259,13 +212,11 @@ table.data-table tr:hover td { background: var(--bg-subtle); }
               <h3 class="card-title">Staged Restores</h3>
               <p style="margin:0.15rem 0 0;font-size:0.81rem;color:var(--ink-muted)">A restore never overwrites the live database. Files are extracted to <code>data/restore_staging/&lt;timestamp&gt;/</code> with RESTORE_INSTRUCTIONS.txt for the manual swap (server stopped).</p>
             </div>
-            <button class="btn btn-ghost btn-sm" onclick="refreshAll()">Refresh</button>
+            
           </div>
           <div id="ops-restores-list"></div>
         </div>
       </section>
-
-      <!-- VIEW 6: COPY_APP TECH STACK & ARCHITECTURE -->
 
       <!-- VIEW 7: SYSTEM POLICY & THRESHOLDS -->
       <section id="view-settings" class="section-panel">
@@ -273,7 +224,6 @@ table.data-table tr:hover td { background: var(--bg-subtle); }
           <button type="button" class="vg-tab active" id="ast-tab-profile" role="tab" aria-selected="true" aria-controls="ast-pane-profile" onclick="setAdminSettingsTab('profile')">My Profile</button>
           <button type="button" class="vg-tab" id="ast-tab-team" role="tab" aria-selected="false" aria-controls="ast-pane-team" onclick="setAdminSettingsTab('team')">Team</button>
           <button type="button" class="vg-tab" id="ast-tab-policy" role="tab" aria-selected="false" aria-controls="ast-pane-policy" onclick="setAdminSettingsTab('policy')">System Policy</button>
-          <button type="button" class="vg-tab" id="ast-tab-techstack" role="tab" aria-selected="false" aria-controls="ast-pane-techstack" onclick="setAdminSettingsTab('techstack')">Tech Stack</button>
         </div>
 
         <div id="ast-pane-profile" class="ast-pane" role="tabpanel" aria-labelledby="ast-tab-profile">
@@ -283,10 +233,10 @@ table.data-table tr:hover td { background: var(--bg-subtle); }
         <div id="ast-pane-team" class="ast-pane" role="tabpanel" aria-labelledby="ast-tab-team" hidden>
           <div class="card-header" style="margin-bottom:0.75rem">
             <div>
-              <h3 class="card-title">Managers, Sub-Managers &amp; Employee Accounts</h3>
+              <h3 class="card-title">Sub Managers &amp; Employee Accounts</h3>
               <p style="margin:0.15rem 0 0;font-size:0.82rem;color:var(--ink-muted)">Click <b>Edit Details</b> on any member to update name, username, email, Teams ID, department, role, leave state or password.</p>
             </div>
-            <button class="btn btn-primary btn-sm" onclick="openAddUserModal()">+ Add Manager / Member</button>
+            <button class="btn btn-primary btn-sm" onclick="openAddUserModal()">+ Add Sub Manager / Member</button>
           </div>
         <div class="card">
           <div class="sprint-toolbar">
@@ -296,7 +246,7 @@ table.data-table tr:hover td { background: var(--bg-subtle); }
             </div>
             <div style="display:flex;gap:0.35rem;flex-wrap:wrap" id="adm-user-filters">
               <button type="button" class="sprint-qpill active" onclick="setAdminUserFilter('all', this)">All Active</button>
-              <button type="button" class="sprint-qpill" onclick="setAdminUserFilter('managers', this)">Managers</button>
+              <button type="button" class="sprint-qpill" onclick="setAdminUserFilter('managers', this)">Sub Managers</button>
               <button type="button" class="sprint-qpill" onclick="setAdminUserFilter('employees', this)">Employees</button>
               <button type="button" class="sprint-qpill" onclick="setAdminUserFilter('pending', this)">Pending Voice</button>
               <button type="button" class="sprint-qpill" onclick="setAdminUserFilter('inactive', this)">Removed / Inactive</button>
@@ -309,10 +259,6 @@ table.data-table tr:hover td { background: var(--bg-subtle); }
         <div id="ast-pane-policy" class="ast-pane" role="tabpanel" aria-labelledby="ast-tab-policy" hidden>
           <div id="view-settings-body"></div>
         </div>
-
-        <div id="ast-pane-techstack" class="ast-pane" role="tabpanel" aria-labelledby="ast-tab-techstack" hidden>
-          <div id="view-techstack-body"></div>
-        </div>
       </section>
 
       <!-- VIEW 8: ADMIN PROFILE -->
@@ -323,7 +269,7 @@ table.data-table tr:hover td { background: var(--bg-subtle); }
 <!-- Create User Modal -->
 <div class="modal-backdrop" id="add-user-modal">
   <div class="modal-card">
-    <h3 style="margin:0 0 0.7rem">Add Manager / Team Member</h3>
+    <h3 style="margin:0 0 0.7rem">Add Sub Manager / Team Member</h3>
     <label class="field-label">Full Name</label>
     <input class="input" id="nu-name" placeholder="e.g. Rohan Mehta" style="margin-bottom:0.55rem"/>
     <label class="field-label">Username (lowercase)</label>
@@ -336,8 +282,7 @@ table.data-table tr:hover td { background: var(--bg-subtle); }
     <input class="input" id="nu-dept" value="Engineering" style="margin-bottom:0.55rem"/>
     <label class="field-label">Role</label>
     <select class="input" id="nu-role" style="margin-bottom:0.55rem">
-      <option value="manager">Manager</option>
-      <option value="sub_manager">Sub-Manager</option>
+      <option value="manager">Sub Manager</option>
       <option value="employee">Employee</option>
     </select>
     <label class="field-label">Initial Password (8+ chars, upper + digit + special)</label>
@@ -369,8 +314,7 @@ table.data-table tr:hover td { background: var(--bg-subtle); }
       <div>
         <label class="field-label">Role</label>
         <select class="input" id="eu-role">
-          <option value="manager">Manager</option>
-          <option value="sub_manager">Sub-Manager</option>
+          <option value="manager">Sub Manager</option>
           <option value="employee">Employee</option>
           <option value="auditor">Auditor</option>
         </select>
@@ -394,23 +338,6 @@ table.data-table tr:hover td { background: var(--bg-subtle); }
     <div style="display:flex;gap:0.6rem;justify-content:flex-end">
       <button class="btn btn-ghost" onclick="closeModal('edit-user-modal')">Cancel</button>
       <button class="btn btn-primary" id="eu-save-btn" onclick="submitEditUser()">Save Changes</button>
-    </div>
-  </div>
-</div>
-
-<!-- Misidentification Modal -->
-<div class="modal-backdrop" id="misid-modal">
-  <div class="modal-card">
-    <h3 style="margin:0 0 0.65rem">Log Speaker Misidentification Feedback</h3>
-    <label class="field-label">Actual Speaker</label>
-    <select class="input" id="mis-true" style="margin-bottom:0.6rem"></select>
-    <label class="field-label">System Predicted</label>
-    <select class="input" id="mis-pred" style="margin-bottom:0.6rem"></select>
-    <label class="field-label">Feedback Notes</label>
-    <input class="input" id="mis-fb" placeholder="e.g. Heavy background fan noise" style="margin-bottom:1rem"/>
-    <div style="display:flex;gap:0.6rem;justify-content:flex-end">
-      <button class="btn btn-ghost" onclick="closeModal('misid-modal')">Cancel</button>
-      <button class="btn btn-primary" onclick="submitMisid()">Save Feedback</button>
     </div>
   </div>
 </div>
@@ -440,112 +367,28 @@ table.data-table tr:hover td { background: var(--bg-subtle); }
   </div>
 </div>
 
-<script src="/js/config.js?v=20261204v18"></script>
-<script src="/js/api.js?v=20261204v18"></script>
-<script src="/js/profile_settings.js?v=20261204v18"></script>
-<script src="/js/assistant.js?v=20261204v18"></script>
+<script src="/js/config.js?v=20261205v25"></script>
+<script src="/js/api.js?v=20261205v25"></script>
+<script src="/js/profile_settings.js?v=20261205v25"></script>
+<script src="/js/assistant.js?v=20261205v25"></script>
 <script>
 const ADMIN_TITLES = {
-  health:    ["Admin Dashboard", "Team analytics & recent activity history"],
-  feedback:  ["Feedback Dashboard", "Daily report supervisor comments & speaker misidentification logs"],
-  audit:     ["History & Audit", "Tamper-evident hash chain, sessions, spoof alerts & DPDP retention"],
+  health:    ["Manager Dashboard", "Team analytics & recent activity history"],
+  feedback:  ["Feedback Dashboard", "Daily stand-up report supervisor comments & ratings"],
+  audit:     ["History & Audit", "Recorded activity, sessions, spoof alerts & DPDP retention"],
   ops:       ["Backups & Snapshots", "Encrypted local backups, verification & staged restore"],
   settings:  ["Settings", "Profile, team & account management, and system policy"],
 };
 
 // Views folded into the tabbed Settings page; stale links/hashes still resolve.
-const ADMIN_VIEW_ALIAS = { users: ["settings", "team"], profile: ["settings", "profile"], techstack: ["settings", "techstack"] };
+const ADMIN_VIEW_ALIAS = { users: ["settings", "team"], profile: ["settings", "profile"] };
 
 let adminSettingsTab = "profile";
-function renderTechStack() {
-  const h = healthInfo || {};
-  const m = h.models || {};
-  const asrModels = (opsAsr?.models || []).map(x => `${x.size}${x.installed ? " ✓" : ""}`).join(" · ") || "base ✓";
-  const hostEl = document.getElementById("view-techstack-body");
-  if (!hostEl) return;
-  hostEl.innerHTML = `
-    <section class="hero-banner">
-      <div>
-        <span class="badge badge-amber" style="margin-bottom:0.35rem">100% LOCAL · ZERO CLOUD · ZERO EXTERNAL ISSUE TRACKER</span>
-        <h2 style="margin:0;font-size:1.14rem">TaskMeet (Copy_app) — Verified Technology Stack</h2>
-        <p style="margin:0.2rem 0 0;font-size:0.83rem;color:var(--ink-muted)">
-          Obsidian &amp; Terracotta workspace running Python, FastAPI, SQLite Async, Faster-Whisper, SpeechBrain ECAPA-TDNN, and Silero VAD strictly on local hardware.
-        </p>
-      </div>
-      <span class="badge badge-emerald">v${escapeHtml(h.version || "1.0.0")} · Phase ${escapeHtml(String(h.phase || 5))}</span>
-    </section>
-
-    <section class="kpi-grid">
-      <div class="kpi-card emerald"><div class="kpi-label">API Runtime</div><div class="kpi-val" style="font-size:1.35rem">FastAPI 0.115</div></div>
-      <div class="kpi-card"><div class="kpi-label">Database</div><div class="kpi-val" style="font-size:1.35rem">SQLite Async</div></div>
-      <div class="kpi-card amber"><div class="kpi-label">Speaker ID</div><div class="kpi-val" style="font-size:1.35rem">ECAPA-TDNN</div></div>
-      <div class="kpi-card terra"><div class="kpi-label">Speech ASR</div><div class="kpi-val" style="font-size:1.35rem">Whisper ${escapeHtml(opsAsr?.effective_model || "base")}</div></div>
-      <div class="kpi-card espresso"><div class="kpi-label">Password Hash</div><div class="kpi-val" style="font-size:1.35rem">Argon2id + Bcrypt</div></div>
-    </section>
-
-    <section class="voice-hub">
-      <div class="card-header" style="margin-bottom:0.5rem">
-        <div>
-          <span class="badge badge-amber" style="margin-bottom:0.4rem">ARCHITECTURE BLUEPRINT</span>
-          <h3 style="margin:0;font-size:1.12rem">Live AI, Security &amp; Frontend Engine Stack</h3>
-          <p class="muted" style="margin:0.2rem 0 0">Documentation also saved in workspace file <code>TECH_STACK.md</code></p>
-        </div>
-        <span class="badge badge-emerald">${m.ecapa_loaded ? "ECAPA Warm in RAM" : "ECAPA Lazy-Ready"} · ${escapeHtml(asrModels)}</span>
-      </div>
-      <div class="stack-tag-row">
-        ${["Python 3.11", "FastAPI 0.115.0", "Uvicorn 0.30.6", "SQLAlchemy Async 2.1.9", "aiosqlite", "Alembic", "Argon2id + Bcrypt", "JWT + PyOTP 2FA", "Cryptography Fernet", "SpeechBrain ECAPA-TDNN", "Silero VAD 6.3", "Faster-Whisper 1.2.1 (Careful)", "AS-Norm + split_consistency", "OpenPyXL + Pure-Python PDF", "Chart.js 4.4.4 (Local)", "Obsidian/Terracotta Dark+Light UI"]
-          .map(t => `<span class="badge vh-panel">${escapeHtml(t)}</span>`).join("")}
-      </div>
-    </section>
-
-    <div class="card">
-      <div class="summary-grid" style="margin-top:0">
-        <div class="summary-box">
-          <h4>1. Backend &amp; API Layer</h4>
-          <ul>
-            <li><b>FastAPI 0.115.0 + Uvicorn 0.30.6</b> REST &amp; WebSocket (<code>/live</code>)</li>
-            <li><b>Pydantic v2 + Pydantic-Settings</b> schema &amp; config validation</li>
-            <li><b>SlowAPI</b> rate limiting + WebSocket size/rate guards</li>
-            <li><b>admin_ops.py</b> snapshots, sessions, ASR &amp; audit exports</li>
-          </ul>
-        </div>
-        <div class="summary-box">
-          <h4>2. Database &amp; Persistence</h4>
-          <ul>
-            <li><b>SQLite + aiosqlite</b> local storage (<code>data/voicemanager.db</code>)</li>
-            <li><b>SQLAlchemy 2.x Async</b> ORM + <b>Alembic</b> migrations</li>
-            <li>Stores users, encrypted embeddings, tasks &amp; stand-up reports</li>
-            <li>Raw stand-up &amp; enrollment audio never saved on disk</li>
-          </ul>
-        </div>
-        <div class="summary-box">
-          <h4>3. Voice AI &amp; Audio Pipeline</h4>
-          <ul>
-            <li><b>SpeechBrain ECAPA-TDNN</b> 192-d speaker embeddings + <code>split_consistency</code></li>
-            <li><b>AS-Norm cohort scoring</b> + strict consensus &amp; margin gates</li>
-            <li><b>Faster-Whisper Careful Listening</b> (EN/HI/GU → English)</li>
-            <li><b>Silero VAD + NoiseReduce + FFmpeg</b> decoding &amp; silence gate</li>
-          </ul>
-        </div>
-        <div class="summary-box">
-          <h4>4. Security, Privacy &amp; UI</h4>
-          <ul>
-            <li><b>Argon2id + Bcrypt</b> verification, JWT rotation, lockouts &amp; TOTP</li>
-            <li><b>Fernet AES</b> encrypted voice templates &amp; snapshot backups</li>
-            <li><b>SHA-256 Hash-Chained Audit Log</b> + DPDP retention cleanup</li>
-            <li><b>Vanilla HTML/CSS/JS</b> Zero-CDN Obsidian &amp; Terracotta UI</li>
-          </ul>
-        </div>
-      </div>
-    </div>
-  `;
-}
 
 function setAdminSettingsTab(tab) {
-  if (!["profile", "team", "policy", "techstack"].includes(tab)) tab = "profile";
+  if (!["profile", "team", "policy"].includes(tab)) tab = "profile";
   adminSettingsTab = tab;
-  if (tab === "techstack") { try { renderTechStack(); } catch (_) {} }
-  ["profile", "team", "policy", "techstack"].forEach(t => {
+  ["profile", "team", "policy"].forEach(t => {
     const pane = document.getElementById("ast-pane-" + t);
     const btn = document.getElementById("ast-tab-" + t);
     if (pane) pane.hidden = (t !== tab);
@@ -554,7 +397,7 @@ function setAdminSettingsTab(tab) {
 }
 
 let user = null, healthInfo = null, sysSettings = null, team = [], allUsers = [], analyticsData = null;
-let auditLogs = [], auditVerify = null, allSummaries = [], misidLogs = [], opsBackups = [], opsRestores = [], opsSessions = null, opsAsr = null;
+let auditLogs = [], allSummaries = [], opsBackups = [], opsRestores = [], opsSessions = null, opsAsr = null;
 let currentAdminView = "health", adminUserFilter = "all", showAllReportsInFb = false;
 
 function openModal(id) { document.getElementById(id).classList.add("open"); }
@@ -584,9 +427,9 @@ function switchAdminView(view, updateHash = true) {
   document.querySelectorAll(".sb-link").forEach(b => b.classList.remove("active"));
   document.getElementById(`view-${safeView}`)?.classList.add("active");
   document.getElementById(`nav-${safeView}`)?.classList.add("active");
-  const meta = ADMIN_TITLES[safeView] || ["Admin Control Center", ""];
+  const meta = ADMIN_TITLES[safeView] || ["Manager Control Center", ""];
   document.getElementById("hdr-name").textContent = meta[0];
-  document.getElementById("hdr-meta").textContent = `${user?.full_name || "Admin"} (${(user?.role || "admin").toUpperCase()}) · ${meta[1]}`;
+  document.getElementById("hdr-meta").textContent = `${user?.full_name || "Manager"} (${tmRoleLabelUpper(user?.role || "admin")}) · ${meta[1]}`;
   if (updateHash) {
     try {
       const nextHash = "#" + safeView;
@@ -598,45 +441,8 @@ function switchAdminView(view, updateHash = true) {
   if (sbNav) sbNav.scrollTop = prevNavScroll;
 }
 
-/**
- * "Send to All": the server works out who actually has pending work and messages
- * only those members. Members with nothing assigned are skipped.
- */
-async function sendTasksToAll() {
-  const btn = document.getElementById("btn-send-to-all");
-  const rp = await apiFetch("/tasks/send-to-all", {
-    method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ preview_only: true }),
-  });
-  const p = await rp.json();
-  if (!rp.ok) return showToast(p.detail || "Could not prepare Send to All", true);
-  if (!p.recipients_count) return showToast("No member has pending tasks — nothing to send.", true);
-  const names = p.recipients.map(r => `${r.assignee_name} (${r.tasks.length})`).join(", ");
-  const skippedMsg = p.skipped_count
-    ? `\n\nSkipped (no tasks): ${p.skipped.map(x => x.assignee_name).join(", ")}`
-    : "\n\nEvery member has tasks — all will be messaged.";
-  if (!confirm(`Send ${p.task_count} task(s) to ${p.recipients_count} of ${p.total_members} member(s)?\n\n${names}${skippedMsg}`)) return;
-
-  if (btn) { btn.disabled = true; btn.textContent = "Sending…"; }
-  try {
-    const r = await apiFetch("/tasks/send-to-all", {
-      method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ notify_teams: true }),
-    });
-    const d = await r.json();
-    if (!r.ok) return showToast(d.detail || "Could not send tasks", true);
-    let msg = `Sent ${d.sent_count} task(s) to ${d.recipients_count} member(s)`;
-    if (d.skipped_count) msg += ` · skipped ${d.skipped_count} with no tasks`;
-    if (d.teams_sent) msg += " · Teams notified";
-    showToast(msg);
-    await refreshAll();
-  } finally {
-    if (btn) { btn.disabled = false; btn.textContent = "Send to All"; }
-  }
-}
-
 async function refreshAll() {
-  const [rMe, rHealth, rMyDrift, rSet, rTeamAll, rAnal, rAudit, rAuditVer, rSums, rMis, rBak, rRes, rSes, rAsr] = await Promise.all([
+  const [rMe, rHealth, rMyDrift, rSet, rTeamAll, rAnal, rAudit, rSums, rBak, rRes, rSes, rAsr] = await Promise.all([
     apiFetch("/auth/me"),
     fetch(((window.TM_API_BASE) || "") + "/health"),
     apiFetch("/users/me/drift-health"),
@@ -644,9 +450,7 @@ async function refreshAll() {
     apiFetch("/users?include_inactive=true"),
     apiFetch("/analytics/overview"),
     apiFetch("/audit-log?limit=45"),
-    apiFetch("/audit-log/verify"),
     apiFetch("/tasks/summaries"),
-    apiFetch("/analytics/misidentifications"),
     apiFetch("/admin/ops/backups"),
     apiFetch("/admin/ops/restores"),
     apiFetch("/admin/ops/sessions"),
@@ -660,9 +464,7 @@ async function refreshAll() {
   team          = allUsers.filter(u => u.is_active !== false);
   analyticsData = rAnal.ok ? await rAnal.json() : null;
   auditLogs     = rAudit.ok ? (await rAudit.json()).items || [] : [];
-  auditVerify   = rAuditVer.ok ? await rAuditVer.json() : null;
   allSummaries  = rSums.ok ? await rSums.json() : [];
-  misidLogs     = rMis.ok ? (await rMis.json()).items || [] : [];
   opsBackups    = rBak.ok ? (await rBak.json()).items || [] : [];
   opsRestores   = rRes.ok ? (await rRes.json()).items || [] : [];
   opsSessions   = rSes.ok ? await rSes.json() : null;
@@ -689,15 +491,15 @@ async function refreshAll() {
 
 function updateChrome() {
   if (!user) return;
-  const roleLabel = `${user.role.toUpperCase()} · Governance`;
-  const fbCount = allSummaries.filter(s => s.manager_comment || s.manager_rating).length + misidLogs.length;
-  document.getElementById("sb-avatar").textContent = _admInitials(user.full_name);
-  document.getElementById("sb-user-name").textContent = user.full_name;
-  document.getElementById("sb-user-role").textContent = roleLabel;
-  document.getElementById("sb-user-count").textContent = team.length;
-  document.getElementById("sb-fb-count").textContent = fbCount;
+  const roleLabel = `${tmRoleLabelUpper(user.role)} · Governance`;
+  const fbCount = allSummaries.filter(s => s.manager_comment || s.manager_rating).length;
+  const fbEl = document.getElementById("sb-fb-count");
+  if (fbEl) fbEl.textContent = fbCount;
+  if (typeof tmSetProfileMenuUser === "function") {
+    tmSetProfileMenuUser({ full_name: user.full_name, role: user.role, role_label: roleLabel });
+  }
   if (typeof tmSaveNavMeta === "function") {
-    tmSaveNavMeta({ role: user.role, full_name: user.full_name, sub_label: "Admin Control Center", role_label: roleLabel, adm_user_count: team.length, adm_fb_count: fbCount });
+    tmSaveNavMeta({ role: user.role, full_name: user.full_name, sub_label: "Manager Control Center", role_label: roleLabel, adm_user_count: team.length, adm_fb_count: fbCount });
   }
 }
 
@@ -714,7 +516,6 @@ function renderHealth() {
   document.getElementById("kpi-users").textContent = activeCount;
   document.getElementById("kpi-enrolled").textContent = enrolledCount;
   document.getElementById("kpi-spoof").textContent = analyticsData?.spoof_alerts?.length || 0;
-  document.getElementById("kpi-chain").textContent = auditVerify?.valid ? "VALID" : "WARN";
 
   const pct = (n) => activeCount ? Math.round((n / activeCount) * 100) : 0;
   const ta = document.getElementById("adm-team-analytics");
@@ -730,7 +531,7 @@ function renderHealth() {
         <div class="progress-track"><div class="progress-fill" style="width:${pct(enrolledCount)}%"></div></div>
       </div>
       <div class="sprint-wl-row" onclick="setAdminUserFilter('managers');switchAdminView('settings');setAdminSettingsTab('team')">
-        <div class="admin-cov-head"><span>Managers &amp; Sub-Managers</span><span>${mgrCount} active</span></div>
+        <div class="admin-cov-head"><span>Sub Managers</span><span>${mgrCount} active</span></div>
         <div class="progress-track"><div class="progress-fill" style="width:${pct(mgrCount)}%"></div></div>
       </div>
       <div class="sprint-wl-row" onclick="setAdminUserFilter('employees');switchAdminView('settings');setAdminSettingsTab('team')">
@@ -786,10 +587,6 @@ function _admCleanIdent(u) {
 }
 
 function renderUsers() {
-  const opts = team.map(u => `<option value="${u.id}">${escapeHtml(u.full_name)}</option>`).join("");
-  document.getElementById("mis-true").innerHTML = opts;
-  document.getElementById("mis-pred").innerHTML = opts;
-
   const q = (document.getElementById("adm-user-search")?.value || "").trim().toLowerCase();
   const filtered = allUsers.filter(u => {
     if (adminUserFilter === "managers") {
@@ -828,7 +625,7 @@ function renderUsers() {
           <div>
             <div style="display:flex;align-items:center;gap:0.4rem;flex-wrap:wrap">
               <strong>${escapeHtml(u.full_name)}</strong>
-              <span class="badge badge-terra">${escapeHtml(u.role.replace("_", " ").toUpperCase())}</span>
+              <span class="badge badge-terra">${escapeHtml(tmRoleLabelUpper(u.role))}</span>
               ${u.is_active ? "" : `<span class="badge badge-crimson">REMOVED</span>`}
               ${u.on_leave ? `<span class="badge badge-amber">ON LEAVE</span>` : ""}
               ${u.voice_frozen ? `<span class="badge badge-stone">FROZEN</span>` : ""}
@@ -867,7 +664,6 @@ function renderFeedbackDashboard() {
 
   document.getElementById("fb-kpi-rep").textContent = withFb.length;
   document.getElementById("fb-kpi-rating").textContent = avgRate;
-  document.getElementById("fb-kpi-mis").textContent = misidLogs.length;
   const totFbEl = document.getElementById("fb-kpi-total");
   if (totFbEl) totFbEl.textContent = allSummaries.length;
 
@@ -900,29 +696,6 @@ function renderFeedbackDashboard() {
     </div>
   `).join("") || `<div class="empty-state">No daily report supervisor feedback entries found.</div>`;
 
-  const filteredMis = misidLogs.filter(m => !q
-    || (m.true_user_name || "").toLowerCase().includes(q)
-    || (m.predicted_name || "").toLowerCase().includes(q)
-    || (m.admin_feedback || "").toLowerCase().includes(q)
-  );
-
-  document.getElementById("adm-misid-feedback-list").innerHTML = filteredMis.length ? `
-    <div class="table-wrap">
-      <table class="data-table">
-        <thead><tr><th>Date</th><th>Actual Speaker</th><th>Predicted</th><th>Feedback Notes</th><th>Logged By</th>${isAdmin ? "<th>Action</th>" : ""}</tr></thead>
-        <tbody>
-          ${filteredMis.map(m => `
-            <tr>
-              <td>${escapeHtml((m.created_at || "").slice(0, 16).replace("T", " "))}</td>
-              <td><b>${escapeHtml(m.true_user_name)}</b></td>
-              <td>${escapeHtml(m.predicted_name)}</td>
-              <td>${escapeHtml(m.admin_feedback || "")}</td>
-              <td style="color:var(--ink-muted)">${escapeHtml(m.submitted_by_name || "")}</td>
-              ${isAdmin ? `<td><button class="btn btn-danger btn-sm" onclick="deleteMisidFeedback('${m.id}')">Delete</button></td>` : ""}
-            </tr>`).join("")}
-        </tbody>
-      </table>
-    </div>` : `<div class="empty-state">No misidentification feedback logged.</div>`;
 }
 
 function renderAudit() {
@@ -934,16 +707,14 @@ function renderAudit() {
   document.getElementById("view-audit-body").innerHTML = `
     <section class="hero-banner">
       <div>
-        <span class="badge ${auditVerify?.valid ? "badge-emerald" : "badge-crimson"}" style="margin-bottom:0.35rem">Hash Chain: ${auditVerify?.valid ? "VALID" : "Check Needed"} (${auditVerify?.checked_entries || 0} entries)</span>
         <h2 style="margin:0;font-size:1.12rem">Security, Active Sessions &amp; Audit Ledger</h2>
         <p style="margin:0.2rem 0 0;font-size:0.83rem;color:var(--ink-muted)">
-          Monitor refresh tokens, unlock brute-force lockouts, inspect spoof detections, and export tamper-evident audit trails.
+          Monitor refresh tokens, unlock brute-force lockouts, inspect spoof detections, and export activity trails.
         </p>
       </div>
       <div style="display:flex;gap:0.45rem;flex-wrap:wrap">
         <button class="btn btn-ghost btn-sm" onclick="downloadAuditExport('csv')">Export CSV</button>
         <button class="btn btn-ghost btn-sm" onclick="downloadAuditExport('json')">Export JSON</button>
-        <button class="btn btn-primary btn-sm" onclick="refreshAll()">Verify Hash Chain</button>
       </div>
     </section>
 
@@ -967,7 +738,7 @@ function renderAudit() {
               ${sessions.slice(0, 15).map(s => `
                 <tr>
                   <td><b>${escapeHtml(s.full_name)}</b> (@${escapeHtml(s.username)})</td>
-                  <td><span class="badge badge-stone">${escapeHtml(s.role.toUpperCase())}</span></td>
+                  <td><span class="badge badge-stone">${escapeHtml(tmRoleLabelUpper(s.role))}</span></td>
                   <td>${escapeHtml(s.device_id)}</td>
                   <td style="color:var(--ink-muted)">${escapeHtml((s.created_at || "").slice(0, 16).replace("T", " "))}</td>
                   ${isAdmin ? `<td><button class="btn btn-ghost btn-sm" onclick="forceLogoutUser('${s.user_id}')">Force Logout</button></td>` : ""}
@@ -980,17 +751,15 @@ function renderAudit() {
     <div class="card">
       <div class="card-header">
         <div>
-          <h3 class="card-title">Security, Spoof Alerts &amp; Audit Hash Chain</h3>
+          <h3 class="card-title">Security, Spoof Alerts &amp; Activity Log</h3>
           <p style="margin:0.15rem 0 0;font-size:0.82rem;color:var(--ink-muted)">
-            Audit Chain: <b>${auditVerify?.valid ? "VALID" : "Check Needed"}</b> (${auditVerify?.checked_entries || 0} entries) · Spoof Events: ${spoofs.length}
+            Recorded events: ${auditLogs.length} · Spoof Events: ${spoofs.length}
           </p>
         </div>
         <div style="display:flex;gap:0.45rem;flex-wrap:wrap">
           <button class="btn btn-ghost btn-sm" onclick="downloadAuditExport('csv')">Export CSV</button>
           <button class="btn btn-ghost btn-sm" onclick="downloadAuditExport('json')">Export JSON</button>
-          <button class="btn btn-ghost btn-sm" onclick="openModal('misid-modal')">Log Misidentification</button>
           ${isAdmin ? `<button class="btn btn-danger btn-sm" onclick="runRetention()">Run DPDP Retention</button>` : ""}
-          <button class="btn btn-primary btn-sm" onclick="refreshAll()">Verify Hash Chain</button>
         </div>
       </div>
       ${spoofs.length ? spoofs.slice(0, 6).map(sp => `
@@ -1082,17 +851,18 @@ function openEditUserModal(uid) {
   document.getElementById("eu-pw").value = "";
   const roleSel = document.getElementById("eu-role");
   if (u.role === "admin") {
-    roleSel.innerHTML = `<option value="admin">Admin</option>`;
+    roleSel.innerHTML = `<option value="admin">Manager</option>`;
     roleSel.disabled = true;
   } else {
-    roleSel.innerHTML = `<option value="manager">Manager</option><option value="sub_manager">Sub-Manager</option><option value="employee">Employee</option><option value="auditor">Auditor</option>`;
-    roleSel.value = u.role;
+    const subValue = u.role === "sub_manager" ? "sub_manager" : "manager";
+    roleSel.innerHTML = `<option value="${subValue}">Sub Manager</option><option value="employee">Employee</option><option value="auditor">Auditor</option>`;
+    roleSel.value = u.role === "sub_manager" ? "sub_manager" : u.role;
     roleSel.disabled = false;
   }
   document.getElementById("eu-active").checked = Boolean(u.is_active);
   document.getElementById("eu-active").disabled = (u.id === user?.id);
   document.getElementById("eu-leave").checked = Boolean(u.on_leave);
-  document.getElementById("eu-sub").textContent = `Editing @${clean.username} (${u.role.toUpperCase()})`;
+  document.getElementById("eu-sub").textContent = `Editing @${clean.username} (${tmRoleLabelUpper(u.role)})`;
   const btn = document.getElementById("eu-save-btn");
   if (btn) btn.disabled = false;
   openModal("edit-user-modal");
@@ -1231,13 +1001,6 @@ async function deleteSummaryReport(sid) {
   else showToast("Could not delete report", true);
 }
 
-async function deleteMisidFeedback(mid) {
-  if (!confirm("Delete this misidentification feedback entry?")) return;
-  const r = await apiFetch(`/analytics/misidentification/${mid}`, { method: "DELETE" });
-  if (r.ok) { showToast("Misidentification feedback deleted"); await refreshAll(); }
-  else showToast("Could not delete entry", true);
-}
-
 async function createSnapshotBackup() {
   const r = await apiFetch("/admin/ops/backups", { method: "POST" });
   const d = await r.json().catch(() => ({}));
@@ -1297,18 +1060,6 @@ async function rollbackVoice(uid, ver) {
   if (r.ok) { showToast(`Rolled back voice template to v${ver}`); refreshAll(); }
 }
 
-async function submitMisid() {
-  const r = await apiFetch("/analytics/misidentification", {
-    method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      true_user_id: document.getElementById("mis-true").value,
-      predicted_id: document.getElementById("mis-pred").value,
-      admin_feedback: document.getElementById("mis-fb").value,
-    }),
-  });
-  if (r.ok) { closeModal("misid-modal"); document.getElementById("mis-fb").value = ""; showToast("Misidentification logged"); refreshAll(); }
-}
-
 async function runRetention() {
   const r = await apiFetch("/privacy/run-retention", { method: "POST" });
   const d = await r.json();
@@ -1334,26 +1085,28 @@ async function doReRecord() {
 
 (async () => {
   tmMountAssistant({
-    title: "Admin Assistant",
+    title: "Manager Assistant",
     greeting: "Hi! Ask me about accounts, activity history, security alerts or team coverage.",
     quickAsks: ["Give me a team summary", "Who has not enrolled their voice?", "What security alerts are open?", "What changed recently?"],
   });
+  // The only account surface: avatar in the top bar, opened by hover or tap.
+  window.TM_PROFILE_MENU = {
+    onProfile:   () => { switchAdminView("settings"); setAdminSettingsTab("profile"); },
+    onSettings:  () => { switchAdminView("settings"); setAdminSettingsTab("policy"); },
+    onAddMember: () => openAddUserModal(),
+    addMemberLabel: "Add Member",
+  };
   setupSidebarControls();
   const _initAdminHash = (location.hash || "").replace(/^#/, "").trim();
   const _startAdminView = Object.prototype.hasOwnProperty.call(ADMIN_TITLES, _initAdminHash) ? _initAdminHash : "health";
   switchAdminView(_startAdminView, false);
   const _m = typeof tmGetNavMeta === "function" ? tmGetNavMeta() : {};
   if (_m.full_name) {
-    const av = document.getElementById("sb-avatar");
-    const un = document.getElementById("sb-user-name");
-    const ur = document.getElementById("sb-user-role");
-    const uc = document.getElementById("sb-user-count");
     const fc = document.getElementById("sb-fb-count");
-    if (av) av.textContent = _admInitials(_m.full_name);
-    if (un) un.textContent = _m.full_name;
-    if (ur && _m.role_label) ur.textContent = _m.role_label;
-    if (uc && _m.adm_user_count !== undefined) uc.textContent = String(_m.adm_user_count);
     if (fc && _m.adm_fb_count !== undefined) fc.textContent = String(_m.adm_fb_count);
+    if (typeof tmSetProfileMenuUser === "function") {
+      tmSetProfileMenuUser({ full_name: _m.full_name, role: _m.role, role_label: _m.role_label });
+    }
   }
   window.addEventListener("hashchange", () => {
     const h = (location.hash || "").replace(/^#/, "").trim();

@@ -4,8 +4,8 @@
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
 <title>TaskMeet — Manager Sprint &amp; Operations Hub</title>
-<script>try{document.documentElement.setAttribute("data-theme",localStorage.getItem("tm_theme")||"dark")}catch(_){}</script>
-<link rel="stylesheet" href="/css/theme.css?v=20261204v18"/>
+<script>try{var s=localStorage.getItem("tm_theme");var m=(s==="dark"||s==="light")?s:((window.matchMedia&&window.matchMedia("(prefers-color-scheme: light)").matches)?"light":"dark");document.documentElement.setAttribute("data-theme",m)}catch(_){document.documentElement.setAttribute("data-theme","dark")}</script>
+<link rel="stylesheet" href="/css/theme.css?v=20261205v25"/>
 <script src="/vendor/chart.umd.min.js"></script>
 <style>
 .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-md); }
@@ -63,26 +63,8 @@ table.data-table tr:hover td { background: var(--bg-subtle); }
         <span class="sb-text">Analytics</span>
       </button>
 
-      <div class="sb-section-label">Account</div>
-      <button class="sb-link" id="nav-settings" onclick="switchView('settings')">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
-        <span class="sb-text">Settings</span>
-      </button>
     </nav>
 
-    <div class="sb-footer">
-      <div class="sb-user-card" onclick="switchView('profile')">
-        <div class="sb-avatar" id="sb-avatar">MG</div>
-        <div class="sb-user-meta">
-          <div class="sb-user-name" id="sb-user-name">Manager</div>
-          <div class="sb-user-role" id="sb-user-role">Loading…</div>
-        </div>
-      </div>
-      <button class="btn btn-danger btn-sm btn-block sb-logout-btn" onclick="logout()" title="Logout">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
-        <span class="sb-text">Logout</span>
-      </button>
-    </div>
   </aside>
 
   <!-- Main Workspace -->
@@ -111,8 +93,6 @@ table.data-table tr:hover td { background: var(--bg-subtle); }
             <div id="notif-list"></div>
           </div>
         </div>
-        <button class="btn btn-ghost btn-sm" data-tm-guide-btn="1" style="display:none" onclick="replayMgrTour()">? Guide</button>
-        <button class="btn btn-orange btn-sm" onclick="triggerStandupAlert()">Notify 7 PM Stand-Up</button>
       </div>
     </header>
 
@@ -137,7 +117,7 @@ table.data-table tr:hover td { background: var(--bg-subtle); }
               <h2 class="sprint-title">
                 Team Dashboard
               </h2>
-              <p class="muted" id="mgr-sprint-sub" style="margin:0.2rem 0 0;font-size:0.84rem;color:var(--ink-muted)">
+              <p class="muted" id="mgr-sprint-sub" hidden style="display:none;margin:0.2rem 0 0;font-size:0.84rem;color:var(--ink-muted)">
                 Loading sprint velocity, assignee workload, and open deliverables…
               </p>
             </div>
@@ -190,9 +170,9 @@ table.data-table tr:hover td { background: var(--bg-subtle); }
           <div style="display:flex;justify-content:space-between;align-items:center;gap:0.75rem;flex-wrap:wrap">
             <div>
               <h3 class="card-title" style="margin:0">Live Meeting Studio, Speaker ID &amp; Meeting Summaries</h3>
-              <p style="margin:0.2rem 0 0;font-size:0.82rem;color:var(--ink-muted)">Host 7:00 PM voice meetings, monitor live speaker detection, listen to the 60s digest, and review saved recordings.</p>
             </div>
             <div style="display:flex;gap:0.45rem;flex-wrap:wrap;align-items:center">
+              <button class="btn btn-orange btn-sm" onclick="triggerStandupAlert()">Notify 7 PM Stand-Up</button>
               <button class="btn btn-ghost btn-sm" onclick="switchView('overview')">← Sprint Dashboard</button>
               <a class="btn btn-dark btn-sm" href="/pages/meetings.html">Meetings &amp; Review Archive →</a>
               <button class="btn btn-primary btn-sm" onclick="switchView('summaries')">All Daily Summaries →</button>
@@ -205,9 +185,6 @@ table.data-table tr:hover td { background: var(--bg-subtle); }
           <div class="card-header" style="margin-bottom:0.65rem">
             <div>
               <h2 style="margin:0;font-size:1.15rem">7:00 PM Team Stand-Up &amp; AI Meeting Host</h2>
-              <p class="muted" style="margin:0.2rem 0 0">
-                Accepts English, Hindi &amp; Gujarati speech → translates to English, runs speaker queue, and extracts genuine tasks.
-              </p>
             </div>
             <div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap">
               <span class="host-timer-pill" id="host-timer-pill">AI Host Timer: 05:00</span>
@@ -221,10 +198,10 @@ table.data-table tr:hover td { background: var(--bg-subtle); }
           </div>
 
           <!-- AI Host Speaker Queue -->
-          <div id="host-queue-bar" class="vh-panel" style="border-radius:10px;padding:0.6rem 0.85rem;margin-bottom:0.65rem;font-size:0.81rem">
+          <div id="host-queue-bar" class="vh-panel" hidden style="display:none;border-radius:10px;padding:0.6rem 0.85rem;margin-bottom:0.65rem;font-size:0.81rem">
             Loading speaker queue…
           </div>
-          <div id="mgr-live-feature-bar" style="display:flex;gap:0.5rem;flex-wrap:wrap;align-items:center;margin-bottom:0.6rem"></div>
+          <div id="mgr-live-feature-bar" hidden style="display:none;gap:0.5rem;flex-wrap:wrap;align-items:center;margin-bottom:0.6rem"></div>
 
           <div style="display:flex;align-items:center;gap:0.7rem;margin:0.65rem 0;flex-wrap:wrap">
             <div class="meter-track" style="min-width:160px"><div class="meter-fill" id="voice-level"></div></div>
@@ -237,8 +214,10 @@ table.data-table tr:hover td { background: var(--bg-subtle); }
           <canvas class="waveform-canvas" id="voice-wave-canvas" width="680" height="44" style="display:none;height:44px;margin-bottom:0.7rem"></canvas>
 
           <div style="display:flex;gap:0.6rem;flex-wrap:wrap;align-items:center">
-            <button class="btn btn-orange" id="btn-rec-single" onclick="startSingleRec()">Record Speaker (Save Only)</button>
-            <button class="btn btn-amber" id="btn-stop-single" style="display:none" onclick="stopSingleRec()">Stop &amp; Save Recording</button>
+            <span id="single-rec-controls" hidden style="display:none">
+              <button class="btn btn-orange" id="btn-rec-single" onclick="startSingleRec()">Record Speaker (Save Only)</button>
+              <button class="btn btn-amber" id="btn-stop-single" style="display:none" onclick="stopSingleRec()">Stop &amp; Save Recording</button>
+            </span>
 
             <button class="btn btn-primary" id="btn-rec-meeting" onclick="startMeetingRec()">Start Live Stream Meeting</button>
             <button class="btn btn-amber" id="btn-stop-meeting" style="display:none" onclick="stopMeetingRec()">Stop Live Meeting &amp; Assign</button>
@@ -428,10 +407,10 @@ table.data-table tr:hover td { background: var(--bg-subtle); }
         </div>
         <div class="grid-2">
           <div class="card"><div class="card-header"><h3 class="card-title">Daily FRR / Reject Rate Trend</h3></div><div class="chart-box"><canvas id="chart-frr"></canvas></div></div>
-          <div class="card" id="analytics-health-card"></div>
+          <div class="card" id="analytics-health-card" hidden style="display:none"></div>
         </div>
         <div id="fair-scores-section"></div>
-        <div class="card" id="analytics-actions-card"></div>
+        <div class="card" id="analytics-actions-card" hidden style="display:none"></div>
       </section>
 
       <!-- VIEW 9: PROFILE -->
@@ -448,7 +427,7 @@ table.data-table tr:hover td { background: var(--bg-subtle); }
   <div class="modal-card">
     <h3 style="margin:0 0 0.45rem">TaskMeet Excel &amp; PDF Report Center</h3>
     <p style="font-size:0.84rem;color:var(--ink-muted);margin:0 0 1rem">
-      Download multi-sheet Excel workbooks or vector-text PDFs (scoped to your department if Sub-Manager).
+      Download multi-sheet Excel workbooks or vector-text PDFs (scoped to your department if Sub Manager).
     </p>
     <div style="display:grid;gap:0.6rem">
       <button class="btn btn-primary btn-block" onclick="downloadExcel(false)">Full Team Excel (All 6 Spec Sheets + Per-Employee Tabs)</button>
@@ -578,7 +557,7 @@ table.data-table tr:hover td { background: var(--bg-subtle); }
         <label class="field-label">Role</label>
         <select class="input" id="eu-role">
           <option value="employee">Employee</option>
-          <option value="sub_manager">Sub-Manager</option>
+          <option value="sub_manager">Sub Manager</option>
         </select>
       </div>
     </div>
@@ -715,10 +694,10 @@ table.data-table tr:hover td { background: var(--bg-subtle); }
   </div>
 </div>
 
-<script src="/js/config.js?v=20261204v18"></script>
-<script src="/js/api.js?v=20261204v18"></script>
-<script src="/js/profile_settings.js?v=20261204v18"></script>
-<script src="/js/assistant.js?v=20261204v18"></script>
+<script src="/js/config.js?v=20261205v25"></script>
+<script src="/js/api.js?v=20261205v25"></script>
+<script src="/js/profile_settings.js?v=20261205v25"></script>
+<script src="/js/assistant.js?v=20261205v25"></script>
 <script>
 const VIEW_TITLES = {
   overview:   ["Team Dashboard", "KPIs, team workload & items that need attention"],
@@ -889,14 +868,14 @@ function updateChromeIdentity() {
   const parts = String(user.full_name || "M").trim().split(/\s+/);
   const init = parts.length >= 2 ? (parts[0][0] + parts[parts.length - 1][0]).toUpperCase() : parts[0].slice(0, 2).toUpperCase();
   const roleLabel = user.role === "sub_manager"
-    ? `Sub-Manager (${user.department || "Dept"})` : `${user.role.toUpperCase()} Hub`;
+    ? `Sub Manager (${user.department || "Dept"})` : `${tmRoleLabelUpper(user.role)} Hub`;
   const subLabel = user.role === "sub_manager"
-    ? `${user.department || "Department"} Team Hub` : "Manager Control Hub";
+    ? `${user.department || "Department"} Team Hub` : "Sub Manager Control Hub";
   const openCnt = allTasks.filter(t => t.status !== "Completed").length;
   const teamCnt = team.filter(u => ["employee", "sub_manager"].includes(u.role)).length;
-  document.getElementById("sb-avatar").textContent = init;
-  document.getElementById("sb-user-name").textContent = user.full_name;
-  document.getElementById("sb-user-role").textContent = roleLabel;
+  if (typeof tmSetProfileMenuUser === "function") {
+    tmSetProfileMenuUser({ full_name: user.full_name, role: user.role, role_label: roleLabel });
+  }
   document.getElementById("sb-role-sub").textContent = subLabel;
   document.getElementById("sb-open-tasks").textContent = openCnt;
   const teamEl = document.getElementById("sb-team-count");
@@ -2316,11 +2295,7 @@ function renderAnalytics() {
           </table>
         </div>
       </div>
-      <div class="grid-2">
-        <div class="card" style="margin-bottom:1.25rem">
-          <div class="card-header"><h3 class="card-title">28-Day Team Activity Heatmap</h3></div>
-          <div class="heatmap-grid">${hmHtml}</div>
-        </div>
+      <div>
         <div class="card" style="margin-bottom:1.25rem">
           <div class="card-header"><h3 class="card-title">What-If Leave Auto-Reassignment Planner</h3></div>
           ${leaveHtml || `<div class="empty-state" style="padding:1rem">All high-priority tasks are covered cleanly — no absent assignee conflicts.</div>`}
@@ -2403,7 +2378,7 @@ function renderTeamDirectory() {
     <section class="kpi-grid">
       <div class="kpi-card"><div class="kpi-label">Active Team</div><div class="kpi-val">${members.length}</div></div>
       <div class="kpi-card espresso"><div class="kpi-label">Employees</div><div class="kpi-val">${empCnt}</div></div>
-      <div class="kpi-card terra"><div class="kpi-label">Sub-Managers</div><div class="kpi-val">${subCnt}</div></div>
+      <div class="kpi-card terra"><div class="kpi-label">Sub Managers</div><div class="kpi-val">${subCnt}</div></div>
       <div class="kpi-card emerald"><div class="kpi-label">Voice Enrolled</div><div class="kpi-val">${enrCnt}</div></div>
       <div class="kpi-card amber"><div class="kpi-label">On Leave</div><div class="kpi-val">${leaveCnt}</div></div>
     </section>
@@ -2413,7 +2388,7 @@ function renderTeamDirectory() {
         <div>
           <h3 class="card-title">Employee &amp; Team Member Details</h3>
           <p style="margin:0.15rem 0 0;font-size:0.82rem;color:var(--ink-muted)">
-            ${isMgr ? "Edit employee details (name, email, Teams ID, department, role, leave status, password) or manage voice profiles." : "Department team members directory (read-only view for Sub-Managers)."}
+            ${isMgr ? "Edit employee details (name, email, Teams ID, department, role, leave status, password) or manage voice profiles." : "Department team members directory (read-only view for Sub Managers)."}
           </p>
         </div>
         ${isMgr ? `<button class="btn btn-primary btn-sm" onclick="openAddUserModal()">+ Add Employee</button>` : ""}
@@ -2427,7 +2402,7 @@ function renderTeamDirectory() {
         <div style="display:flex;gap:0.35rem;flex-wrap:wrap" id="mgr-team-filters">
           <button type="button" class="sprint-qpill ${mgrTeamFilter==="all"?"active":""}" onclick="setMgrTeamFilter('all', this)">All</button>
           <button type="button" class="sprint-qpill ${mgrTeamFilter==="employee"?"active":""}" onclick="setMgrTeamFilter('employee', this)">Employees</button>
-          <button type="button" class="sprint-qpill ${mgrTeamFilter==="sub_manager"?"active":""}" onclick="setMgrTeamFilter('sub_manager', this)">Sub-Managers</button>
+          <button type="button" class="sprint-qpill ${mgrTeamFilter==="sub_manager"?"active":""}" onclick="setMgrTeamFilter('sub_manager', this)">Sub Managers</button>
           <button type="button" class="sprint-qpill ${mgrTeamFilter==="pending"?"active":""}" onclick="setMgrTeamFilter('pending', this)">Pending Voice</button>
           <button type="button" class="sprint-qpill ${mgrTeamFilter==="leave"?"active":""}" onclick="setMgrTeamFilter('leave', this)">On Leave</button>
         </div>
@@ -2445,7 +2420,7 @@ function renderTeamDirectory() {
               <div>
                 <div style="display:flex;align-items:center;gap:0.4rem;flex-wrap:wrap">
                   <strong>${escapeHtml(u.full_name)}</strong>
-                  <span class="badge badge-terra">${escapeHtml(u.role.replace("_", " ").toUpperCase())}</span>
+                  <span class="badge badge-terra">${escapeHtml(tmRoleLabelUpper(u.role))}</span>
                   ${u.on_leave ? `<span class="badge badge-amber">ON LEAVE</span>` : ""}
                   ${u.streak_count ? `<span class="badge badge-emerald">Streak ${u.streak_count}d</span>` : ""}
                 </div>
@@ -2483,7 +2458,7 @@ function openEditUserModal(uid) {
   const roleSel = document.getElementById("eu-role");
   roleSel.value = ["employee", "sub_manager"].includes(u.role) ? u.role : "employee";
   document.getElementById("eu-leave").checked = Boolean(u.on_leave);
-  document.getElementById("eu-sub").textContent = `Editing @${u.username} (${u.role.replace("_", " ").toUpperCase()})`;
+  document.getElementById("eu-sub").textContent = `Editing @${u.username} (${tmRoleLabelUpper(u.role)})`;
   const btn = document.getElementById("eu-save-btn");
   if (btn) btn.disabled = false;
   openModal("edit-user-modal");
@@ -2710,7 +2685,7 @@ async function cleanupCompleted7d() {
 
 function openAddUserModal() {
   const roleSel = document.getElementById("nu-role");
-  roleSel.innerHTML = `<option value="employee">Employee</option><option value="sub_manager">Sub-Manager</option>`;
+  roleSel.innerHTML = `<option value="employee">Employee</option><option value="sub_manager">Sub Manager</option>`;
   ["nu-name", "nu-user", "nu-email", "nu-teams", "nu-pw"].forEach(id => {
     const el = document.getElementById(id); if (el) el.value = "";
   });
@@ -3871,6 +3846,11 @@ async function startLiveWSOnStream(stream) {
 }
 
 (async () => {
+  // Account lives in the top-bar avatar now: My Profile, Settings (privacy, Teams, team).
+  window.TM_PROFILE_MENU = {
+    onProfile:  () => switchView("profile"),
+    onSettings: () => switchView("settings"),
+  };
   setupSidebarControls();
   tmMountAssistant({
     title: "Manager Assistant",
@@ -3882,17 +3862,13 @@ async function startLiveWSOnStream(stream) {
   switchView(_startMgrView, false);
   const _m = typeof tmGetNavMeta === "function" ? tmGetNavMeta() : {};
   if (_m.full_name) {
-    const parts = String(_m.full_name).trim().split(/\s+/);
-    const av = document.getElementById("sb-avatar");
-    const un = document.getElementById("sb-user-name");
-    const ur = document.getElementById("sb-user-role");
     const rs = document.getElementById("sb-role-sub");
     const ot = document.getElementById("sb-open-tasks");
     const tc = document.getElementById("sb-team-count");
-    if (av) av.textContent = (parts.length >= 2 ? parts[0][0] + parts[parts.length - 1][0] : parts[0].slice(0, 2)).toUpperCase();
-    if (un) un.textContent = _m.full_name;
-    if (ur && _m.role_label) ur.textContent = _m.role_label;
     if (rs && _m.sub_label) rs.textContent = _m.sub_label;
+    if (typeof tmSetProfileMenuUser === "function") {
+      tmSetProfileMenuUser({ full_name: _m.full_name, role: _m.role, role_label: _m.role_label });
+    }
     if (ot && _m.mgr_open_tasks !== undefined) ot.textContent = String(_m.mgr_open_tasks);
     if (tc && _m.mgr_team_count !== undefined) tc.textContent = String(_m.mgr_team_count);
   }

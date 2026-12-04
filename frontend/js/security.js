@@ -386,7 +386,7 @@
   }
 
   // ── Role access (condensed RBAC: one row per area, not per route) ─────
-  const ROLE_LABELS = { admin: "Admin", manager: "Manager", sub_manager: "Sub-manager", employee: "Employee", auditor: "Auditor" };
+  const ROLE_LABELS = { admin: "Manager", manager: "Sub Manager", sub_manager: "Sub Manager", employee: "Employee", auditor: "Auditor" };
   function areaLabel(tag) {
     return String(tag || "misc").replace(/[-_]+/g, " ").replace(/\b\w/g, c => c.toUpperCase());
   }

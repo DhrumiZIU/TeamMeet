@@ -4,8 +4,8 @@
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
 <title>TaskMeet — First-Login Voice Enrollment</title>
-<script>try{document.documentElement.setAttribute("data-theme",localStorage.getItem("tm_theme")||"dark")}catch(_){}</script>
-<link rel="stylesheet" href="/css/theme.css?v=20261204v18"/>
+<script>try{var s=localStorage.getItem("tm_theme");var m=(s==="dark"||s==="light")?s:((window.matchMedia&&window.matchMedia("(prefers-color-scheme: light)").matches)?"light":"dark");document.documentElement.setAttribute("data-theme",m)}catch(_){document.documentElement.setAttribute("data-theme","dark")}</script>
+<link rel="stylesheet" href="/css/theme.css?v=20261205v25"/>
 <style>
 body {
   min-height: 100vh;
@@ -57,7 +57,6 @@ body {
       <span class="badge badge-stone" id="user-pill">User</span>
     </div>
     <div style="display:flex;align-items:center;gap:0.45rem">
-      <button type="button" class="tm-theme-btn" data-tm-theme-toggle="1" onclick="tmToggleTheme()">Dark</button>
       <button class="btn btn-ghost btn-sm" onclick="logout()">Logout</button>
     </div>
   </div>
@@ -169,10 +168,10 @@ body {
   </div>
 </div>
 
-<script src="/js/config.js?v=20261204v18"></script>
-<script src="/js/api.js?v=20261204v18"></script>
-<script src="/js/quality-coach.js?v=20261204v18"></script>
-<script src="/js/assistant.js?v=20261204v18"></script>
+<script src="/js/config.js?v=20261205v25"></script>
+<script src="/js/api.js?v=20261205v25"></script>
+<script src="/js/quality-coach.js?v=20261205v25"></script>
+<script src="/js/assistant.js?v=20261205v25"></script>
 <script>
 const SENTENCES_BY_LANG = {
   en: [

@@ -4,8 +4,8 @@
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
 <title>TaskMeet — Employee Sprint Workspace</title>
-<script>try{document.documentElement.setAttribute("data-theme",localStorage.getItem("tm_theme")||"dark")}catch(_){}</script>
-<link rel="stylesheet" href="/css/theme.css?v=20261204v18"/>
+<script>try{var s=localStorage.getItem("tm_theme");var m=(s==="dark"||s==="light")?s:((window.matchMedia&&window.matchMedia("(prefers-color-scheme: light)").matches)?"light":"dark");document.documentElement.setAttribute("data-theme",m)}catch(_){document.documentElement.setAttribute("data-theme","dark")}</script>
+<link rel="stylesheet" href="/css/theme.css?v=20261205v25"/>
 <style>
 .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-md); }
 table.data-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
@@ -50,30 +50,7 @@ table.data-table tr:hover td { background: var(--bg-subtle); }
         <span class="sb-text">Meetings &amp; Review</span>
       </a>
 
-      <div class="sb-section-label">Account</div>
-      <button class="sb-link" id="nav-profile" onclick="switchSection('profile')">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-        <span class="sb-text">My Profile &amp; Review</span>
-      </button>
-      <button class="sb-link" id="nav-settings" onclick="switchSection('settings')">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
-        <span class="sb-text">Settings</span>
-      </button>
     </nav>
-
-    <div class="sb-footer">
-      <div class="sb-user-card" onclick="switchSection('profile')">
-        <div class="sb-avatar" id="sb-avatar">EM</div>
-        <div class="sb-user-meta">
-          <div class="sb-user-name" id="sb-user-name">Employee</div>
-          <div class="sb-user-role" id="sb-user-role">Loading…</div>
-        </div>
-      </div>
-      <button class="btn btn-danger btn-sm btn-block sb-logout-btn" onclick="logout()" title="Logout">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
-        <span class="sb-text">Logout</span>
-      </button>
-    </div>
   </aside>
 
   <!-- Main Workspace Area -->
@@ -102,8 +79,6 @@ table.data-table tr:hover td { background: var(--bg-subtle); }
             <div id="notif-list"></div>
           </div>
         </div>
-        <button class="btn btn-ghost btn-sm" data-tm-guide-btn="1" style="display:none" onclick="replayEmpTour()">? Guide</button>
-        <button class="btn btn-ghost btn-sm" onclick="refreshAll()">Refresh</button>
       </div>
     </header>
 
@@ -138,9 +113,6 @@ table.data-table tr:hover td { background: var(--bg-subtle); }
           <div class="card-header">
             <div>
               <h3 class="card-title">Review &amp; Approve Your Daily Report</h3>
-              <p style="margin:0.15rem 0 0;font-size:0.8rem;color:var(--ink-muted)">
-                Read-only summary (only your Manager can edit summary wording). Review, answer any follow-up question, and confirm below.
-              </p>
             </div>
             <span class="badge badge-emerald" id="latest-lang-badge">English</span>
           </div>
@@ -148,7 +120,7 @@ table.data-table tr:hover td { background: var(--bg-subtle); }
           <div id="latest-summary-view" style="background:var(--bg-subtle);border:1px solid var(--border);border-radius:10px;padding:0.75rem 0.9rem;font-size:0.9rem;line-height:1.5;margin-bottom:0.7rem"></div>
           <div class="summary-grid" id="latest-summary-grid"></div>
           <div id="followup-box" style="display:none;margin-top:0.85rem;background:var(--amber-soft);border-radius:10px;padding:0.8rem">
-            <div style="font-size:0.78rem;font-weight:800;color:var(--amber-ink);margin-bottom:0.35rem" id="followup-questions-list"></div>
+            <div hidden style="display:none;font-size:0.78rem;font-weight:800;color:var(--amber-ink);margin-bottom:0.35rem" id="followup-questions-list"></div>
             <input class="input" id="followup-answer-inp" placeholder="Type any missing detail or blocker answer here…"/>
           </div>
           <div style="margin-top:0.9rem;display:flex;justify-content:flex-end;gap:0.6rem;flex-wrap:wrap">
@@ -185,7 +157,6 @@ table.data-table tr:hover td { background: var(--bg-subtle); }
           <div class="card-header">
             <div>
               <h3 class="card-title">My Assigned Work Tasks</h3>
-              <p style="margin:0.15rem 0 0;font-size:0.82rem;color:var(--ink-muted)">Accept tasks, update status, attach Proof of Work, or raise issues to supervisors.</p>
             </div>
             <div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap">
               <button class="btn btn-primary btn-sm" onclick="openEmployeeUpdateModal()">+ Send Task / Update</button>
@@ -339,10 +310,10 @@ table.data-table tr:hover td { background: var(--bg-subtle); }
   </div>
 </div>
 
-<script src="/js/config.js?v=20261204v18"></script>
-<script src="/js/api.js?v=20261204v18"></script>
-<script src="/js/profile_settings.js?v=20261204v18"></script>
-<script src="/js/assistant.js?v=20261204v18"></script>
+<script src="/js/config.js?v=20261205v25"></script>
+<script src="/js/api.js?v=20261205v25"></script>
+<script src="/js/profile_settings.js?v=20261205v25"></script>
+<script src="/js/assistant.js?v=20261205v25"></script>
 <script>
 const SECTION_TITLES = {
   overview:   ["TaskMeet Employee Workspace", "Send tasks & updates to Manager, personal insights & live tasks"],
@@ -466,10 +437,10 @@ function updateChromeIdentity() {
   const init = parts.length >= 2 ? (parts[0][0] + parts[parts.length - 1][0]).toUpperCase() : parts[0].slice(0, 2).toUpperCase();
   const openCnt = tasks.filter(t => t.status !== "Completed").length;
   const roleLabel = `${user.department || "Team"} · Template v${driftHealth?.current_version || 1}`;
-  document.getElementById("sb-avatar").textContent = init;
-  document.getElementById("sb-user-name").textContent = user.full_name;
-  document.getElementById("sb-user-role").textContent = roleLabel;
   document.getElementById("sb-open-tasks").textContent = openCnt;
+  if (typeof tmSetProfileMenuUser === "function") {
+    tmSetProfileMenuUser({ full_name: user.full_name, role: user.role, role_label: roleLabel });
+  }
   // Hide Settings & Privacy from sidebar for employees
   const isEmp = user.role === "employee";
   const settingsWrap = document.getElementById("nav-settings-wrap");
@@ -987,25 +958,25 @@ async function doReRecord() {
 }
 
 (async () => {
+  // Account lives in the top-bar avatar now: My Profile and Settings.
+  window.TM_PROFILE_MENU = {
+    onProfile:  () => switchSection("profile"),
+    onSettings: () => switchSection("settings"),
+  };
   setupSidebarControls();
   const _initHashSec = (location.hash || "").replace(/^#/, "").trim();
-  const _startSec = _initHashSec === "settings" ? "profile" : (Object.prototype.hasOwnProperty.call(SECTION_TITLES, _initHashSec) ? _initHashSec : "overview");
+  const _startSec = Object.prototype.hasOwnProperty.call(SECTION_TITLES, _initHashSec) ? _initHashSec : "overview";
   switchSection(_startSec, false);
   const _m = typeof tmGetNavMeta === "function" ? tmGetNavMeta() : {};
   if (_m.full_name) {
-    const parts = String(_m.full_name).trim().split(/\s+/);
-    const av = document.getElementById("sb-avatar");
-    const un = document.getElementById("sb-user-name");
-    const ur = document.getElementById("sb-user-role");
     const ot = document.getElementById("sb-open-tasks");
-    if (av) av.textContent = (parts.length >= 2 ? parts[0][0] + parts[parts.length - 1][0] : parts[0].slice(0, 2)).toUpperCase();
-    if (un) un.textContent = _m.full_name;
-    if (ur && _m.role_label) ur.textContent = _m.role_label;
     if (ot && _m.emp_open_tasks !== undefined) ot.textContent = String(_m.emp_open_tasks);
+    if (typeof tmSetProfileMenuUser === "function") {
+      tmSetProfileMenuUser({ full_name: _m.full_name, role: _m.role, role_label: _m.role_label });
+    }
   }
   window.addEventListener("hashchange", () => {
-    const rawH = (location.hash || "").replace(/^#/, "").trim();
-    const h = rawH === "settings" ? "profile" : rawH;
+    const h = (location.hash || "").replace(/^#/, "").trim();
     if (Object.prototype.hasOwnProperty.call(SECTION_TITLES, h)) switchSection(h, false);
   });
 

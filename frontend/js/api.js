@@ -26,18 +26,37 @@ const TASKMEET_LOGO_SVG = `
 const TM_SUN_ICON = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>`;
 const TM_MOON_ICON = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>`;
 
-function tmGetTheme() {
+/* Appearance
+   Out of the box TaskMeet follows the operating system's light/dark setting.
+   The only place to override it is Settings → UI Color Theme Mode, which stores
+   "system", "dark" or "light"; "system" keeps tracking the OS as it changes. */
+
+/** What the OS is currently asking for. */
+function tmSystemTheme() {
+  try {
+    return (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches) ? "light" : "dark";
+  } catch (_) { return "dark"; }
+}
+
+/** The stored preference: "system" (the default), "dark" or "light". */
+function tmGetThemeChoice() {
   try {
     const saved = localStorage.getItem("tm_theme");
-    if (saved === "dark" || saved === "light") return saved;
+    if (saved === "dark" || saved === "light" || saved === "system") return saved;
     const uname = localStorage.getItem("vm_username") || "default";
     const rawPrefs = localStorage.getItem(`vm_prefs_${uname}`);
     if (rawPrefs) {
       const p = JSON.parse(rawPrefs);
-      if (p && (p.theme === "dark" || p.theme === "light")) return p.theme;
+      if (p && (p.theme === "dark" || p.theme === "light" || p.theme === "system")) return p.theme;
     }
   } catch (_) {}
-  return "dark";
+  return "system";
+}
+
+/** The theme actually painted right now: always "dark" or "light". */
+function tmGetTheme() {
+  const choice = tmGetThemeChoice();
+  return choice === "system" ? tmSystemTheme() : choice;
 }
 
 function tmSyncThemeControls(mode) {
@@ -48,15 +67,17 @@ function tmSyncThemeControls(mode) {
     btn.setAttribute("aria-label", btn.title);
   });
   const sel = document.getElementById("set-theme-mode");
-  if (sel && sel.value !== mode) sel.value = mode;
+  const choice = tmGetThemeChoice();
+  if (sel && sel.value !== choice) sel.value = choice;
 }
 
 function tmApplyTheme(mode, persist = true) {
-  const next = mode === "light" ? "light" : "dark";
+  const choice = (mode === "light" || mode === "dark") ? mode : "system";
+  const next = choice === "system" ? tmSystemTheme() : choice;
   document.documentElement.setAttribute("data-theme", next);
   if (persist) {
-    try { localStorage.setItem("tm_theme", next); } catch (_) {}
-    try { saveUserPrefs({ theme: next }); } catch (_) {}
+    try { localStorage.setItem("tm_theme", choice); } catch (_) {}
+    try { saveUserPrefs({ theme: choice }); } catch (_) {}
   }
   tmSyncThemeControls(next);
   try {
@@ -66,14 +87,21 @@ function tmApplyTheme(mode, persist = true) {
 }
 
 function tmToggleTheme() {
-  const cur = tmGetTheme();
-  // Theme switches silently: the button label and icon already confirm the new mode,
-  // so a toast on every toggle is redundant noise.
-  return tmApplyTheme(cur === "dark" ? "light" : "dark", true);
+  return tmApplyTheme(tmGetTheme() === "dark" ? "light" : "dark", true);
 }
 
-tmApplyTheme(tmGetTheme(), false);
+tmApplyTheme(tmGetThemeChoice(), false);
 document.addEventListener("DOMContentLoaded", () => tmSyncThemeControls(tmGetTheme()));
+
+// While the preference is "system", repaint when the OS flips light/dark.
+try {
+  const _tmMq = window.matchMedia("(prefers-color-scheme: light)");
+  const _tmOnSystemTheme = () => {
+    if (tmGetThemeChoice() === "system") tmApplyTheme("system", false);
+  };
+  if (_tmMq.addEventListener) _tmMq.addEventListener("change", _tmOnSystemTheme);
+  else if (_tmMq.addListener) _tmMq.addListener(_tmOnSystemTheme);
+} catch (_) {}
 
 function tmGetNavMeta() {
   try { return JSON.parse(localStorage.getItem("tm_nav_meta") || "{}"); } catch (_) { return {}; }
@@ -221,7 +249,19 @@ async function tmNotifyStandupOnMeetingTab(opts = {}) {
   } catch (_) { return null; }
 }
 
+/**
+ * Pop-up toasts are switched off across the whole app — nothing slides in over
+ * the UI any more. The function is kept (every call site still calls it) and the
+ * message goes to the console, so behaviour is unchanged apart from the popup.
+ * To bring them back, set TM_TOASTS_ENABLED to true.
+ */
+const TM_TOASTS_ENABLED = false;
+
 function showToast(msg, isError = false) {
+  if (!TM_TOASTS_ENABLED) {
+    try { (isError ? console.warn : console.info)("[TaskMeet]", msg); } catch (_) {}
+    return;
+  }
   let el = document.getElementById("vm-toast");
   if (!el) {
     el = document.createElement("div");
@@ -466,6 +506,32 @@ async function getPreferredMicStream() {
     } catch (_) {}
   }
   return await navigator.mediaDevices.getUserMedia({ audio: true });
+}
+
+/* ==========================================================================
+   Role display labels.
+   The stored role values (admin / manager / sub_manager / employee / auditor)
+   and every permission check are unchanged — this only decides the words shown
+   on screen. "admin" reads as Manager; "manager" and "sub_manager" both read
+   as Sub Manager.
+   ========================================================================== */
+const TM_ROLE_LABELS = {
+  admin: "Manager",
+  manager: "Sub Manager",
+  sub_manager: "Sub Manager",
+  employee: "Employee",
+  auditor: "Auditor",
+};
+
+/** Display name for a stored role value, e.g. tmRoleLabel("admin") -> "Manager". */
+function tmRoleLabel(role) {
+  const key = String(role || "").toLowerCase();
+  return TM_ROLE_LABELS[key] || String(role || "").replace(/_/g, " ");
+}
+
+/** Upper-case display name, for badges and chips. */
+function tmRoleLabelUpper(role) {
+  return tmRoleLabel(role).toUpperCase();
 }
 
 function escapeHtml(str) {

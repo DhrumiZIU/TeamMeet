@@ -35,9 +35,9 @@
   };
   const HOME_LABEL = {
     employee: "Employee Workspace",
-    sub_manager: "Sub-Manager Hub",
-    manager: "Manager Sprint Hub",
-    admin: "Admin Control Center",
+    sub_manager: "Sub Manager Hub",
+    manager: "Sub Manager Sprint Hub",
+    admin: "Manager Control Center",
     auditor: "Governance Overview",
   };
 
@@ -175,7 +175,7 @@
         <a class="sb-user-card" href="${profileHref}" style="text-decoration:none;color:inherit">
           <div class="sb-avatar">${escapeHtml(initials(user.full_name))}</div>
           <div class="sb-user-meta"><div class="sb-user-name">${escapeHtml(user.full_name)}</div>
-          <div class="sb-user-role">${escapeHtml(meta.role_label || role.replace("_", " ").toUpperCase())}</div></div>
+          <div class="sb-user-role">${escapeHtml(meta.role_label || (typeof tmRoleLabelUpper === "function" ? tmRoleLabelUpper(role) : role.replace("_", " ").toUpperCase()))}</div></div>
         </a>
         <button type="button" class="btn btn-danger btn-sm btn-block sb-logout-btn" onclick="logout()">
           <span class="sb-text">Logout</span></button>
@@ -193,7 +193,6 @@
         <p class="shell-page-sub">${escapeHtml(b.dataset.tmSub || "")}</p></div>
       </div>
       <div class="nav-actions" data-tm-theme-host>
-        <button type="button" class="tm-theme-btn" id="tm-theme-btn" data-tm-theme-toggle="1" onclick="tmToggleTheme()" aria-label="Toggle color theme"></button>
       </div>`;
   }
 

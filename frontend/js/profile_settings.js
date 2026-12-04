@@ -17,40 +17,9 @@ function setupSidebarControls() {
   if (prefs.compact_sidebar && window.innerWidth > 920) {
     sb.classList.add("compact");
   }
-  const navActs = document.querySelector(".shell-topbar .nav-actions");
-  if (navActs && !document.getElementById("tm-theme-btn")) {
-    const tBtn = document.createElement("button");
-    tBtn.id = "tm-theme-btn";
-    tBtn.type = "button";
-    tBtn.className = "tm-theme-btn";
-    tBtn.setAttribute("data-tm-theme-toggle", "1");
-    tBtn.onclick = () => { if (typeof tmToggleTheme === "function") tmToggleTheme(); };
-    navActs.prepend(tBtn);
-    if (typeof tmSyncThemeControls === "function" && typeof tmGetTheme === "function") {
-      tmSyncThemeControls(tmGetTheme());
-    }
-  }
-  if (navActs && !document.getElementById("tm-cmd-btn")) {
-    const cmdBtn = document.createElement("button");
-    cmdBtn.id = "tm-cmd-btn";
-    cmdBtn.type = "button";
-    cmdBtn.className = "tm-cmd-trigger";
-    cmdBtn.title = "Quick Jump & Actions (Cmd+K / Ctrl+K)";
-    cmdBtn.innerHTML = `<span>Quick Jump</span><span class="tm-kbd">${navigator.platform.includes("Mac") ? "⌘K" : "Ctrl K"}</span>`;
-    cmdBtn.onclick = () => { if (typeof tmOpenCommandPalette === "function") tmOpenCommandPalette(); };
-    navActs.prepend(cmdBtn);
-  }
-  if (!window.__tmCmdBound) {
-    window.__tmCmdBound = true;
-    document.addEventListener("keydown", e => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
-        e.preventDefault();
-        if (typeof tmOpenCommandPalette === "function") tmOpenCommandPalette();
-      } else if (e.key === "Escape") {
-        document.getElementById("tm-cmd-overlay")?.classList.remove("open");
-      }
-    });
-  }
+  // No theme button in the top bar — appearance is changed in Settings.
+  // Quick Jump command palette removed from the top bar.
+  if (window.TM_PROFILE_MENU) tmMountProfileMenu(window.TM_PROFILE_MENU);
   window.toggleMobileSidebar = function () {
     sb.classList.toggle("mobile-open");
     if (overlay) overlay.classList.toggle("open");
@@ -117,6 +86,121 @@ function setupSidebarControls() {
   }
 }
 
+/* ==========================================================================
+   Top-bar Profile Menu
+   The only account surface in the shell: avatar in the nav bar opens a menu
+   holding My Profile, Settings, Add Member and Logout. Opens on hover (mouse)
+   and on tap/click (touch & keyboard), so both input styles work.
+   A page opts in by defining window.TM_PROFILE_MENU before setupSidebarControls().
+   ========================================================================== */
+function tmProfileInitials(name) {
+  const parts = String(name || "U").trim().split(/\s+/);
+  return ((parts[0]?.[0] || "U") + (parts[1]?.[0] || parts[0]?.[1] || "")).toUpperCase();
+}
+
+function tmMountProfileMenu(cfg) {
+  const navActs = document.querySelector(".shell-topbar .nav-actions");
+  if (!navActs || document.getElementById("tm-profile-wrap")) return;
+  cfg = cfg || {};
+
+  const items = [];
+  if (cfg.onProfile) items.push({ key: "profile", label: "My Profile", icon: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/>', fn: cfg.onProfile });
+  if (cfg.onSettings) items.push({ key: "settings", label: "Settings", icon: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 11-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 11-2.83-2.83l.06-.06A1.65 1.65 0 004.6 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 112.83-2.83l.06.06A1.65 1.65 0 009 4.6a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 112.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V10a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/>', fn: cfg.onSettings });
+  if (cfg.onAddMember) items.push({ key: "add", label: cfg.addMemberLabel || "Add Member", icon: '<circle cx="9" cy="8" r="4"/><path d="M2 21c0-3.7 3.2-6 7-6"/><line x1="18" y1="11" x2="18" y2="19"/><line x1="14" y1="15" x2="22" y2="15"/>', fn: cfg.onAddMember });
+
+  const wrap = document.createElement("div");
+  wrap.className = "tm-profile-wrap";
+  wrap.id = "tm-profile-wrap";
+  wrap.innerHTML = `
+    <button type="button" class="tm-profile-btn" id="tm-profile-btn" aria-haspopup="menu" aria-expanded="false" title="Account">
+      <span class="tm-profile-avatar" id="tm-profile-avatar">${tmProfileInitials(cfg.full_name)}</span>
+    </button>
+    <div class="tm-profile-menu" id="tm-profile-menu" role="menu" aria-labelledby="tm-profile-btn">
+      <div class="tm-profile-head">
+        <span class="tm-profile-avatar lg" id="tm-profile-avatar-lg">${tmProfileInitials(cfg.full_name)}</span>
+        <div style="min-width:0">
+          <div class="tm-profile-name" id="tm-profile-name">${escapeHtml(cfg.full_name || "Account")}</div>
+          <div class="tm-profile-role" id="tm-profile-role">${escapeHtml(cfg.role_label || "")}</div>
+        </div>
+      </div>
+      <div class="tm-profile-items" id="tm-profile-items"></div>
+      <div class="tm-profile-sep"></div>
+      <button type="button" class="tm-profile-item danger" role="menuitem" id="tm-profile-logout">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+        <span>Logout</span>
+      </button>
+    </div>`;
+  navActs.appendChild(wrap);
+
+  const menu = wrap.querySelector("#tm-profile-menu");
+  const btn = wrap.querySelector("#tm-profile-btn");
+  const host = wrap.querySelector("#tm-profile-items");
+
+  items.forEach(it => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "tm-profile-item";
+    b.setAttribute("role", "menuitem");
+    b.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">${it.icon}</svg><span>${escapeHtml(it.label)}</span>`;
+    b.onclick = () => { closeMenu(); try { it.fn(); } catch (_) {} };
+    host.appendChild(b);
+  });
+
+  let hoverTimer = null;
+  // "Pinned" means the menu was opened by a click/tap, so drifting the mouse
+  // away must not close it. A hover-opened menu is unpinned and closes on exit.
+  let pinned = false;
+  function openMenu(pin) {
+    clearTimeout(hoverTimer);
+    if (pin) pinned = true;
+    wrap.classList.add("open");
+    btn.setAttribute("aria-expanded", "true");
+  }
+  function closeMenu() {
+    clearTimeout(hoverTimer);
+    pinned = false;
+    wrap.classList.remove("open");
+    btn.setAttribute("aria-expanded", "false");
+  }
+  window.tmCloseProfileMenu = closeMenu;
+
+  btn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    if (pinned) closeMenu(); else openMenu(true);
+  });
+  wrap.querySelector("#tm-profile-logout").onclick = () => {
+    closeMenu();
+    if (typeof logout === "function") logout();
+  };
+
+  // Mouse users get hover-to-open; touch users are untouched by this.
+  if (window.matchMedia && window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
+    wrap.addEventListener("mouseenter", () => openMenu(false));
+    wrap.addEventListener("mouseleave", () => {
+      clearTimeout(hoverTimer);
+      hoverTimer = setTimeout(() => { if (!pinned) closeMenu(); }, 260);
+    });
+    menu.addEventListener("mouseenter", () => openMenu(false));
+  }
+  document.addEventListener("click", (ev) => {
+    if (wrap.classList.contains("open") && !wrap.contains(ev.target)) closeMenu();
+  });
+  document.addEventListener("keydown", (ev) => { if (ev.key === "Escape") closeMenu(); });
+}
+
+/** Refresh the name, role label and initials shown by the top-bar profile menu. */
+function tmSetProfileMenuUser(info) {
+  const initials = tmProfileInitials(info?.full_name);
+  const av = document.getElementById("tm-profile-avatar");
+  const avL = document.getElementById("tm-profile-avatar-lg");
+  const nm = document.getElementById("tm-profile-name");
+  const rl = document.getElementById("tm-profile-role");
+  if (av) av.textContent = initials;
+  if (avL) avL.textContent = initials;
+  if (nm) nm.textContent = info?.full_name || "Account";
+  if (rl) rl.textContent = info?.role_label || String(info?.role || "").toUpperCase();
+}
+
 function tmOpenGuideModal() {
   let m = document.getElementById("tm-guide-modal");
   if (!m) {
@@ -147,7 +231,7 @@ function tmOpenGuideModal() {
           </div>
           <div class="guide-step">
             <strong>4. Review, Approve, Send All &amp; Export</strong>
-            Employees review/approve reports, accept tasks &amp; attach proof. Managers/Sub-Managers tick drafts <b>Checked</b>, click <b>Send All</b>, listen to the <b>60s Digest</b>, and download <b>6-Sheet Excel &amp; PDFs</b>.
+            Employees review/approve reports, accept tasks &amp; attach proof. Sub Managers tick drafts <b>Checked</b>, click <b>Send All</b>, listen to the <b>60s Digest</b>, and download <b>6-Sheet Excel &amp; PDFs</b>.
           </div>
         </div>
         <div style="margin-top:1.1rem;padding-top:0.85rem;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.6rem">
@@ -238,8 +322,11 @@ function _initials(fullName) {
   return (parts[0] || "U").slice(0, 2).toUpperCase();
 }
 
-function _privacyCardHtml(priv = {}, { isEmp = false, fullWidth = false } = {}) {
+function _privacyCardHtml(priv = {}, { isEmp = false, fullWidth = false, hideData = false } = {}) {
   const retentionDays = priv.retention_days || 1095;
+  // hideData keeps the retention box and the export button in the DOM but off the
+  // screen; employees still see them, staff settings do not.
+  const dataHidden = hideData ? ' hidden style="display:none"' : "";
   return `
       <section class="card" id="privacy-data-card" style="margin-bottom:0${fullWidth ? ";grid-column:1 / -1" : ""}">
         <div class="card-header">
@@ -250,11 +337,11 @@ function _privacyCardHtml(priv = {}, { isEmp = false, fullWidth = false } = {}) 
           Voice recognition and speech-to-text run on your company's own systems — nothing is sent to outside services.
           Recordings are deleted right after processing; only an encrypted voice profile is kept so the app can recognise you.
         </p>
-        <div style="background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:0.75rem 0.9rem;font-size:0.82rem;margin-bottom:1rem">
+        <div${dataHidden} style="background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:0.75rem 0.9rem;font-size:0.82rem;margin-bottom:1rem${hideData ? ";display:none" : ""}">
           <div><b>Data kept for:</b> ${retentionDays} days, then deleted automatically</div>
           <div style="margin-top:0.3rem;color:var(--ink-muted)">${isEmp ? "You can enroll your voice profile anytime while pending; once enrolled, changes or removal are managed by an administrator." : "Your enrolled voice profile can only be changed or removed by an administrator."}</div>
         </div>
-        <div style="display:flex;gap:0.55rem;flex-wrap:wrap">
+        <div${dataHidden} style="display:flex;gap:0.55rem;flex-wrap:wrap${hideData ? ";display:none" : ""}">
           <button class="btn btn-primary btn-sm" onclick="vmExportPrivacyJson()">Download My Data</button>
         </div>
       </section>`;
@@ -278,7 +365,7 @@ function renderProfileView(containerId, user, driftHealth, callbacks = {}) {
          <span class="badge badge-stone">View-Only Profile</span>
          <a class="btn btn-primary btn-sm" id="prof-enroll-voice-btn" href="/pages/enroll.html">Enroll / Register Voice →</a>
        </div>`
-    : `<span class="badge badge-stone">View-Only Profile · Voice Enrolled</span>`;
+    : "";
 
   el.innerHTML = `
     <section class="profile-hero">
@@ -287,7 +374,7 @@ function renderProfileView(containerId, user, driftHealth, callbacks = {}) {
         <div>
           <div style="display:flex;gap:0.45rem;flex-wrap:wrap;align-items:center;margin-bottom:0.25rem">
             <h2 style="margin:0;font-size:1.3rem">${escapeHtml(user.full_name)}</h2>
-            <span class="badge badge-emerald">${escapeHtml(user.role.toUpperCase())}</span>
+            <span class="badge badge-emerald">${escapeHtml(tmRoleLabelUpper(user.role))}</span>
             ${user.voice_registered
               ? `<span class="badge badge-amber">Voice Enrolled v${dh.current_version || 1}</span>`
               : `<span class="badge badge-crimson">${user.non_voice_method === "deferred" ? "Voice Skipped · Pending" : "Enrollment Pending"}</span>`}
@@ -333,7 +420,7 @@ function renderProfileView(containerId, user, driftHealth, callbacks = {}) {
             <input class="input" id="prof-teams-id" type="email" value="${escapeHtml(user.teams_id || "")}" placeholder="e.g. rahul@company.com" ${roAttr}/>
           </div>
         </div>
-        <div style="display:flex;gap:1rem;flex-wrap:wrap;font-size:0.84rem;font-weight:600">
+        <div style="display:${isEmp ? "none" : "flex"};gap:1rem;flex-wrap:wrap;font-size:0.84rem;font-weight:600">
           <label style="display:flex;align-items:center;gap:0.4rem">
             <input type="checkbox" id="prof-on-leave" ${user.on_leave?"checked":""} ${isEmp ? "disabled" : ""} style="accent-color:var(--seagreen)"/>
             Mark Me On Leave (skipped in the 7 PM stand-up)
@@ -344,7 +431,7 @@ function renderProfileView(containerId, user, driftHealth, callbacks = {}) {
           </label>
         </div>
         <div class="profile-card-foot">
-          ${!isEmp ? `<button class="btn btn-primary" onclick="vmSaveProfile()">Save Profile Details</button>` : `<span style="font-size:0.78rem;color:var(--ink-muted)">Contact your Admin or Manager to update profile fields.</span>`}
+          ${!isEmp ? `<button class="btn btn-primary" onclick="vmSaveProfile()">Save Profile Details</button>` : ""}
         </div>
       </section>
 
@@ -352,7 +439,6 @@ function renderProfileView(containerId, user, driftHealth, callbacks = {}) {
       <section class="card">
         <div class="card-header">
           <h3 class="card-title">Change Password</h3>
-          <span class="badge badge-stone">Min 8 chars · Upper · Digit · Special</span>
         </div>
         <div class="profile-meta-grid">
           <div style="grid-column:1 / -1">
@@ -389,7 +475,7 @@ function renderProfileView(containerId, user, driftHealth, callbacks = {}) {
       </section>
 
       <!-- Row 2 · Left: Voice Profile -->
-      <section class="card">
+      <section class="card"${isEmp ? ' hidden style="display:none"' : ""}>
         <div class="card-header">
           <h3 class="card-title">Voice Profile</h3>
           <span class="badge ${user.voice_frozen ? "badge-terra" : "badge-emerald"}">
@@ -436,9 +522,7 @@ function renderProfileView(containerId, user, driftHealth, callbacks = {}) {
         <div class="card-header">
           <div>
             <h3 class="card-title">Weekly Self-Review &amp; 1:1 Notes</h3>
-            <p style="margin:0.15rem 0 0;font-size:0.8rem;color:var(--ink-muted)">Wins, learning highlights, and support requests for your supervisor 1:1.</p>
           </div>
-          <span class="badge badge-amber">Best Streak: ${user.longest_streak || 0} days</span>
         </div>
         <textarea class="input profile-fill" id="prof-weekly-review" rows="5" placeholder="Wins this week, skills learned, or areas where you need support…">${escapeHtml(user.weekly_self_review || "")}</textarea>
         <div class="profile-card-foot" style="display:flex;justify-content:flex-end">
@@ -593,18 +677,21 @@ async function renderSettingsView(containerId, user, sysSettings, callbacks = {}
           </select>
         </div>
 
-        <div class="setting-row">
+        <div class="setting-row" id="set-row-theme">
           <div>
             <b>UI Color Theme Mode</b>
-            <div style="font-size:0.79rem;color:var(--ink-muted)">Choose a dark or light look for the app.</div>
+            <div style="font-size:0.79rem;color:var(--ink-muted)">Follows your device setting by default. Pick Dark or Light to override it.</div>
           </div>
-          <select class="input" id="set-theme-mode" style="width:auto;min-width:190px" onchange="if(typeof tmApplyTheme==='function'){tmApplyTheme(this.value,true);}">
-            <option value="dark" ${(typeof tmGetTheme==="function"?tmGetTheme():"dark")==="dark"?"selected":""}>Dark</option>
-            <option value="light" ${(typeof tmGetTheme==="function"?tmGetTheme():"dark")==="light"?"selected":""}>Light</option>
+          <select class="input" id="set-theme-mode" style="width:auto;min-width:210px" onchange="if(typeof tmApplyTheme==='function'){tmApplyTheme(this.value,true);}">
+            ${["system", "dark", "light"].map(v => {
+              const label = v === "system" ? "Use Device Setting" : (v === "dark" ? "Dark" : "Light");
+              const cur = (typeof tmGetThemeChoice === "function") ? tmGetThemeChoice() : "system";
+              return `<option value="${v}" ${cur === v ? "selected" : ""}>${label}</option>`;
+            }).join("")}
           </select>
         </div>
 
-        <div class="setting-row">
+        <div class="setting-row" id="set-row-tts" hidden style="display:none">
           <div>
             <b>Spoken Voice Alerts</b>
             <div style="font-size:0.79rem;color:var(--ink-muted)">Speak aloud "Sorry for disturbing…" prompts if an unknown speaker talks.</div>
@@ -615,7 +702,7 @@ async function renderSettingsView(containerId, user, sysSettings, callbacks = {}
           </label>
         </div>
 
-        <div class="setting-row">
+        <div class="setting-row" id="set-row-compact" hidden style="display:none">
           <div>
             <b>Compact Sidebar Rail (Desktop)</b>
             <div style="font-size:0.79rem;color:var(--ink-muted)">Collapse sidebar labels to icons for maximum workspace room.</div>
@@ -628,11 +715,13 @@ async function renderSettingsView(containerId, user, sysSettings, callbacks = {}
       </section>
 
       <!-- Privacy Controls -->
-      ${_privacyCardHtml(priv, { isEmp: false, fullWidth: isMgrSettings })}
+      ${_privacyCardHtml(priv, { isEmp: false, fullWidth: isMgrSettings, hideData: true })}
     </div>
 
-    <!-- System Matching & Security Policy (Admin only) -->
-    ${canEdit ? `<section class="card">
+    <!-- System Matching & Security Policy (Admin only).
+         Hidden from the UI on purpose: the feature stays wired up (the inputs below
+         are still read by vmSaveSystemSettings), it is just not shown on screen. -->
+    ${canEdit ? `<section class="card" id="settings-biometric-policy" hidden style="display:none">
       <div class="card-header">
         <div>
           <h3 class="card-title">Biometric Verification, Anti-Spoof &amp; System Policy</h3>
@@ -779,11 +868,6 @@ async function renderSettingsView(containerId, user, sysSettings, callbacks = {}
         <div class="card-header">
           <div>
             <h3 class="card-title">Team Member Lifecycle (Add Member / Remove Left Office)</h3>
-            <p style="margin:0.15rem 0 0;font-size:0.82rem;color:var(--ink-muted)">
-              ${user.role === "manager"
-                ? "Add new employees or cleanly remove employees who have left the office (deactivates login, erases voiceprint & unassigns open tasks)."
-                : "Add managers or employees, or remove team members who have left the office."}
-            </p>
           </div>
           <span class="badge badge-crimson">Manager &amp; Admin Control</span>
         </div>
@@ -791,7 +875,7 @@ async function renderSettingsView(containerId, user, sysSettings, callbacks = {}
         <div class="grid-2" style="gap:1.15rem;align-items:start">
           <!-- Add Member directly under Settings -->
           <div style="background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:1rem">
-            <h4 style="margin:0 0 0.7rem;font-size:0.9rem">${user.role === "manager" ? "Add New Employee" : "Add Manager / Employee"}</h4>
+            <h4 style="margin:0 0 0.7rem;font-size:0.9rem">${user.role === "manager" ? "Add New Employee" : "Add Sub Manager / Employee"}</h4>
             <div class="grid-2" style="gap:0.55rem;margin-bottom:0.55rem">
               <div>
                 <label class="field-label">Full Name</label>
@@ -817,7 +901,7 @@ async function renderSettingsView(containerId, user, sysSettings, callbacks = {}
                 <label class="field-label">Role</label>
                 <select class="input" id="set-add-role">
                   ${user.role === "admin"
-                    ? `<option value="manager">Manager</option><option value="sub_manager">Sub-Manager</option><option value="employee">Employee</option>`
+                    ? `<option value="manager">Sub Manager</option><option value="employee">Employee</option>`
                     : `<option value="employee">Employee</option>`}
                 </select>
               </div>
@@ -866,7 +950,7 @@ async function renderSettingsView(containerId, user, sysSettings, callbacks = {}
           <strong style="font-size:0.86rem">${escapeHtml(u.full_name)}</strong>
           <span style="font-size:0.76rem;color:var(--ink-muted)">@${escapeHtml(u.username)}</span>
           <div style="display:flex;gap:0.35rem;flex-wrap:wrap;margin-top:0.2rem">
-            <span class="badge badge-stone">${escapeHtml(u.role.toUpperCase())}</span>
+            <span class="badge badge-stone">${escapeHtml(tmRoleLabelUpper(u.role))}</span>
             <span class="badge badge-stone">${escapeHtml(u.department || "General")}</span>
             <span class="badge ${u.voice_registered ? "badge-emerald" : "badge-amber"}">${u.voice_registered ? "Voice Enrolled" : (u.non_voice_method === "deferred" ? "Voice Skipped" : "Pending Voice")}</span>
           </div>
@@ -1113,33 +1197,29 @@ const TM_PAGE_TOURS = {
   ],
   admin_health: [
     { selector: ".sidebar-toggle-btn", title: "Sidebar Toggle", body: "Collapse or expand the Admin navigation sidebar anytime." },
-    { selector: ".kpi-grid", title: "Platform Health KPIs", body: "Monitor server status, registered users, enrolled voices, security alerts, and audit chain integrity." },
+    { selector: ".kpi-grid", title: "Platform Health KPIs", body: "Monitor registered users, enrolled voices and open security alerts at a glance." },
     { selector: "#health-details-grid", title: "Runtime Health", body: "Check that the server, audio decoder, voice recognition and speech-to-text engines are running." },
     { selector: "#org-coverage-box", title: "Organization Coverage", body: "Role breakdown, active sessions and backups at a glance." },
   ],
   admin_feedback: [
-    { selector: "#view-feedback .kpi-grid", title: "Feedback KPIs", body: "Count of report feedbacks, average supervisor rating, misidentification logs and total daily reports." },
+    { selector: "#view-feedback .kpi-grid", title: "Feedback KPIs", body: "Count of report feedbacks, average supervisor rating and total daily reports." },
     { selector: "#adm-report-feedback-list", title: "Supervisor Feedback", body: "All supervisor comments & ratings on daily reports. Filter by employee, or delete a feedback entry or report." },
-    { selector: "#adm-misid-feedback-list", title: "Misidentification Log", body: "Cases where a speaker was recognised as the wrong person. Log new ones to improve accuracy, delete stale ones." },
   ],
   admin_ops: [
     { selector: "#ops-backups-list", title: "Encrypted Backups", body: "Create, verify and download encrypted backups of the database and configuration. Backups never leave this machine." },
   ],
-  admin_techstack: [
-    { selector: "#view-techstack-body", title: "Tech Stack & Architecture", body: "Reference of the components that power TaskMeet." },
-  ],
   admin_audit: [
-    { selector: "#view-audit-body", title: "Security & Audit Trail", body: "Inspect spoof/replay alerts, verify that the audit trail has not been altered, and run the data-retention cleanup." },
+    { selector: "#view-audit-body", title: "Security & Activity Trail", body: "Inspect spoof/replay alerts, review active sessions, and run the data-retention cleanup." },
   ],
   admin_users: [
-    { selector: "#users-list", title: "User Governance & Teams IDs", body: "Create Managers, Sub-Managers, and Employees; verify Microsoft Teams IDs; freeze drift or rollback voice templates." },
+    { selector: "#users-list", title: "User Governance & Teams IDs", body: "Create Sub Managers and Employees; verify Microsoft Teams IDs; freeze drift or rollback voice templates." },
   ],
   admin_settings: [
     { selector: "#sys-sim-th", title: "System & Biometric Policy", body: "Tune recognition similarity thresholds, anti-spoof cutoffs, liveness expiry, and retention days." },
     { selector: "#settings-team-mgmt", title: "Add / Remove Left Office Members", body: "Add managers or employees and remove any member who has left the office directly from Settings." },
   ],
   admin_profile: [
-    { selector: ".profile-hero", title: "Admin Profile & Security", body: "Manage Administrator details, password, and voice fallback settings." },
+    { selector: ".profile-hero", title: "Manager Profile & Security", body: "Manage your account details, password, and voice fallback settings." },
   ],
 };
 
@@ -1287,6 +1367,7 @@ window.tmOpenCommandPalette = function () {
   });
   document.querySelectorAll(".shell-topbar .nav-actions button").forEach(btn => {
     if (btn.id === "tm-cmd-btn" || btn.id === "notif-btn" || btn.id === "tm-theme-btn") return;
+    if (btn.closest(".tm-profile-wrap")) return;
     const label = (btn.textContent || "").trim();
     if (label) items.push({ label, hint: "Quick Action", action: () => btn.click() });
   });
