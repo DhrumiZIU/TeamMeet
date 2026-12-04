@@ -92,7 +92,58 @@ def _apply_live_speaker_hints(segments: list, live_hints_json: Optional[str], us
     if not verified:
         return
 
+    # ── Cluster-level vote ───────────────────────────────────────────────────
+    # The live stream watched each speaker for the whole meeting and, with the sticky lock, only
+    # reports an identity it held across several windows. Diarization, by contrast, judges each
+    # cluster from one averaged embedding. So rather than patching segment by segment, every live
+    # lock votes for the CLUSTER it overlaps, weighted by how long it overlapped and how sure it
+    # was. One confident, sustained live identification then names every turn of that cluster.
+    votes: Dict[int, Dict[str, float]] = {}
     for seg in segments:
+        cid = int(getattr(seg, "cluster_id", -1))
+        for hs, he, u, conf in verified:
+            ov = min(seg.end_sec, he) - max(seg.start_sec, hs)
+            if ov <= 0:
+                continue
+            votes.setdefault(cid, {})
+            prev_w, prev_best = votes[cid].get(u.id, (0.0, 0.0))
+            votes[cid][u.id] = (prev_w + ov * (conf / 100.0), max(prev_best, conf))
+
+    cluster_owner: Dict[int, tuple] = {}
+    for cid, tally in votes.items():
+        ranked = sorted(tally.items(), key=lambda kv: -kv[1][0])
+        top_id, (top_w, top_conf) = ranked[0]
+        second_w = ranked[1][1][0] if len(ranked) > 1 else 0.0
+        # Require a clear winner: at least 1.2 s of weighted agreement and a 1.5x lead, so a couple
+        # of stray frames during a hand-off cannot rename somebody else's whole turn.
+        if top_w >= 1.2 and (second_w == 0.0 or top_w >= 1.5 * second_w):
+            u = users_by_id.get(top_id)
+            if u:
+                cluster_owner[cid] = (u, top_conf)
+
+    for seg in segments:
+        cid = int(getattr(seg, "cluster_id", -1))
+        owner = cluster_owner.get(cid)
+        if owner:
+            u, live_conf = owner
+            already_sure = seg.identified and seg.speaker_id and float(seg.confidence_pct or 0.0) >= 80.0
+            # Report the confidence the live stream actually had, not a placeholder — this number
+            # is shown to the manager and decides what gets flagged for review.
+            carried = round(float(live_conf), 1)
+            # Fill in an unknown, or correct a shaky guess the live stream disagrees with.
+            if not seg.identified or not seg.speaker_id or (seg.speaker_id != u.id and not already_sure):
+                seg.speaker_id = u.id
+                seg.speaker_name = u.full_name
+                seg.identified = True
+                seg.confidence_pct = max(float(seg.confidence_pct or 0.0), carried)
+                seg.low_confidence = False
+                continue
+            if seg.speaker_id == u.id:
+                seg.confidence_pct = max(float(seg.confidence_pct or 0.0), carried)
+                seg.low_confidence = False
+                continue
+
+        # Fall back to the original per-segment rescue for anything still unnamed.
         if seg.identified and seg.speaker_id:
             continue
         best_u = None
@@ -155,9 +206,22 @@ async def diarize_multi_speaker_meeting(
 
     templates = await load_enrolled_templates(db)
     from app.services.meetings.settings_store import asr_request_context
-    _asr_ctx = await asr_request_context(db, model_override=asr_model, include_vocab=bool(review_mode))
-    with _asr_ctx:
-        segments = diarize_audio(prep.clean_audio, sr=prep.sample_rate, templates=templates, language_hint=hint)
+    # include_vocab is now always on. It used to be limited to review_mode, so an ordinary live
+    # meeting was transcribed without the team's own names — "Dhrumi" came back as "DrewMe" and the
+    # person named in a spoken instruction never matched a real assignee.
+    _asr_ctx = await asr_request_context(db, model_override=asr_model, include_vocab=True)
+
+    def _run_diarization():
+        # Whole-meeting diarization is minutes of CPU work. Running it inline froze the single
+        # uvicorn event loop for that entire time, so every other request — including the browser's
+        # own polling — timed out and the app looked dead. The ContextVar scope is entered inside
+        # the worker thread so the model/vocabulary overrides apply to the work that runs here.
+        with _asr_ctx:
+            return diarize_audio(
+                prep.clean_audio, sr=prep.sample_rate, templates=templates, language_hint=hint
+            )
+
+    segments = await asyncio.to_thread(_run_diarization)
 
     all_active = list((await db.execute(select(User).where(User.is_active == True))).scalars().all())
     users_by_id = {u.id: u for u in all_active}
@@ -608,19 +672,39 @@ async def live_speaker_stream(websocket: WebSocket):
             return
         templates = await load_enrolled_templates(db)
         active_users = list((await db.execute(select(User).where(User.is_active == True))).scalars().all())
+        # Team names + project keys as Whisper hotwords. The batch endpoints already do this via
+        # asr_request_context; the live stream did not, so a teammate's name in live speech was
+        # transcribed phonetically ("Priya" → "PREA") and never matched a real assignee.
+        try:
+            from app.services.meetings.settings_store import effective_vocabulary
+            live_vocab = await effective_vocabulary(db)
+        except Exception:  # settings/workspace tables absent → plain behaviour
+            live_vocab = []
 
     await websocket.accept()
     cfg = get_config()
     live_cfg = cfg.get("live", {})
-    win_sec = min(float(live_cfg.get("window_seconds", 4.0)), 2.8)
-    step_sec = min(float(live_cfg.get("step_seconds", 1.0)), 0.25)
+    # Longer window = more voice evidence per decision (steadier identity); the step controls how
+    # often we re-decide. Both are clamped to a sane live range instead of a fixed ceiling.
+    win_sec = max(1.6, min(float(live_cfg.get("live_window_seconds", live_cfg.get("window_seconds", 4.0))), 6.0))
+    step_sec = max(0.2, min(float(live_cfg.get("live_step_seconds", 0.35)), 1.5))
     max_q = max(int(live_cfg.get("max_ws_queue", 64)), 64)
     interrupt_enabled = bool(live_cfg.get("interrupt_alert_enabled", False))
     interrupt_voice_name = str(live_cfg.get("interrupt_voice_name", "Flo (English (US))"))
     raw_lang = (websocket.query_params.get("lang") or "auto").lower()
     lang_hint = None if raw_lang == "auto" else raw_lang
 
-    voter = SlidingWindowVoter(history_size=4, min_votes=2, instant_conf_threshold=70.0)
+    # Sticky lock: acquires on the first clearly-confident window, then holds that speaker until a
+    # rival wins switch_confirm_windows in a row by switch_margin_pct — stops the identity flipping
+    # back and forth mid-sentence on a single noisy frame.
+    voter = SlidingWindowVoter(
+        history_size=int(live_cfg.get("voting_history_size", 5)),
+        min_votes=int(live_cfg.get("voting_min_votes", 2)),
+        instant_conf_threshold=float(live_cfg.get("instant_lock_confidence", 74.0)),
+        switch_confirm_windows=int(live_cfg.get("switch_confirm_windows", 2)),
+        switch_margin_pct=float(live_cfg.get("switch_margin_pct", 6.0)),
+        unknown_release_windows=int(live_cfg.get("unknown_release_windows", 4)),
+    )
     tracker = LiveSpeakerPipeline()
     audio_q: asyncio.Queue = asyncio.Queue(maxsize=max_q)
     in_sr = 16000
@@ -664,7 +748,7 @@ async def live_speaker_stream(websocket: WebSocket):
                     target_sr,
                     lang_hint,
                     None,
-                    None,
+                    live_vocab or None,
                     True,
                 )
                 txt = (tr.english_text or "").strip()
@@ -801,18 +885,34 @@ async def live_speaker_stream(websocket: WebSocket):
                             templates,
                             q_rep,
                         )
-                        if match.handoff_detected or match.speaker_diverged:
+                        # Only a CONFIRMED hand-off (the voice physically changed mid-window) drops
+                        # the lock. `speaker_diverged` is a softer signal — it is passed to the voter
+                        # as a hand-off hint so a challenger can take over in one window, rather than
+                        # resetting the lock and bouncing the UI back to "Listening...".
+                        if match.handoff_detected:
                             voter.reset()
                         if match.handoff_detected and match.trim_ring_samples > 0 and len(ring) > match.trim_ring_samples:
                             ring = ring[-match.trim_ring_samples:]
 
                         dec = match.decision
                         now_m = time.monotonic()
+                        # Is this non-match solid evidence of an un-enrolled voice, rather than a
+                        # momentary quality dip? Enough clean speech + a score far below the
+                        # threshold = yes, so the sticky lock must release now instead of captioning
+                        # a stranger under the previous speaker's name.
+                        reliable_unknown = (
+                            dec.decision != "ACCEPT"
+                            and match.speech_seconds >= 0.80
+                            and float(match.snr_db or 0.0) >= 6.0
+                            and float(dec.raw_score or 0.0) < 0.45
+                        )
                         voted = voter.push(
                             dec.matched_user_id,
                             dec.matched_full_name or "Unknown Speaker",
                             dec.decision,
                             dec.confidence_pct,
+                            handoff=bool(match.handoff_detected or match.speaker_diverged),
+                            unknown_is_reliable=reliable_unknown,
                         )
                         if voted.decision == "ACCEPT":
                             unknown_streak = 0
@@ -848,6 +948,9 @@ async def live_speaker_stream(websocket: WebSocket):
                             "confidence_pct": voted.confidence_pct,
                             "votes": voted.votes,
                             "window_count": voted.window_count,
+                            "locked": voted.locked,
+                            "challenger_name": voted.challenger_name,
+                            "challenger_streak": voted.challenger_streak,
                             "spoof_risk": match.spoof_risk,
                             "reason_codes": dec.reason_codes,
                             "match_mode": match.match_mode,
@@ -1104,6 +1207,48 @@ _WAKE_TRIGGER_RE = re.compile(
     r"\b(?:ok|okay|o\.?k\.?|hey)[\s,.!-]+(?:task[\s-]*mee[a-z]*|task[\s-]*mate|task[\s-]*meat|test[\s-]*meet|ask[\s-]*meet)\b|\bstart\s+(?:the\s+)?live\s+(?:stream\s+)?meeting\b",
     re.IGNORECASE,
 )
+
+
+@router.get("/live/tts-status")
+async def get_tts_status(current_user: User = Depends(get_current_user)):
+    """Which free local neural voices are installed (Kokoro / Piper / eSpeak)."""
+    from app.services.tts_service import tts_status
+    return tts_status()
+
+
+@router.get("/live/speak")
+async def speak_text(
+    text: str,
+    language: str = "en",
+    voice: Optional[str] = None,
+    current_user: User = Depends(get_current_user),
+):
+    """
+    Speak arbitrary text with a free LOCAL neural voice (Kokoro-82M for English, Piper for Hindi /
+    Gujarati), returning WAV audio. 204 when no local provider is installed — the browser then uses
+    its own speechSynthesis, so the AI host always has a voice.
+    """
+    from app.services.tts_service import synthesize
+    body = (text or "").strip()
+    if not body:
+        raise HTTPException(status_code=422, detail="text is required")
+    if len(body) > 1200:
+        body = body[:1200]
+    lang = (language or "en").lower()
+    if lang not in ("en", "hi", "gu"):
+        lang = "en"
+    speech = await asyncio.to_thread(synthesize, body, lang, voice, None)
+    if speech is None:
+        return Response(status_code=204)
+    return Response(
+        content=speech.wav_bytes,
+        media_type="audio/wav",
+        headers={
+            "Cache-Control": "no-store",
+            "X-TTS-Provider": speech.provider,
+            "X-TTS-Voice": speech.voice,
+        },
+    )
 
 
 @router.get("/live/voice-prompt")

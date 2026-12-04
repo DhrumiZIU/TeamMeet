@@ -101,6 +101,12 @@ class LiveSpeakerPipeline:
         self.active_conf: float = 0.0
         self.last_active_ts: float = 0.0
         self._roster: Dict[str, Dict[str, object]] = {}
+        # Hysteresis for replacing the active turn: a different enrolled speaker has to win two
+        # windows in a row (or arrive clearly confident / after a real hand-off) before the acoustic
+        # continuity track moves. One weak mis-match used to steal the turn instantly, which is what
+        # made the live speaker name flip back and forth while one person was still talking.
+        self._pending_switch_id: Optional[str] = None
+        self._pending_switch_hits: int = 0
 
     def reset_active_turn(self) -> None:
         """Clear active turn lock after sustained silence without discarding session roster counts."""
@@ -108,6 +114,8 @@ class LiveSpeakerPipeline:
         self.active_speaker_name = None
         self.active_vec = None
         self.active_conf = 0.0
+        self._pending_switch_id = None
+        self._pending_switch_hits = 0
 
     def _record_roster_hit(self, speaker_id: str, speaker_name: str, conf: float) -> List[Dict[str, object]]:
         entry = self._roster.get(speaker_id)
@@ -204,11 +212,56 @@ class LiveSpeakerPipeline:
                 if cosine_similarity(probe_vec, self.active_vec) >= 0.72:
                     self.active_vec = l2_normalize(0.75 * probe_vec + 0.25 * self.active_vec)
                 self.active_conf = round(0.6 * dec.confidence_pct + 0.4 * self.active_conf, 1)
+                self._pending_switch_id = None
+                self._pending_switch_hits = 0
             else:
+                # Guard the running track: hold the current speaker unless this really looks like a
+                # new voice. "Really" = a confirmed hand-off, a confident match, the probe no longer
+                # resembling the active voice, a stale track, or two consecutive windows agreeing.
+                if self._pending_switch_id == dec.matched_user_id:
+                    self._pending_switch_hits += 1
+                else:
+                    self._pending_switch_id = dec.matched_user_id
+                    self._pending_switch_hits = 1
+                track_sim = (
+                    cosine_similarity(probe_vec, self.active_vec)
+                    if (self.active_vec is not None and self.active_speaker_id is not None)
+                    else 0.0
+                )
+                hold_active = (
+                    self.active_speaker_id is not None
+                    and self.active_vec is not None
+                    and not handoff_detected
+                    and (now - self.last_active_ts) <= 2.8
+                    and dec.confidence_pct < 82.0
+                    and track_sim >= 0.62
+                    and self._pending_switch_hits < 2
+                )
+                if hold_active:
+                    # Report the match as made, but do NOT move the acoustic track yet. The voter
+                    # downstream applies the same hysteresis to what the user actually sees.
+                    self.last_active_ts = now
+                    roster = self._record_roster_hit(
+                        self.active_speaker_id, self.active_speaker_name or "Speaker", self.active_conf
+                    )
+                    return LiveTurnMatch(
+                        decision=dec,
+                        spoof_risk=spoof_res.spoof_risk,
+                        match_mode="switch_pending",
+                        handoff_detected=False,
+                        trim_ring_samples=trim_ring_samples,
+                        runner_up=runner_up,
+                        snr_db=snr_db,
+                        speech_seconds=speech_secs,
+                        probe_vec=probe_vec,
+                        session_speakers=roster,
+                    )
                 self.active_speaker_id = dec.matched_user_id
                 self.active_speaker_name = dec.matched_full_name
                 self.active_vec = probe_vec.copy()
                 self.active_conf = dec.confidence_pct
+                self._pending_switch_id = None
+                self._pending_switch_hits = 0
             self.last_active_ts = now
             roster = self._record_roster_hit(dec.matched_user_id, dec.matched_full_name or "Speaker", dec.confidence_pct)
             return LiveTurnMatch(

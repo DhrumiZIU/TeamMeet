@@ -142,3 +142,83 @@ def test_chatter_with_tomorrow_and_bilingual_delegation_and_windows_helpers(monk
     assert "local_strategy" in kw and str(kw["local_strategy"]).lower().endswith("copy")
     from scripts.backup import _sqlite_ro_uri
     assert _sqlite_ro_uri("data/voicemanager.db").startswith("file:///") and _sqlite_ro_uri("data/voicemanager.db").endswith("?mode=ro")
+
+
+def test_signpost_fragments_and_reported_work_are_extracted_correctly():
+    """Meeting speech is signposted and conjoined — neither may corrupt the Task list.
+
+    These are the exact defects a two-speaker stand-up through /live/diarize-meeting produced:
+    "One blocker." became a High-priority task of its own (because `_infer_priority` keys on the
+    word "blocker"), and "Today I completed the payment gateway integration and fixed the login
+    API timeout bug" collapsed into one task titled "The payment gateway integration and fixed
+    the login API timeout bug".
+    """
+    from app.services.work_summarizer import is_announcement_fragment
+
+    # 1. Signposts name a CATEGORY of work, never a piece of work.
+    for frag in ("One blocker", "one blocker.", "Two issues", "Quick update", "A couple of things",
+                 "One more thing", "Some updates", "Next point", "My update", "One question",
+                 "And one blocker", "Three items here", "A few blockers", "One update from my side"):
+        assert is_announcement_fragment(frag), f"signpost not detected: {frag!r}"
+    # ...and real work that merely mentions those nouns must still be a task.
+    for real in ("Fix the login blocker", "Two issues remain in the payment flow",
+                 "One blocker is the missing OAuth secret", "Prepare the release notes",
+                 "The QA regression suite is still pending"):
+        assert not is_announcement_fragment(real), f"real task rejected as signpost: {real!r}"
+
+    blocker_turn = summarize_work_update(
+        "One blocker. The vendor has not shared the OAuth client secret so onboarding is on hold.",
+        speaker_name="Arjun Mehta",
+    )
+    titles = [t.title for t in blocker_turn.tasks]
+    assert not any(is_announcement_fragment(t) for t in titles), f"signpost became a task: {titles}"
+    assert len(titles) == 1 and "OAuth client secret" in titles[0]
+    # "on hold" is blocker phrasing, so the one real item is both a blocker and High priority.
+    assert blocker_turn.tasks[0].priority == "High"
+    assert blocker_turn.blockers and "OAuth" in blocker_turn.blockers[0]
+
+    # 2. Conjoined reported work splits into one task per deliverable, each marked Completed.
+    done = summarize_work_update(
+        "Good evening, team. Today I completed the payment gateway integration and fixed the login API timeout bug.",
+        speaker_name="Arjun Mehta",
+    )
+    assert len(done.tasks) == 2, [t.title for t in done.tasks]
+    assert all(t.status == "Completed" for t in done.tasks), [(t.title, t.status) for t in done.tasks]
+    joined = " | ".join(t.title.lower() for t in done.tasks)
+    assert "payment gateway integration" in joined and "login api timeout bug" in joined
+    assert "integration and fixed" not in joined, f"clause never split: {joined}"
+
+    # 3. "reviewed" is finished work, not pending work, and speaker framing is not task text.
+    reviewed = summarize_work_update(
+        "Thanks Daniel. On my side I reviewed the manager dashboard pull request and updated the analytics queries.",
+        speaker_name="Dhrumi Khatri",
+    )
+    assert reviewed.tasks and all(t.status == "Completed" for t in reviewed.tasks), \
+        [(t.title, t.status) for t in reviewed.tasks]
+    assert not any(t.title.lower().startswith(("on my side", "i reviewed")) for t in reviewed.tasks), \
+        [t.title for t in reviewed.tasks]
+
+
+def test_delegation_is_recognised_in_both_word_orders():
+    """"<Name> please <do X>" and "assign <X> to <Name>" both name an owner other than the speaker."""
+    please = summarize_work_update(
+        "Noted. Dhrumi please prepare the release notes before Friday's sprint review.",
+        speaker_name="Arjun Mehta",
+    )
+    assert len(please.tasks) == 1
+    assert please.tasks[0].assignee_name == "Dhrumi"
+    assert "release notes" in please.tasks[0].title.lower()
+    assert not please.tasks[0].title.lower().startswith("dhrumi"), please.tasks[0].title
+
+    reverse = summarize_work_update(
+        "I will deploy the analytics reports tomorrow morning and assign the Kubernetes auto-scaling task to Dhrumi.",
+        speaker_name="Arjun Mehta",
+    )
+    by_owner = {t.assignee_name: t.title.lower() for t in reverse.tasks}
+    assert "Dhrumi" in by_owner and "kubernetes" in by_owner["Dhrumi"], [
+        (t.assignee_name, t.title) for t in reverse.tasks
+    ]
+    # The speaker's own plan stays with the speaker.
+    assert any(t.assignee_name is None and "analytics reports" in t.title.lower() for t in reverse.tasks), [
+        (t.assignee_name, t.title) for t in reverse.tasks
+    ]

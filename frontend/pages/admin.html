@@ -487,14 +487,14 @@ function renderTechStack() {
       <div class="card-header" style="margin-bottom:0.5rem">
         <div>
           <span class="badge badge-amber" style="margin-bottom:0.4rem">ARCHITECTURE BLUEPRINT</span>
-          <h3 style="margin:0;font-size:1.12rem;color:#FFFFFF">Live AI, Security &amp; Frontend Engine Stack</h3>
+          <h3 style="margin:0;font-size:1.12rem">Live AI, Security &amp; Frontend Engine Stack</h3>
           <p class="muted" style="margin:0.2rem 0 0">Documentation also saved in workspace file <code>TECH_STACK.md</code></p>
         </div>
         <span class="badge badge-emerald">${m.ecapa_loaded ? "ECAPA Warm in RAM" : "ECAPA Lazy-Ready"} · ${escapeHtml(asrModels)}</span>
       </div>
       <div class="stack-tag-row">
         ${["Python 3.11", "FastAPI 0.115.0", "Uvicorn 0.30.6", "SQLAlchemy Async 2.1.9", "aiosqlite", "Alembic", "Argon2id + Bcrypt", "JWT + PyOTP 2FA", "Cryptography Fernet", "SpeechBrain ECAPA-TDNN", "Silero VAD 6.3", "Faster-Whisper 1.2.1 (Careful)", "AS-Norm + split_consistency", "OpenPyXL + Pure-Python PDF", "Chart.js 4.4.4 (Local)", "Obsidian/Terracotta Dark+Light UI"]
-          .map(t => `<span class="badge" style="background:rgba(255,255,255,0.1);color:#FFFFFF;border:1px solid rgba(238,124,83,0.38)">${escapeHtml(t)}</span>`).join("")}
+          .map(t => `<span class="badge vh-panel">${escapeHtml(t)}</span>`).join("")}
       </div>
     </section>
 

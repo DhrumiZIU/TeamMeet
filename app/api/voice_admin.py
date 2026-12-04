@@ -69,7 +69,7 @@ async def get_asr_settings(db: AsyncSession = Depends(get_db), admin: User = Dep
 
 
 class AsrUpdate(BaseModel):
-    asr_model: Optional[str] = Field(None, max_length=8)        # "" → config default
+    asr_model: Optional[str] = Field(None, max_length=24)       # "" → config default (e.g. "large-v3-turbo")
     extra_terms: Optional[List[str]] = Field(None, max_length=200)
     llm_enabled: Optional[bool] = None
 

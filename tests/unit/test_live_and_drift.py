@@ -138,12 +138,25 @@ def test_instant_voter_turn_isolation_and_conversational_matcher():
     from app.core.matching.decision import decide_conversational_speaker
     from app.core.matching.scoring import score_all_templates
 
-    # 1. Instant lock voter locks on first high-conf frame and switches immediately
-    v = SlidingWindowVoter(history_size=4, min_votes=2, instant_conf_threshold=76.0)
+    # 1. Instant lock voter locks on the first high-conf frame, then HOLDS it: a rival has to win
+    #    switch_confirm_windows in a row before the identity moves, so one stray frame can no
+    #    longer flip the speaker mid-sentence.
+    v = SlidingWindowVoter(history_size=4, min_votes=2, instant_conf_threshold=76.0,
+                           switch_confirm_windows=2, switch_margin_pct=6.0)
     r1 = v.push("u1", "Harsh Marodia", "ACCEPT", 88.0)
-    assert r1.decision == "ACCEPT" and r1.speaker_id == "u1"
+    assert r1.decision == "ACCEPT" and r1.speaker_id == "u1" and r1.locked
+    # One frame for a rival must NOT steal the turn
     r2 = v.push("u2", "Mohit Jain", "ACCEPT", 84.0)
-    assert r2.decision == "ACCEPT" and r2.speaker_id == "u2"
+    assert r2.decision == "ACCEPT" and r2.speaker_id == "u1", r2
+    assert r2.challenger_streak == 1
+    # A second consecutive confident frame for the rival does hand over (real hand-off)
+    r3 = v.push("u2", "Mohit Jain", "ACCEPT", 86.0)
+    assert r3.decision == "ACCEPT" and r3.speaker_id == "u2", r3
+    # An explicit hand-off signal switches in a single window
+    v2 = SlidingWindowVoter(history_size=4, min_votes=2, instant_conf_threshold=76.0)
+    v2.push("u1", "Harsh Marodia", "ACCEPT", 90.0)
+    r4 = v2.push("u2", "Mohit Jain", "ACCEPT", 79.0, handoff=True)
+    assert r4.decision == "ACCEPT" and r4.speaker_id == "u2", r4
 
     # 2. _extract_latest_turn_audio isolates latest speaker turn after a >=0.45s gap
     sr = 16000
@@ -318,3 +331,46 @@ def test_merge_speaker_turns_hints_and_live_per_speaker_summary():
     assert by_spk["Samantha Host"]["turn_count"] == 1
 
 
+
+
+def test_sticky_lock_stops_speaker_flapping_without_hiding_strangers():
+    """The live speaker name used to flip back and forth mid-sentence: one noisy window above the
+    instant-lock bar wiped the vote history and handed the turn to somebody else. The lock now holds
+    through noise, switches only on confirmed evidence, and still drops immediately for a stranger."""
+    from app.core.live.voting import SlidingWindowVoter
+
+    # 1. A single stray high-confidence frame for a rival does NOT steal the turn
+    v = SlidingWindowVoter(history_size=6, min_votes=2, instant_conf_threshold=74.0,
+                           switch_confirm_windows=2, switch_margin_pct=6.0,
+                           unknown_release_windows=2)
+    assert v.push("u1", "Harsh", "ACCEPT", 86.0).speaker_id == "u1"
+    for conf in (88.0, 84.0, 90.0):
+        assert v.push("u1", "Harsh", "ACCEPT", conf).speaker_id == "u1"
+    # rival, unknown, rival again — alternating noise must never move the lock
+    assert v.push("u2", "Mohit", "ACCEPT", 81.0).speaker_id == "u1"
+    assert v.push(None, "Unknown Speaker", "UNKNOWN_SPEAKER", 30.0).speaker_id == "u1"
+    assert v.push("u2", "Mohit", "ACCEPT", 79.0).speaker_id == "u1"
+    assert v.push("u1", "Harsh", "ACCEPT", 87.0).speaker_id == "u1"
+
+    # 2. A real hand-off (two consecutive confident windows for the rival) DOES switch
+    assert v.push("u2", "Mohit", "ACCEPT", 88.0).speaker_id == "u1"   # 1st window: still Harsh
+    out = v.push("u2", "Mohit", "ACCEPT", 90.0)                       # 2nd window: hands over
+    assert out.speaker_id == "u2" and out.decision == "ACCEPT", out
+
+    # 3. A stranger is NEVER captioned under the locked speaker's name
+    v2 = SlidingWindowVoter(history_size=6, min_votes=2, instant_conf_threshold=74.0,
+                            unknown_release_windows=4)
+    assert v2.push("u1", "Harsh", "ACCEPT", 92.0).speaker_id == "u1"
+    stranger = v2.push(None, "Unknown Speaker", "UNKNOWN_SPEAKER", 22.0, unknown_is_reliable=True)
+    assert stranger.speaker_id is None and stranger.decision == "UNKNOWN_SPEAKER", stranger
+
+    # 4. A brief quality dip is still tolerated (not reliable evidence of a different voice)
+    v3 = SlidingWindowVoter(history_size=6, min_votes=2, instant_conf_threshold=74.0,
+                            unknown_release_windows=3)
+    assert v3.push("u1", "Harsh", "ACCEPT", 92.0).speaker_id == "u1"
+    assert v3.push(None, "Unknown Speaker", "UNKNOWN_SPEAKER", 28.0).speaker_id == "u1"
+    assert v3.push("u1", "Harsh", "ACCEPT", 90.0).speaker_id == "u1"
+
+    # 5. Silence clears the lock outright
+    v3.reset()
+    assert v3.locked_key is None

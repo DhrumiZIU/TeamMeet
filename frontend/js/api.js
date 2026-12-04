@@ -297,10 +297,9 @@ if ("speechSynthesis" in window) {
   } catch (_) {}
 }
 
-function speakPrompt(text, onEnd = null) {
+// Browser speechSynthesis — always available, used when no local neural voice is installed.
+function _speakPromptBrowser(text, onEnd = null) {
   try {
-    const prefs = getUserPrefs();
-    if (prefs.tts_enabled === false) { if (onEnd) onEnd(); return; }
     if ("speechSynthesis" in window && text) {
       window.speechSynthesis.cancel();
       const u = new SpeechSynthesisUtterance(text);
@@ -317,6 +316,103 @@ function speakPrompt(text, onEnd = null) {
   } catch (_) {}
   if (onEnd) onEnd();
 }
+
+// Is a free local neural voice (Kokoro-82M / Piper) installed on the server? Probed once per page;
+// `null` while unknown, so the very first prompt is never delayed waiting for the answer.
+let __tmLocalTts = null;
+let __tmLocalTtsProbe = null;
+let __tmHostAudio = null;
+
+function _probeLocalTts() {
+  if (__tmLocalTtsProbe) return __tmLocalTtsProbe;
+  // Signed out (e.g. the login page) — there is nothing to probe, and asking would 401.
+  if (!getToken()) { __tmLocalTts = false; return Promise.resolve(false); }
+  __tmLocalTtsProbe = (async () => {
+    try {
+      // Deliberately a plain fetch, NOT apiFetch: this is an optional capability check, and a 401
+      // here must never be treated as a dead session. apiFetch reacts to 401 by clearing auth and
+      // redirecting to the login page, which would sign the user out over a missing TTS voice.
+      const r = await fetch(`${API_BASE}/live/tts-status`, {
+        cache: "no-store",
+        headers: { Authorization: `Bearer ${getToken()}` },
+      });
+      if (!r.ok) { __tmLocalTts = false; return false; }
+      const d = await r.json();
+      const any = d && d.enabled && d.providers &&
+        Object.values(d.providers).some(p => p && p.installed);
+      __tmLocalTts = Boolean(any);
+    } catch (_) {
+      __tmLocalTts = false;
+    }
+    return __tmLocalTts;
+  })();
+  return __tmLocalTtsProbe;
+}
+
+function stopSpokenPrompt() {
+  try { window.speechSynthesis?.cancel(); } catch (_) {}
+  if (__tmHostAudio) {
+    try { __tmHostAudio.pause(); } catch (_) {}
+    __tmHostAudio = null;
+  }
+}
+
+/**
+ * Speak `text` as the AI meeting host.
+ *
+ * Prefers a free local neural voice on the server (Kokoro-82M for English, Piper for Hindi /
+ * Gujarati — both free for commercial use, both CPU-only), and falls back to the browser's
+ * speechSynthesis when none is installed, so there is always a voice.
+ */
+function speakPrompt(text, onEnd = null, language = "en") {
+  try {
+    const prefs = getUserPrefs();
+    if (prefs.tts_enabled === false) { if (onEnd) onEnd(); return; }
+    if (!text) { if (onEnd) onEnd(); return; }
+    stopSpokenPrompt();
+
+    // Unknown or absent local voice → speak immediately in the browser, and probe for next time.
+    if (__tmLocalTts !== true) {
+      _probeLocalTts();
+      _speakPromptBrowser(text, onEnd);
+      return;
+    }
+
+    (async () => {
+      try {
+        // Plain fetch again: a failure to speak must degrade to the browser voice, never log out.
+        const r = await fetch(
+          `${API_BASE}/live/speak?text=${encodeURIComponent(text)}&language=${encodeURIComponent(language || "en")}`,
+          { cache: "no-store", headers: { Authorization: `Bearer ${getToken()}` } }
+        );
+        if (r.status !== 200) {           // 204 = no local provider after all
+          __tmLocalTts = false;
+          return _speakPromptBrowser(text, onEnd);
+        }
+        const blobUrl = URL.createObjectURL(await r.blob());
+        const audio = new Audio(blobUrl);
+        __tmHostAudio = audio;
+        audio.volume = 0.86;
+        audio.onended = () => { URL.revokeObjectURL(blobUrl); __tmHostAudio = null; if (onEnd) onEnd(); };
+        audio.onerror = () => {
+          URL.revokeObjectURL(blobUrl);
+          __tmHostAudio = null;
+          _speakPromptBrowser(text, onEnd);
+        };
+        await audio.play();
+      } catch (_) {
+        _speakPromptBrowser(text, onEnd);
+      }
+    })();
+    return;
+  } catch (_) {}
+  if (onEnd) onEnd();
+}
+
+// NOTE: deliberately no page-load timer here. An earlier version warmed this probe on every page
+// — including the signed-out login page — and the resulting 401 went through apiFetch, which
+// clears auth and redirects to "/". That logged users straight back out ("session ended") in a
+// loop. The probe is now lazy: speakPrompt kicks it off the first time it actually speaks.
 
 async function playSoftFemaleAlert(promptType = "interrupt", fallbackText = "Excuse me, please do not disturb and keep background noise low.", onDone = null) {
   try {

@@ -15,8 +15,9 @@ table.data-table th { background: var(--bg-subtle); color: var(--ink-muted); fon
 table.data-table tr:hover td { background: var(--bg-subtle); }
 .live-pill {
   display: inline-flex; align-items: center; gap: 0.45rem;
-  background: #141416; border: 1px solid #533F4D; border-radius: 999px;
-  padding: 0.4rem 0.9rem; font-size: 0.84rem; font-weight: 700; color: #FFFFFF;
+  background: var(--vh-panel-solid, #141416); border: 1px solid var(--vh-panel-border, #533F4D);
+  border-radius: 999px;
+  padding: 0.4rem 0.9rem; font-size: 0.84rem; font-weight: 700; color: var(--vh-ink, #FFFFFF);
 }
 .live-dot { width: 9px; height: 9px; border-radius: 50%; background: #94848E; }
 .live-dot.on { background: #EE7C53; box-shadow: 0 0 8px #EE7C53; }
@@ -220,7 +221,7 @@ table.data-table tr:hover td { background: var(--bg-subtle); }
           </div>
 
           <!-- AI Host Speaker Queue -->
-          <div id="host-queue-bar" style="background:rgba(255,255,255,0.06);border-radius:10px;padding:0.6rem 0.85rem;margin-bottom:0.65rem;font-size:0.81rem;color:#FFFFFF">
+          <div id="host-queue-bar" class="vh-panel" style="border-radius:10px;padding:0.6rem 0.85rem;margin-bottom:0.65rem;font-size:0.81rem">
             Loading speaker queue…
           </div>
           <div id="mgr-live-feature-bar" style="display:flex;gap:0.5rem;flex-wrap:wrap;align-items:center;margin-bottom:0.6rem"></div>
@@ -252,8 +253,18 @@ table.data-table tr:hover td { background: var(--bg-subtle); }
             </label>
           </div>
           <p id="voice-status" class="muted" style="margin:0.65rem 0 0"></p>
-          <div id="live-speaker-hud" style="display:none;margin-top:0.65rem;padding:0.65rem 0.85rem;border-radius:10px;background:#141416;border:1px solid #533F4D;color:#FFFFFF;font-size:0.82rem"></div>
-          <div id="live-feed-box" style="display:none;margin-top:0.55rem;background:rgba(20,20,22,0.85);border:1px solid #533F4D;border-radius:10px;padding:0.65rem 0.85rem;max-height:150px;overflow-y:auto;font-size:0.82rem;color:#FFFFFF"></div>
+          <!-- Participant consent notice: one line, shown only while audio is actually being
+               captured. It is informational, not a control — the meeting is never gated on it. -->
+          <p id="recording-consent-notice" class="muted" style="display:none;margin:0.5rem 0 0;font-size:0.78rem;line-height:1.45">
+            <span aria-hidden="true">●</span>
+            <strong>Recording in progress.</strong>
+            This meeting's audio is being recorded so TaskMeet can identify who is speaking from
+            enrolled voice profiles, transcribe the conversation and draft the summary and tasks.
+            Please let everyone in the room know. Audio stays on this workspace and is used only
+            for this meeting's summary.
+          </p>
+          <div id="live-speaker-hud" class="vh-panel-solid" style="display:none;margin-top:0.65rem;padding:0.65rem 0.85rem;border-radius:10px;font-size:0.82rem"></div>
+          <div id="live-feed-box" class="vh-panel-solid" style="display:none;margin-top:0.55rem;border-radius:10px;padding:0.65rem 0.85rem;max-height:150px;overflow-y:auto;font-size:0.82rem"></div>
 
           <!-- Unknown Speaker Clarification Banner -->
           <div id="clarify-box" class="clarify-banner" style="display:none">
@@ -914,22 +925,17 @@ function renderDigestAndQueue() {
   const leaveSpeakers  = team.filter(u => u.role !== "auditor" && u.on_leave).map(u => u.full_name);
   document.getElementById("host-queue-bar").innerHTML =
     `<b>AI Host Stand-Up Queue (5:00/speaker):</b> ${activeSpeakers.map(n => escapeHtml(n)).join(" → ") || "None"} ` +
-    (leaveSpeakers.length ? `<span style="color:#FCA5A5;margin-left:0.6rem"><b>Skipped (On Leave):</b> ${leaveSpeakers.map(n => escapeHtml(n)).join(", ")}</span>` : "");
+    (leaveSpeakers.length ? `<span style="color:var(--crimson);margin-left:0.6rem"><b>Skipped (On Leave):</b> ${leaveSpeakers.map(n => escapeHtml(n)).join(", ")}</span>` : "");
 }
 
 function playMeetingDigest() {
   if (!lastDigestScript) return;
-  try {
-    if ("speechSynthesis" in window) {
-      window.speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(lastDigestScript);
-      u.lang = "en-US"; u.rate = 0.96;
-      window.speechSynthesis.speak(u);
-      showToast("Playing 60-second executive meeting digest");
-    }
-  } catch (_) {}
+  // speakPrompt uses the free local neural voice (Kokoro-82M) when it is installed and falls back
+  // to the browser's own speechSynthesis otherwise.
+  speakPrompt(lastDigestScript);
+  showToast("Playing 60-second executive meeting digest");
 }
-function stopDigestSpeech() { try { window.speechSynthesis?.cancel(); } catch (_) {} }
+function stopDigestSpeech() { stopSpokenPrompt(); }
 
 async function triggerStandupAlert() {
   const r = await apiFetch("/notifications/trigger-standup", { method: "POST" });
@@ -2992,10 +2998,12 @@ async function startRecorder(mode) {
 
   try { mic = await getPreferredMicStream(); }
   catch {
+    setConsentNotice(false);
     if (mode === "single") { document.getElementById("btn-stop-single").style.display="none"; document.getElementById("btn-rec-single").style.display="inline-flex"; }
     else { document.getElementById("btn-stop-meeting").style.display="none"; document.getElementById("btn-rec-meeting").style.display="inline-flex"; }
     return showToast("Audio input permission denied", true);
   }
+  setConsentNotice(true);
   ctx = new AudioContext(); analyser = ctx.createAnalyser(); analyser.fftSize = 128;
   ctx.createMediaStreamSource(mic).connect(analyser);
   const buf = new Uint8Array(analyser.frequencyBinCount);
@@ -3040,9 +3048,9 @@ async function startRecorder(mode) {
   rec.onstop = async () => {
     const blob = new Blob(chunks, { type: "audio/webm" });
     if (recMode === "single") {
-      document.getElementById("voice-status").textContent = "Saving dated speaker audio recording…";
-      await saveDatedRecording(blob, "speaker");
-      document.getElementById("voice-status").textContent = "";
+      voiceStatusBusy("Saving dated speaker audio recording…");
+      try { await saveDatedRecording(blob, "speaker"); }
+      finally { document.getElementById("voice-status").innerHTML = ""; }
     } else {
       await processMeetingAudio(blob, "meeting.webm");
     }
@@ -3068,6 +3076,7 @@ async function startRecorder(mode) {
 
 function stopRecorder() {
   clearInterval(timer); cancelAnimationFrame(animId);
+  setConsentNotice(false);
   const waveCv = document.getElementById("voice-wave-canvas");
   if (waveCv) waveCv.style.display = "none";
   document.getElementById("voice-level").style.width = "0%";
@@ -3140,25 +3149,87 @@ async function deleteDatedRecording(url) {
   if (r.ok) { showToast("Recording deleted"); await loadSavedRecordings(); }
 }
 
-function startSingleRec() { document.getElementById("btn-rec-single").style.display="none"; document.getElementById("btn-stop-single").style.display="inline-flex"; startRecorder("single"); }
-function stopSingleRec()  { document.getElementById("btn-stop-single").style.display="none"; document.getElementById("btn-rec-single").style.display="inline-flex"; stopRecorder(); }
-function startMeetingRec() { document.getElementById("btn-rec-meeting").style.display="none"; document.getElementById("btn-stop-meeting").style.display="inline-flex"; startRecorder("meeting"); }
-function stopMeetingRec()  { document.getElementById("btn-stop-meeting").style.display="none"; document.getElementById("btn-rec-meeting").style.display="inline-flex"; stopRecorder(); }
+function startSingleRec() { document.getElementById("btn-rec-single").style.display="none"; document.getElementById("btn-stop-single").style.display="inline-flex"; setConsentNotice(true); startRecorder("single"); }
+function stopSingleRec()  { document.getElementById("btn-stop-single").style.display="none"; document.getElementById("btn-rec-single").style.display="inline-flex"; setConsentNotice(false); stopRecorder(); }
+function setConsentNotice(on) {
+  const el = document.getElementById("recording-consent-notice");
+  if (el) el.style.display = on ? "block" : "none";
+}
+function startMeetingRec() { document.getElementById("btn-rec-meeting").style.display="none"; document.getElementById("btn-stop-meeting").style.display="inline-flex"; setConsentNotice(true); startRecorder("meeting"); }
+function stopMeetingRec()  { document.getElementById("btn-stop-meeting").style.display="none"; document.getElementById("btn-rec-meeting").style.display="inline-flex"; setConsentNotice(false); stopRecorder(); }
+
+// ── Voice processing busy state ─────────────────────────────────────────────
+// Transcribing + assigning is the one multi-second wait in the app, so it always shows a spinner:
+// a veil over the record hub (so nothing can be double-submitted) plus the step being worked on.
+function voiceBusyOn(title, sub) {
+  const hub = document.querySelector(".voice-hub");
+  if (!hub) return;
+  let veil = hub.querySelector(".vh-veil");
+  if (!veil) {
+    veil = document.createElement("div");
+    veil.className = "vh-veil";
+    hub.appendChild(veil);
+  }
+  veil.innerHTML = `
+    <span class="tm-spinner lg" style="color:var(--coral)" role="status" aria-label="Processing voice"></span>
+    <span class="vh-veil-title">${escapeHtml(title || "Processing voice…")}</span>
+    ${sub ? `<span class="vh-veil-sub">${escapeHtml(sub)}</span>` : ""}`;
+  veil.setAttribute("aria-live", "polite");
+  veil.setAttribute("aria-busy", "true");
+}
+
+function voiceBusyStep(title, sub) {
+  const veil = document.querySelector(".voice-hub .vh-veil");
+  if (!veil) return voiceBusyOn(title, sub);
+  const t = veil.querySelector(".vh-veil-title");
+  const sb = veil.querySelector(".vh-veil-sub");
+  if (t) t.textContent = title || "";
+  if (sb && sub !== undefined) sb.textContent = sub || "";
+}
+
+function voiceBusyOff() {
+  document.querySelector(".voice-hub .vh-veil")?.remove();
+  const st = document.getElementById("voice-status");
+  if (st) st.innerHTML = "";
+}
+
+// Spinner inside the status paragraph (used where the whole hub should stay usable)
+function voiceStatusBusy(msg) {
+  const st = document.getElementById("voice-status");
+  if (st) st.innerHTML = `<span class="voice-busy"><span class="tm-spinner" role="status"></span>${escapeHtml(msg)}</span>`;
+}
+
+// Spinner on a single button for the length of an async action
+async function withBtnSpinner(btn, fn) {
+  const el = typeof btn === "string" ? document.getElementById(btn) : btn;
+  if (el) el.classList.add("is-busy");
+  try { return await fn(); }
+  finally { if (el) el.classList.remove("is-busy"); }
+}
 
 async function uploadSingleAudio(inp)  { const f = inp.files[0]; if (f) await processSingleAudio(f, f.name); inp.value = ""; }
 async function uploadMeetingAudio(inp) { const f = inp.files[0]; if (f) await processMeetingAudio(f, f.name); inp.value = ""; }
 
 async function processSingleAudio(blob, fname) {
-  document.getElementById("voice-status").textContent = "Identifying speaker, translating speech to English & generating report…";
-  const form = new FormData();
-  form.append("file", blob, fname);
-  form.append("language_hint", document.getElementById("asr-lang").value);
-  form.append("as_draft", "false");
-  const r = await apiFetch("/voice/process-update", { method: "POST", body: form });
-  const d = await r.json();
-  document.getElementById("voice-status").textContent = "";
-  if (!r.ok) return showToast(d.detail || "Voice processing failed", true);
-  handleSingleResult(d);
+  voiceBusyOn(
+    "Identifying speaker & transcribing speech…",
+    "Matching the voice against enrolled speakers, translating to English, then extracting and assigning tasks. This takes a few seconds."
+  );
+  try {
+    const form = new FormData();
+    form.append("file", blob, fname);
+    form.append("language_hint", document.getElementById("asr-lang").value);
+    form.append("as_draft", "false");
+    const r = await apiFetch("/voice/process-update", { method: "POST", body: form });
+    voiceBusyStep("Assigning tasks…", "Writing the summary and creating the task rows.");
+    const d = await r.json();
+    if (!r.ok) return showToast(d.detail || "Voice processing failed", true);
+    handleSingleResult(d);
+  } catch (err) {
+    showToast("Voice processing failed — please try again", true);
+  } finally {
+    voiceBusyOff();
+  }
 }
 
 function _collectMeetingTasks() {
@@ -3342,7 +3413,7 @@ function renderMeetingStagingCard() {
       </div>
       <div style="display:flex;gap:0.4rem;align-items:center">
         <select class="input" id="unk-turn-emp-${idx}" style="width:auto;padding:0.28rem 0.5rem;font-size:0.8rem">${empOpts}</select>
-        <button class="btn btn-primary btn-sm" onclick="assignUnknownTurn(${idx})">Assign Heard Task</button>
+        <button class="btn btn-primary btn-sm" id="unk-turn-btn-${idx}" onclick="assignUnknownTurn(${idx})">Assign Heard Task</button>
       </div>
     </div>`).join("");
 
@@ -3372,19 +3443,30 @@ function renderMeetingStagingCard() {
 }
 
 async function processMeetingAudio(blob, fname) {
-  document.getElementById("voice-status").textContent = "Finalizing meeting: matching speakers, merging turns per voice, summarizing & staging drafts for approval…";
-  const form = new FormData();
-  form.append("file", blob, fname);
-  form.append("language_hint", document.getElementById("asr-lang").value);
-  form.append("auto_assign", "true");
-  form.append("stage_as_draft", "true");
-  if (_liveSpeakerHints.length) {
-    form.append("live_hints_json", JSON.stringify(_liveSpeakerHints.slice(-240)));
+  voiceBusyOn(
+    "Finalizing meeting…",
+    "Separating speakers, merging each person's turns, translating to English, then staging their tasks for your approval."
+  );
+  let d, r;
+  try {
+    const form = new FormData();
+    form.append("file", blob, fname);
+    form.append("language_hint", document.getElementById("asr-lang").value);
+    form.append("auto_assign", "true");
+    form.append("stage_as_draft", "true");
+    if (_liveSpeakerHints.length) {
+      form.append("live_hints_json", JSON.stringify(_liveSpeakerHints.slice(-240)));
+    }
+    _liveSpeakerHints = [];
+    r = await apiFetch("/live/diarize-meeting", { method: "POST", body: form });
+    voiceBusyStep("Staging tasks for approval…", "Creating the draft task rows for each speaker.");
+    d = await r.json();
+  } catch (err) {
+    voiceBusyOff();
+    return showToast("Meeting processing failed — please try again", true);
+  } finally {
+    voiceBusyOff();
   }
-  _liveSpeakerHints = [];
-  const r = await apiFetch("/live/diarize-meeting", { method: "POST", body: form });
-  const d = await r.json();
-  document.getElementById("voice-status").textContent = "";
   if (!r.ok) return showToast(d.detail || "Meeting processing failed", true);
 
   _lastUnknownTurns = d.unknown_turns || [];
@@ -3408,30 +3490,36 @@ async function assignUnknownTurn(idx) {
   const empId = document.getElementById(`unk-turn-emp-${idx}`)?.value;
   if (!turn || !empId) return showToast("Pick an employee first", true);
   const title = (turn.english_text || "Follow-up task from live meeting").slice(0, 120);
-  const r = await apiFetch("/tasks", {
-    method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      title,
-      assignee_id: empId,
-      priority: "Medium",
-      project: "Live Meeting",
-      notes: `Assigned from live meeting speech: ${turn.english_text}`,
-      as_draft: false,
-    }),
+  await withBtnSpinner(`unk-turn-btn-${idx}`, async () => {
+    const r = await apiFetch("/tasks", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        title,
+        assignee_id: empId,
+        priority: "Medium",
+        project: "Live Meeting",
+        notes: `Assigned from live meeting speech: ${turn.english_text}`,
+        as_draft: false,
+      }),
+    });
+    if (r.ok) {
+      showToast("Task assigned from live meeting speech!");
+      await refreshAll();
+    } else {
+      const d = await r.json().catch(() => ({}));
+      showToast(d.detail || "Could not assign task", true);
+    }
   });
-  if (r.ok) {
-    showToast("Task assigned from live meeting speech!");
-    await refreshAll();
-  } else {
-    const d = await r.json().catch(() => ({}));
-    showToast(d.detail || "Could not assign task", true);
-  }
 }
 
 function handleSingleResult(d) {
   if (d.status === "NEED_SPEAKER_NAME") {
     pendingSessionId = d.session_id;
-    document.getElementById("clarify-prompt").textContent = d.spoken_prompt;
+    const pa = d.asr || {};
+    // Show what was heard, and how clearly, before the manager picks an assignee by hand.
+    document.getElementById("clarify-prompt").innerHTML =
+      `${escapeHtml(d.spoken_prompt || "")}` +
+      (d.english_preview ? `<br><span style="font-weight:500;font-size:0.84rem;color:var(--ink-muted)">Heard: “${escapeHtml(d.english_preview)}”${pa.listen_confidence_pct !== undefined ? ` <b>(${pa.listen_confidence_pct}% confidence${pa.model ? `, Whisper ${escapeHtml(pa.model)}` : ""})</b>` : ""}</span>` : "");
     document.getElementById("clarify-box").style.display = "block";
     speakPrompt(d.spoken_prompt);
     showToast("Unknown speaker — asking for name", true);
@@ -3442,7 +3530,18 @@ function handleSingleResult(d) {
     document.getElementById("latest-card").style.display = "block";
     document.getElementById("latest-title").textContent = `Speaker: ${d.speaker.full_name} (${d.confidence_pct || 100}%)`;
     document.getElementById("latest-badge").textContent = `${d.source_language} → English · ${d.assigned_tasks.length} Task(s) Assigned`;
+    // Two different confidences: who spoke (confidence_pct) and how clearly the words were heard
+    // (asr.listen_confidence). A low listening score is the signal to re-read the summary before
+    // trusting the tasks it produced, so it is shown rather than hidden.
+    const a = d.asr || {};
+    const asrLine = a.listen_confidence_pct === undefined ? "" : `
+      <p style="margin:0 0 0.6rem;font-size:0.8rem;color:var(--ink-muted)">
+        Heard at <b>${a.listen_confidence_pct}%</b> confidence
+        · Whisper <b>${escapeHtml(a.model || "?")}</b>${a.vocabulary_applied ? ` · ${a.vocabulary_applied} team term(s) applied` : ""}${a.second_listen ? " · listened twice" : ""}
+      </p>
+      ${a.needs_review ? `<p class="badge badge-amber" style="margin:0 0 0.7rem">Low listening confidence — please check this summary before approving its tasks</p>` : ""}`;
     document.getElementById("latest-content").innerHTML = `
+      ${asrLine}
       <p style="margin:0 0 0.75rem">${escapeHtml(d.english_summary)}</p>
       <div class="summary-grid">
         <div class="summary-box"><h4>Completed</h4><ul>${_renderTimedList(d.completed_work, d.completed_work_details, "completed")}</ul></div>
@@ -3461,14 +3560,21 @@ async function startClarifyRec() {
   clarifyRec = new MediaRecorder(clarifyMic);
   clarifyRec.ondataavailable = e => { if (e.data.size) clarifyChunks.push(e.data); };
   clarifyRec.onstop = async () => {
-    const form = new FormData();
-    if (pendingSessionId) form.append("session_id", pendingSessionId);
-    form.append("file", new Blob(clarifyChunks, { type: "audio/webm" }), "clarify.webm");
-    form.append("language_hint", document.getElementById("asr-lang").value);
-    const r = await apiFetch("/voice/clarify-speaker", { method: "POST", body: form });
-    const d = await r.json();
-    if (d.status === "SPEAKER_NAME_NOT_MATCHED" || d.status === "NEED_UPDATE_AUDIO") { speakPrompt(d.spoken_prompt); showToast(d.spoken_prompt, true); }
-    else handleSingleResult(d);
+    voiceBusyOn("Recognising the spoken name…", "Matching what you said against the employee list, then assigning the tasks from that speech.");
+    try {
+      const form = new FormData();
+      if (pendingSessionId) form.append("session_id", pendingSessionId);
+      form.append("file", new Blob(clarifyChunks, { type: "audio/webm" }), "clarify.webm");
+      form.append("language_hint", document.getElementById("asr-lang").value);
+      const r = await apiFetch("/voice/clarify-speaker", { method: "POST", body: form });
+      const d = await r.json();
+      if (d.status === "SPEAKER_NAME_NOT_MATCHED" || d.status === "NEED_UPDATE_AUDIO") { speakPrompt(d.spoken_prompt); showToast(d.spoken_prompt, true); }
+      else handleSingleResult(d);
+    } catch (err) {
+      showToast("Could not process the clarification audio — please try again", true);
+    } finally {
+      voiceBusyOff();
+    }
   };
   clarifyRec.start(150);
   document.getElementById("btn-clarify-rec").style.display = "none";
@@ -3485,13 +3591,20 @@ function stopClarifyRec() {
 async function submitClarifySelect() {
   const name = document.getElementById("clarify-select").value;
   if (!name) return showToast("Select an employee first", true);
-  const form = new FormData();
-  if (pendingSessionId) form.append("session_id", pendingSessionId);
-  form.append("speaker_name", name);
-  const r = await apiFetch("/voice/clarify-speaker", { method: "POST", body: form });
-  const d = await r.json();
-  if (d.status === "PROCESSED") handleSingleResult(d);
-  else showToast(d.spoken_prompt || d.detail || "Failed", true);
+  voiceBusyOn("Assigning tasks to the selected employee…", "Re-running the summary for that speaker and creating their task rows.");
+  try {
+    const form = new FormData();
+    if (pendingSessionId) form.append("session_id", pendingSessionId);
+    form.append("speaker_name", name);
+    const r = await apiFetch("/voice/clarify-speaker", { method: "POST", body: form });
+    const d = await r.json();
+    if (d.status === "PROCESSED") handleSingleResult(d);
+    else showToast(d.spoken_prompt || d.detail || "Failed", true);
+  } catch (err) {
+    showToast("Could not assign the tasks — please try again", true);
+  } finally {
+    voiceBusyOff();
+  }
 }
 
 // ── Live WebSocket Streaming (/live) Attached to Active Recorder Stream ──────
@@ -3515,7 +3628,7 @@ function _renderLiveSpeakerHud(d) {
     hud.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:center;gap:0.6rem;flex-wrap:wrap">
         <span style="font-weight:700;color:#EE7C53">Instant Voice Tracker Armed</span>
-        <span style="font-size:0.75rem;color:rgba(255,255,255,0.72)">${Number(d.registered_speakers || 0)} enrolled voices · ${Math.round(Number(d.step_seconds || 0.4) * 1000)}ms cadence</span>
+        <span class="vh-ink-muted" style="font-size:0.75rem">${Number(d.registered_speakers || 0)} enrolled voices · ${Math.round(Number(d.step_seconds || 0.4) * 1000)}ms cadence</span>
       </div>`;
     return;
   }
@@ -3531,8 +3644,15 @@ function _renderLiveSpeakerHud(d) {
   const isSil = d.decision === "SILENCE";
   const modeTxt = modeMap[d.match_mode] || (isAcc ? "Confirmed" : "Listening");
   const confPct = Math.max(0, Math.min(100, Number(d.confidence_pct || 0)));
-  const pillBg = isAcc ? "rgba(52,211,153,0.16)" : (isSil ? "rgba(255,255,255,0.08)" : "rgba(238,124,83,0.18)");
-  const pillColor = isAcc ? "#34D399" : (isSil ? "rgba(255,255,255,0.7)" : "#EE7C53");
+  const vhDark = (document.documentElement.getAttribute("data-theme") || "dark") !== "light";
+  const pillBg = isAcc ? (vhDark ? "rgba(52,211,153,0.16)" : "#DCFCE7")
+                       : (isSil ? (vhDark ? "rgba(255,255,255,0.08)" : "#F1E9E5") : (vhDark ? "rgba(238,124,83,0.18)" : "#FCECE6"));
+  const pillColor = isAcc ? (vhDark ? "#34D399" : "#166534")
+                          : (isSil ? (vhDark ? "rgba(255,255,255,0.7)" : "#6C5865") : (vhDark ? "#EE7C53" : "#A3492F"));
+  const okInk = vhDark ? "#34D399" : "#166534";
+  const chipBorder = vhDark ? "#533F4D" : "#E6DCE1";
+  const chipBg = vhDark ? "rgba(255,255,255,0.05)" : "#FBF2EE";
+  const chipOkBg = vhDark ? "rgba(52,211,153,0.14)" : "#DCFCE7";
   const roster = Array.isArray(d.session_speakers) ? d.session_speakers : [];
   const snrTxt = d.snr_db !== undefined ? `SNR ${Number(d.snr_db).toFixed(1)} dB` : "";
   const runnerTxt = d.runner_up && d.runner_up.speaker_name && !isAcc
@@ -3542,13 +3662,13 @@ function _renderLiveSpeakerHud(d) {
     <div style="display:flex;justify-content:space-between;align-items:center;gap:0.6rem;flex-wrap:wrap">
       <div style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap">
         <span style="display:inline-flex;align-items:center;padding:0.18rem 0.55rem;border-radius:999px;font-weight:800;font-size:0.75rem;background:${pillBg};color:${pillColor}">${escapeHtml(modeTxt)}</span>
-        <strong style="font-size:0.9rem;color:#FFFFFF">${escapeHtml(d.speaker_name || "Listening...")}</strong>
-        ${isAcc ? `<span style="font-size:0.78rem;color:#34D399;font-weight:700">${confPct.toFixed(1)}%</span>` : ""}
-        <span style="font-size:0.74rem;color:rgba(255,255,255,0.65)">${escapeHtml(snrTxt)}${runnerTxt}</span>
+        <strong class="vh-ink" style="font-size:0.9rem">${escapeHtml(d.speaker_name || "Listening...")}</strong>
+        ${isAcc ? `<span style="font-size:0.78rem;color:${okInk};font-weight:700">${confPct.toFixed(1)}%</span>` : ""}
+        <span class="vh-ink-muted" style="font-size:0.74rem">${escapeHtml(snrTxt)}${runnerTxt}</span>
       </div>
       ${roster.length ? `<div style="display:flex;gap:0.35rem;flex-wrap:wrap">${roster.slice(0, 6).map(sp => {
         const active = isAcc && sp.speaker_id === d.speaker_id;
-        return `<span style="padding:0.12rem 0.45rem;border-radius:999px;font-size:0.72rem;border:1px solid ${active ? "#34D399" : "#533F4D"};background:${active ? "rgba(52,211,153,0.14)" : "rgba(255,255,255,0.05)"};color:#FFFFFF">${escapeHtml(sp.speaker_name)} (${Number(sp.best_conf || 0).toFixed(0)}%)</span>`;
+        return `<span class="vh-ink" style="padding:0.12rem 0.45rem;border-radius:999px;font-size:0.72rem;border:1px solid ${active ? okInk : chipBorder};background:${active ? chipOkBg : chipBg}">${escapeHtml(sp.speaker_name)} (${Number(sp.best_conf || 0).toFixed(0)}%)</span>`;
       }).join("")}</div>` : ""}
     </div>`;
 }
@@ -3706,8 +3826,9 @@ async function startLiveWSOnStream(stream) {
       if (feedEl) {
         feedEl.style.display = "block";
         const row = document.createElement("div");
-        row.style.cssText = "padding:0.25rem 0;border-top:1px solid rgba(255,255,255,0.12)";
-        row.innerHTML = `<span style="color:#FCD34D;font-weight:700">[${_fmtMMSS(curSec)}] ${escapeHtml(spkName)}:</span> ${escapeHtml(d.english_text)}`;
+        const feedLight = (document.documentElement.getAttribute("data-theme") || "dark") === "light";
+        row.style.cssText = `padding:0.25rem 0;border-top:1px solid ${feedLight ? "#EFE3DD" : "rgba(255,255,255,0.12)"}`;
+        row.innerHTML = `<span style="color:${feedLight ? "#A3492F" : "#FCD34D"};font-weight:700">[${_fmtMMSS(curSec)}] ${escapeHtml(spkName)}:</span> ${escapeHtml(d.english_text)}`;
         feedEl.appendChild(row);
         feedEl.scrollTop = feedEl.scrollHeight;
       }

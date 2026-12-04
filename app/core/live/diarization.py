@@ -18,7 +18,7 @@ from app.core.embedding.template_manager import UserTemplate
 from app.core.matching.asnorm import apply_asnorm_to_candidates
 from app.core.matching.decision import decide_conversational_speaker
 from app.core.matching.scoring import score_all_templates
-from app.services.whisper_service import transcribe_to_english
+from app.services.whisper_service import detect_dominant_language, transcribe_meeting_timed
 
 
 @dataclass
@@ -35,6 +35,9 @@ class DiarizedSegment:
     low_confidence: bool = False
     english_text: str = ""
     source_language: str = "en"
+    # v3 additive: how much of this turn's audio actually carried attributed speech, used to flag
+    # turns that should be reviewed before their tasks are trusted.
+    text_coverage: float = 1.0
 
 
 def diarize_audio(
@@ -103,7 +106,12 @@ def diarize_audio(
         else:
             return []
 
-    # Agglomerative clustering with cosine distance
+    # Agglomerative clustering with cosine distance.
+    #
+    # The old threshold (0.32) was far too tight for ECAPA embeddings taken from short sliding
+    # windows: the same person's windows differ enough that a two-speaker stand-up split into NINE
+    # clusters, which meant nine "Unknown Speaker N" identities and turns that never merged.
+    # A looser threshold plus the stray-window absorption below recovers the true speaker count.
     if len(windows) == 1:
         labels = np.array([0])
     else:
@@ -118,6 +126,7 @@ def diarize_audio(
             labels = clustering.fit_predict(mat)
         except Exception:
             labels = np.zeros(len(windows), dtype=int)
+        labels = _absorb_stray_clusters(labels, mat, min_windows=int(live_cfg.get("min_cluster_windows", 2)))
 
     # Identify each cluster against enrolled templates with multi-gate verification
     cluster_identity: Dict[int, dict] = {}
@@ -178,30 +187,55 @@ def diarize_audio(
                 "low_conf": True,
             }
 
-    # Merge contiguous windows with the same speaker label into turns
+    # ── Build a clean, NON-OVERLAPPING speaker timeline ──────────────────────
+    # The windows above slide (2.4 s wide, 1.1 s apart), so consecutive windows share audio. The
+    # old code merged them only when the speaker NAME matched, which never happened for unenrolled
+    # people (every cluster got a distinct "Unknown Speaker N"). The result was overlapping turns
+    # whose audio was transcribed two or three times — a six-turn stand-up came out as fifteen
+    # fragments with duplicated words, which then fed the summary and the task extractor.
+    #
+    # Here the labels are smoothed, merged by CLUSTER, and each turn is cut at the midpoint between
+    # neighbouring windows, so every instant of audio belongs to exactly one speaker.
+    labels = _smooth_labels([int(x) for x in labels])
+
     turns: List[dict] = []
     for i, w in enumerate(windows):
         cid = int(labels[i])
-        ident = cluster_identity[cid]
-        if turns and turns[-1]["speaker_name"] == ident["speaker_name"] and (w["s"] / sr - turns[-1]["e"] / sr) <= 1.5:
-            turns[-1]["e"] = max(turns[-1]["e"], w["e"])
-        else:
-            turns.append({
-                "s": w["s"],
-                "e": w["e"],
-                "cid": cid,
-                **ident,
-            })
+        start = w["s"] if not turns else max(w["s"], turns[-1]["e"])
+        end = w["e"]
+        if i + 1 < len(windows) and int(labels[i + 1]) != cid:
+            # Speaker changes next window: cut at the midpoint of the shared audio.
+            nxt = windows[i + 1]
+            if nxt["s"] < w["e"]:
+                end = (nxt["s"] + w["e"]) // 2
+        if turns and turns[-1]["cid"] == cid and (start - turns[-1]["e"]) <= int(1.5 * sr):
+            turns[-1]["e"] = max(turns[-1]["e"], end)
+            continue
+        if end <= start:
+            continue
+        turns.append({"s": start, "e": end, "cid": cid, **cluster_identity[cid]})
 
-    # Transcribe & translate each turn cleanly to English
+    if not turns:
+        return []
+
+    # ── ONE transcription pass over the whole meeting ────────────────────────
+    # Whisper sees the full conversation instead of isolated 2 s clips: far better accuracy (real
+    # context, stable language) and far less work (one invocation instead of one per turn).
+    hint = language_hint
+    if hint is None:
+        detected, _prob = detect_dominant_language(clean_audio, sr=sr)
+        hint = detected
+    transcript = transcribe_meeting_timed(clean_audio, sr=sr, language_hint=hint)
+
+    # ── Attribute each transcript segment to the speaker talking at that time ─
     result_segments: List[DiarizedSegment] = []
     for t in turns:
-        seg_audio = clean_audio[t["s"]: t["e"]]
-        tr = transcribe_to_english(seg_audio, sr=sr, language_hint=language_hint)
+        t_start, t_end = t["s"] / float(sr), t["e"] / float(sr)
+        text, covered = _text_for_span(transcript.segments, t_start, t_end)
         result_segments.append(
             DiarizedSegment(
-                start_sec=round(t["s"] / float(sr), 2),
-                end_sec=round(t["e"] / float(sr), 2),
+                start_sec=round(t_start, 2),
+                end_sec=round(t_end, 2),
                 cluster_id=t["cid"],
                 speaker_id=t["speaker_id"],
                 speaker_name=t["speaker_name"],
@@ -209,10 +243,101 @@ def diarize_audio(
                 confidence_pct=t["confidence_pct"],
                 raw_score=t["raw_score"],
                 overlap_suspected=t["overlap"],
-                low_confidence=t["low_conf"],
-                english_text=tr.english_text,
-                source_language=tr.detected_language,
+                low_confidence=t["low_conf"] or covered < 0.35,
+                english_text=text,
+                source_language=transcript.detected_language,
+                text_coverage=round(covered, 3),
             )
         )
 
-    return result_segments
+    # Drop turns that carried no speech at all, and fold a turn's text into the previous turn when
+    # the same speaker continues (so each person's words stay in one readable block).
+    merged: List[DiarizedSegment] = []
+    for seg in result_segments:
+        if not seg.english_text:
+            continue
+        if merged and merged[-1].speaker_name == seg.speaker_name and merged[-1].identified == seg.identified:
+            prev = merged[-1]
+            prev.end_sec = seg.end_sec
+            prev.english_text = (prev.english_text + " " + seg.english_text).strip()
+            prev.overlap_suspected = prev.overlap_suspected or seg.overlap_suspected
+            prev.low_confidence = prev.low_confidence or seg.low_confidence
+            continue
+        merged.append(seg)
+    return merged
+
+
+def _absorb_stray_clusters(labels, mat, min_windows: int = 2):
+    """Fold tiny clusters into the nearest real one.
+
+    A window that straddles a speaker change often lands in a cluster of its own. Left alone it
+    becomes a phantom "Unknown Speaker", splits the surrounding turn in two, and its audio gets
+    attributed to nobody. Any cluster smaller than `min_windows` is therefore reassigned, window by
+    window, to whichever surviving cluster centroid it is closest to.
+    """
+    labels = np.asarray(labels).astype(int)
+    uniq, counts = np.unique(labels, return_counts=True)
+    keep = uniq[counts >= max(1, min_windows)]
+    if keep.size == 0 or keep.size == uniq.size:
+        return labels
+    centroids = {}
+    for c in keep:
+        vecs = mat[labels == c]
+        cen = vecs.mean(axis=0)
+        n = np.linalg.norm(cen)
+        centroids[int(c)] = cen / n if n else cen
+    for i, lbl in enumerate(labels):
+        if lbl in centroids:
+            continue
+        v = mat[i]
+        nv = np.linalg.norm(v)
+        v = v / nv if nv else v
+        labels[i] = max(centroids.items(), key=lambda kv: float(np.dot(v, kv[1])))[0]
+    return labels
+
+
+def _smooth_labels(labels: List[int], radius: int = 1) -> List[int]:
+    """Median-filter the per-window cluster labels.
+
+    Sliding windows that straddle a speaker change get an unstable label; a single flipped window in
+    the middle of someone's sentence used to split it into three turns. Replacing each label with
+    the most common one in its neighbourhood removes those one-window blips without moving genuine
+    speaker boundaries, which last many windows.
+    """
+    if len(labels) < 3:
+        return list(labels)
+    out = list(labels)
+    for i in range(len(labels)):
+        lo, hi = max(0, i - radius), min(len(labels), i + radius + 1)
+        window = labels[lo:hi]
+        if len(window) < 3:
+            continue
+        counts: Dict[int, int] = {}
+        for v in window:
+            counts[v] = counts.get(v, 0) + 1
+        best = max(counts.items(), key=lambda kv: (kv[1], kv[0] == labels[i]))
+        if best[1] > len(window) // 2:
+            out[i] = best[0]
+    return out
+
+
+def _text_for_span(segments, start: float, end: float, min_overlap: float = 0.5):
+    """Text of the transcript segments that fall inside [start, end].
+
+    A transcript segment belongs to a turn when most of its duration sits inside that turn, so each
+    sentence is claimed exactly once even though turn edges and sentence edges never line up.
+    Returns (text, coverage) where coverage is the share of the turn that carried attributed speech
+    — a low value means the turn was mostly silence or was transcribed under a neighbour, which is
+    worth flagging rather than trusting.
+    """
+    span = max(1e-6, end - start)
+    picked, covered = [], 0.0
+    for seg in segments:
+        s_dur = max(1e-6, seg.end - seg.start)
+        overlap = min(end, seg.end) - max(start, seg.start)
+        if overlap <= 0:
+            continue
+        if (overlap / s_dur) >= min_overlap:
+            picked.append(seg.text)
+            covered += overlap
+    return " ".join(p for p in picked if p).strip(), min(1.0, covered / span)

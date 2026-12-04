@@ -3,6 +3,7 @@ app/api/identify.py
 Speaker identification (1:N), verification (1:1), and conversational
 multilingual (English / Hindi / Gujarati -> English) voice summary & auto-task assignment.
 """
+import asyncio
 import json
 import time
 import uuid
@@ -210,11 +211,16 @@ async def identify_speaker(
     if len(content) > int(cfg["app"]["upload_size_limit_mb"]) * 1024 * 1024:
         raise HTTPException(status_code=413, detail="Audio file too large.")
 
+    # NOTE: audio decode, VAD, ECAPA and Whisper are heavy CPU work. Run on a worker thread —
+    # calling them directly here blocks the single uvicorn event loop, so a voice upload froze
+    # every other request (health checks, polling, other users) for as long as it took. That was
+    # tolerable with the small `base` model and is not with large-v3-turbo, where it is 10-15 s.
     try:
-        prep = process_audio_bytes(
+        prep = await asyncio.to_thread(
+            process_audio_bytes,
             content,
-            filename=file.filename or "identify.webm",
-            min_speech_seconds=float(cfg["matching"]["min_speech_seconds_for_identify"]),
+            file.filename or "identify.webm",
+            float(cfg["matching"]["min_speech_seconds_for_identify"]),
         )
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc))
@@ -240,7 +246,7 @@ async def identify_speaker(
 
     spoof_res = evaluate_spoof_risk(prep.raw_audio, prep.speech_audio, sr=prep.sample_rate, is_replay=is_replay)
 
-    emb = extract_embedding(prep.speech_audio, sr=prep.sample_rate)
+    emb = await asyncio.to_thread(extract_embedding, prep.speech_audio, prep.sample_rate)
     templates = await load_enrolled_templates(db, expected_model_version=emb.model_version)
     candidates = score_all_templates(emb.vector, templates)
     candidates = apply_asnorm_to_candidates(emb.vector, candidates)
@@ -330,11 +336,16 @@ async def verify_speaker(
     if len(content) > int(cfg["app"]["upload_size_limit_mb"]) * 1024 * 1024:
         raise HTTPException(status_code=413, detail="Audio file too large.")
 
+    # NOTE: audio decode, VAD, ECAPA and Whisper are heavy CPU work. Run on a worker thread —
+    # calling them directly here blocks the single uvicorn event loop, so a voice upload froze
+    # every other request (health checks, polling, other users) for as long as it took. That was
+    # tolerable with the small `base` model and is not with large-v3-turbo, where it is 10-15 s.
     try:
-        prep = process_audio_bytes(
+        prep = await asyncio.to_thread(
+            process_audio_bytes,
             content,
-            filename=file.filename or "verify.webm",
-            min_speech_seconds=float(cfg["matching"]["min_speech_seconds_for_identify"]),
+            file.filename or "verify.webm",
+            float(cfg["matching"]["min_speech_seconds_for_identify"]),
         )
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc))
@@ -371,7 +382,7 @@ async def verify_speaker(
             "reason": lv.reason,
         }
 
-    emb = extract_embedding(prep.speech_audio, sr=prep.sample_rate)
+    emb = await asyncio.to_thread(extract_embedding, prep.speech_audio, prep.sample_rate)
     templates = await load_enrolled_templates(db, expected_model_version=emb.model_version)
     target_tpl = [t for t in templates if t.user_id == target_uid]
     scored = score_all_templates(emb.vector, target_tpl)
@@ -437,6 +448,22 @@ async def verify_speaker(
     }
 
 
+def _asr_payload(tr) -> dict:
+    """How sure Whisper was about the WORDS — distinct from confidence_pct, which is how sure we are
+    about WHO spoke. Surfaced on every branch so a shaky transcript gets reviewed rather than having
+    its tasks assigned silently."""
+    conf = float(getattr(tr, "listen_confidence", 0.0) or 0.0)
+    floor = float(get_config().get("asr", {}).get("low_confidence_review_below", 0.55))
+    return {
+        "model": getattr(tr, "model_used", "") or "",
+        "listen_confidence": conf,
+        "listen_confidence_pct": round(conf * 100.0, 1),
+        "second_listen": bool(getattr(tr, "second_listen", False)),
+        "vocabulary_applied": int(getattr(tr, "vocabulary_applied", 0) or 0),
+        "needs_review": conf < floor,
+    }
+
+
 @router.post("/voice/process-update")
 async def process_voice_update(
     request: Request,
@@ -465,11 +492,16 @@ async def process_voice_update(
 
     hint = None if (not language_hint or language_hint == "auto") else language_hint.lower()
 
+    # NOTE: audio decode, VAD, ECAPA and Whisper are heavy CPU work. Run on a worker thread —
+    # calling them directly here blocks the single uvicorn event loop, so a voice upload froze
+    # every other request (health checks, polling, other users) for as long as it took. That was
+    # tolerable with the small `base` model and is not with large-v3-turbo, where it is 10-15 s.
     try:
-        prep = process_audio_bytes(
+        prep = await asyncio.to_thread(
+            process_audio_bytes,
             content,
-            filename=file.filename or "update.webm",
-            min_speech_seconds=float(cfg["matching"]["min_speech_seconds_for_identify"]),
+            file.filename or "update.webm",
+            float(cfg["matching"]["min_speech_seconds_for_identify"]),
         )
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc))
@@ -477,9 +509,22 @@ async def process_voice_update(
     if "SILENCE_ONLY" in prep.quality.reason_codes or prep.quality.speech_seconds < 1.5:
         raise HTTPException(status_code=422, detail="Audio is empty or too short. Please speak clearly for at least 3 seconds.")
 
-    # Transcribe / translate to English locally via Whisper (en / hi / gu)
+    # Transcribe / translate to English locally via Whisper (en / hi / gu).
+    # The asr_request_context applies the admin's model choice AND the team/project vocabulary as
+    # Whisper hotwords. Without it this endpoint — the one that actually assigns the tasks — heard
+    # teammate names phonetically ("Dhrumi" → "Drumi"), so the assignee in a spoken instruction
+    # never matched a real user.
+    from app.services.meetings.settings_store import asr_request_context
     asr_audio = prep.speech_audio if len(prep.speech_audio) >= 8000 else prep.clean_audio
-    tr = transcribe_to_english(asr_audio, sr=prep.sample_rate, language_hint=hint)
+    _ctx = await asr_request_context(db)
+
+    def _run_asr():
+        # asr_context is a ContextVar scope; entering it inside the worker thread keeps the model
+        # and vocabulary overrides attached to the transcription that actually runs here.
+        with _ctx:
+            return transcribe_to_english(asr_audio, sr=prep.sample_rate, language_hint=hint)
+
+    tr = await asyncio.to_thread(_run_asr)
 
     users_res = await db.execute(select(User).where(User.is_active == True))
     all_users = list(users_res.scalars().all())
@@ -499,7 +544,7 @@ async def process_voice_update(
     else:
         # 1:N Voice identification (allow >= 1.0s voiced speech so crisp stand-ups match immediately)
         if len(prep.speech_audio) >= int(1.0 * prep.sample_rate):
-            emb = extract_embedding(prep.speech_audio, sr=prep.sample_rate)
+            emb = await asyncio.to_thread(extract_embedding, prep.speech_audio, prep.sample_rate)
             templates = await load_enrolled_templates(db, expected_model_version=emb.model_version)
             candidates = score_all_templates(emb.vector, templates)
             candidates = apply_asnorm_to_candidates(emb.vector, candidates)
@@ -560,6 +605,7 @@ async def process_voice_update(
             "source_language_code": tr.detected_language,
             "source_language": _language_label(tr.detected_language),
             "english_preview": tr.english_text,
+            "asr": _asr_payload(tr),
             "available_users": [
                 {"id": u.id, "full_name": u.full_name, "username": u.username, "department": u.department}
                 for u in all_users
@@ -607,6 +653,7 @@ async def process_voice_update(
         },
         "confidence_pct": confidence_pct,
         "quality_score": prep.quality.score,
+        "asr": _asr_payload(tr),
         **persisted,
         "latency_ms": round((time.perf_counter() - t0) * 1000.0, 1),
     }
@@ -645,10 +692,21 @@ async def clarify_speaker_and_process(
         if len(content) > int(cfg["app"]["upload_size_limit_mb"]) * 1024 * 1024:
             raise HTTPException(status_code=413, detail="Audio file too large.")
         if content:
-            prep = process_audio_bytes(content, filename=file.filename or "clarify.webm", min_speech_seconds=0.8)
+            prep = await asyncio.to_thread(
+                process_audio_bytes, content, file.filename or "clarify.webm", 0.8
+            )
             quality_score = prep.quality.score
             asr_audio = prep.clean_audio if len(prep.clean_audio) >= 4800 else prep.raw_audio
-            tr = transcribe_to_english(asr_audio, sr=prep.sample_rate, language_hint=hint)
+            # Same vocabulary boost here: this clip is usually someone saying their own NAME, which
+            # is precisely what the hotwords exist to get right.
+            from app.services.meetings.settings_store import asr_request_context
+            _cctx = await asr_request_context(db)
+
+            def _run_clarify_asr():
+                with _cctx:
+                    return transcribe_to_english(asr_audio, sr=prep.sample_rate, language_hint=hint)
+
+            tr = await asyncio.to_thread(_run_clarify_asr)
             detected_lang = tr.detected_language
             spoken_candidate, remainder_text = extract_spoken_name_candidate(tr.english_text)
             english_text = remainder_text.strip() if len(remainder_text.strip()) >= 12 else ""

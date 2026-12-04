@@ -141,13 +141,53 @@ def _strip_wake_words(text: str) -> str:
     return s
 
 
+# ── Announcement fragments ────────────────────────────────────────────────────
+# People signpost before they speak: "One blocker.", "Two issues.", "Quick update.",
+# "One more thing." Those clauses name a CATEGORY of work, never a piece of work, so they
+# must not become tasks — "One blocker" used to land in the Task list as High priority
+# purely because `_infer_priority` keys on the word "blocker".
+_META_WORK_NOUNS = (
+    r"(?:blocker|blockers|issue|issues|problem|problems|update|updates|item|items|thing|things|"
+    r"point|points|note|notes|topic|topics|question|questions|concern|concerns|risk|risks|"
+    r"dependency|dependencies|task|tasks|work|status|highlight|highlights|doubt|doubts|"
+    r"announcement|announcements|reminder|reminders)"
+)
+_ANNOUNCEMENT_FRAGMENT_RE = re.compile(
+    r"^(?:and|also|then|now|so|next|lastly|finally|plus)?\s*"
+    r"(?:(?:just|only|about)\s+)?"
+    r"(?:(?:one|two|three|four|five|a|an|the|my|our|their|his|her|some|few|couple|several|"
+    r"another|more|last|next|first|second|final|quick|short|small|minor|major|big|main|other|"
+    r"important|urgent|new|open|remaining|pending)\s+)*"
+    r"(?:of\s+)?(?:more\s+)?" + _META_WORK_NOUNS + r"\s*"
+    r"(?:(?:here|now|today|left|remain|remaining|pending|outstanding|open)\s*)?"
+    r"(?:(?:for|from|on|at)\s+(?:me|us|today|my|our)\s*(?:side|end|part)?\s*)?$",
+    re.IGNORECASE,
+)
+
+
+def is_announcement_fragment(clause: str) -> bool:
+    """True for signpost clauses that name a category of work but no actual work.
+
+    "One blocker." / "Two issues." / "Quick update." / "A couple of things" → True
+    "Fix the login blocker" / "Two issues remain in the payment flow" → False
+    """
+    s = re.sub(r"\s+", " ", (clause or "")).strip(" .,:;!?-–—।")
+    if not s or len(s.split()) > 6:
+        return False
+    return bool(_ANNOUNCEMENT_FRAGMENT_RE.match(s))
+
+
 def _is_non_task_chatter(clause: str) -> bool:
     if not (clause or "").strip() or is_social_or_noise(clause):
+        return True
+    if is_announcement_fragment(clause):
         return True
     stripped = _strip_wake_words(clause)
     # v2: greetings, farewells, thanks, praise, small talk, acknowledgements and laughter in
     # EN / HI / GU (Roman + native script) are never tasks — see app/services/task_intent.py
-    return not stripped or len(stripped) < 3 or is_social_or_noise(stripped)
+    if not stripped or len(stripped) < 3 or is_social_or_noise(stripped):
+        return True
+    return is_announcement_fragment(stripped)
 
 
 def _looks_like_person_name(cand: str) -> bool:
@@ -162,8 +202,13 @@ def _clean_task_title(clause: str) -> str:
     # Strip leading subject/time fillers so task titles read crisply
     prefixes = [
         r"^(today|yesterday|tomorrow|next|then|also|and|but|however|please)\s+",
+        # "On my side, I reviewed the PR" / "From my end we deployed" — speaker framing, not task text
+        r"^(?:(?:on|from|at)\s+(?:my|our)\s+(?:side|end|part)|as\s+for\s+(?:me|us)|speaking\s+for\s+(?:myself|me))[,:\s]+",
         r"^(i|we)\s+(?:have|had|will|'ll|am|are|must|should|need\s+to|have\s+to|plan\s+to|want\s+to|going\s+to|worked\s+on|working\s+on|completed|finished|done\s+with|still\s+need\s+to|took\s+care\s+of|handled|wrapped\s+up|covered)\s+",
         r"^(?:let'?s|need\s+to|have\s+to|should|must|my\s+plan\s+is\s+to|plan\s+to|working\s+on|completed|finished|pending\s+is|blocked\s+by)\s+",
+        # Reported work keeps its verb — "I reviewed the PR" reads better as "Reviewed the PR"
+        # than as the bare noun phrase "The PR".
+        r"^(?:i|we)\s+(?:just\s+|already\s+|also\s+|then\s+)?(?=(?:reviewed|merged|released|migrated|refactored|documented|configured|integrated|shipped|verified|tested|deployed|fixed|updated|created|built|implemented|resolved|submitted|added|wrote|removed)\s+)",
         r"^(?:hello,?\s*)",
     ]
     changed = True
@@ -485,7 +530,7 @@ def extract_voice_command(clause: str) -> Optional[ExtractedTaskItem]:
                 rest = m_delegate.group(2).strip()
         else:
             m_person = re.match(
-                r"^([A-Za-z][a-zA-Z]+(?:\s+[A-Za-z][a-zA-Z]+)?)\s+(?:needs?\s+to|has\s+to|have\s+to|should|must|will)\s+(.+)$",
+                r"^([A-Za-z][a-zA-Z]+(?:\s+[A-Za-z][a-zA-Z]+)?)[,:]?\s+(?:needs?\s+to|has\s+to|have\s+to|should|must|will|please|kindly|can\s+you|could\s+you)\s+(.+)$",
                 cleaned_clause,
                 flags=re.IGNORECASE,
             )
@@ -493,6 +538,20 @@ def extract_voice_command(clause: str) -> Optional[ExtractedTaskItem]:
                 assignee_name = m_person.group(1).strip().title()
                 rest = m_person.group(2).strip()
 
+    if not rest:
+        # "assign the Kubernetes auto-scaling task to Dhrumi" — a delegation stated the other way
+        # round, with the work first and the person last. Without this it became a Pending task on
+        # the SPEAKER instead of an assignment to the person named.
+        m_assign_to = re.match(
+            r"^(?:assign|re-?assign|allocate|hand\s+over|hand\s+off|give|pass)\s+(.+?)\s+(?:to|over\s+to)\s+"
+            r"([A-Za-z][a-zA-Z]+(?:\s+[A-Za-z][a-zA-Z]+)?)\s*[.,!]?$",
+            cleaned_clause,
+            flags=re.IGNORECASE,
+        )
+        if m_assign_to and _looks_like_person_name(m_assign_to.group(2).strip()):
+            assignee_name = m_assign_to.group(2).strip().title()
+            rest = m_assign_to.group(1).strip(" .,-:;")
+            is_explicit_cmd = True
     if not rest:
         return None
     if not is_explicit_cmd and not is_genuine_task(rest):
@@ -676,7 +735,7 @@ def summarize_work_update(english_text: str, speaker_name: Optional[str] = None)
         clauses: List[str] = []
         for p in raw_parts:
             sub = re.split(
-                r"(?:,\s*|\s+\b(?:and|aur|ane)\s+)(?=(?:tomorrow|kal\b|kale\b|next\b|i\s+(?:will|'ll|plan|have|had|am|did|completed|finished|done|covered|handled|took|still|need)|my\s+|we\s+|please\b|can\s+you\b|could\s+you\b|don'?t\s+forget\b|remember\s+to\b|make\s+sure\b|look\s+into\b|follow\s+up\b|fix\b|deploy\b|update\b|check\b|review\b|send\b|share\b|prepare\b|test\b|resolve\b|still\b|pending\b|remaining\b|currently\b|blocked\b|also\b|[^,.!?।]{1,60}\b(?:is|are|was|were|hai|hain|che|chhe)\s+(?:still\s+)?(?:pending|remaining|left|incomplete|blocked|done|completed|finished|baki|baaki|ruka|atkyu)\b))",
+                r"(?:,\s*|\s+\b(?:and|aur|ane)\s+)(?=(?:tomorrow|kal\b|kale\b|next\b|i\s+(?:will|'ll|plan|have|had|am|did|completed|finished|done|covered|handled|took|still|need)|my\s+|we\s+|please\b|can\s+you\b|could\s+you\b|don'?t\s+forget\b|remember\s+to\b|make\s+sure\b|look\s+into\b|follow\s+up\b|fix\b|deploy\b|update\b|check\b|review\b|send\b|share\b|prepare\b|test\b|resolve\b|assign\b|investigate\b|schedule\b|write\b|[A-Z][a-z]+\s+(?:please|kindly|needs\s+to|has\s+to|will)\b|(?:completed|finished|fixed|deployed|updated|created|built|implemented|tested|resolved|reviewed|submitted|merged|released|migrated|refactored|documented|configured|cleaned|handled|covered|wrapped\s+up|took\s+care\s+of|worked\s+on)\s+(?:the|a|an|our|my|its|all|both|these|those|some|two|three|four|[^\W\d_]{3,})|still\b|pending\b|remaining\b|currently\b|blocked\b|also\b|[^,.!?।]{1,60}\b(?:is|are|was|were|hai|hain|che|chhe)\s+(?:still\s+)?(?:pending|remaining|left|incomplete|blocked|done|completed|finished|baki|baaki|ruka|atkyu)\b))",
                 p,
                 flags=re.IGNORECASE,
             )
@@ -698,14 +757,14 @@ def summarize_work_update(english_text: str, speaker_name: Optional[str] = None)
             if not is_genuine_task(cl):
                 continue
             low = cl.lower()
-            if any(k in low for k in ("blocked", "blocker", "waiting for", "waiting on", "stuck", "cannot proceed", "can't proceed", "issue with", "problem with", "error in", "dependency on", "atka hua", "atki hui", "ruka hua", "atkyu", "अटका", "रुका", "અટકેલું", "રોકાયેલું")):
+            if any(k in low for k in ("blocked", "blocker", "waiting for", "waiting on", "stuck", "cannot proceed", "can't proceed", "issue with", "problem with", "error in", "dependency on", "on hold", "held up", "awaiting", "no response from", "has not shared", "have not shared", "hasn't shared", "haven't shared", "atka hua", "atki hui", "ruka hua", "atkyu", "अटका", "रुका", "અટકેલું", "રોકાયેલું")):
                 blockers.append(cl)
                 pending.append(cl)
             elif any(k in low for k in ("tomorrow", "next i will", "plan to", "going to", "will complete", "will finish", "will start", "will work", "kal tak", "kale", "parso", "aavti kale", "कल", "परसों", "કાલે", "આવતીકાલે")):
                 tomorrow.append(cl)
             elif any(k in low for k in ("pending", "remaining", "is left", "are left", "left to", "work left", "task left", "incomplete", "not completed", "did not complete", "didn't complete", "could not complete", "couldn't complete", "unable to complete", "not finished", "haven't finished", "haven't done", "didn't finish", "didn't do", "not yet", "yet to", "still need to", "need to complete", "have to", "has to", "in progress", "still working", "ongoing", "due", "baki hai", "baaki hai", "baki che", "baaki che", "pending che", "chalu hai", "chalu che", "karna hai", "karni hai", "karvanu che", "बाकी", "लंबित", "करना है", "બાકી", "કરવાનું છે")):
                 pending.append(cl)
-            elif any(k in low for k in ("completed", "finished", "done", "built", "fixed", "deployed", "updated", "created", "implemented", "tested", "resolved", "submitted", "worked on", "took care of", "handled", "wrapped up", "covered", "took over", "looked after", "already did", "kar diya", "kar liya", "ho gaya", "puru karyu", "thai gayu", "kari didhu", "पूरा हो गया", "कर दिया", "પૂરું થઈ ગયું", "કરી દીધું")):
+            elif any(k in low for k in ("completed", "finished", "done", "built", "fixed", "deployed", "updated", "created", "implemented", "tested", "resolved", "submitted", "reviewed", "merged", "released", "migrated", "refactored", "documented", "configured", "integrated", "shipped", "verified", "rolled out", "cleaned up", "set up", "worked on", "took care of", "handled", "wrapped up", "covered", "took over", "looked after", "already did", "kar diya", "kar liya", "ho gaya", "puru karyu", "thai gayu", "kari didhu", "पूरा हो गया", "कर दिया", "પૂરું થઈ ગયું", "કરી દીધું")):
                 completed.append(cl)
             elif has_task_signal(cl):
                 # Unclassified but carries real task evidence (action verb, obligation, request, deadline)

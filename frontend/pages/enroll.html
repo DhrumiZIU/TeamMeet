@@ -373,7 +373,10 @@ function drawWaveform() {
     fill.style.width = pct + "%";
     fill.style.background = pct > 78 ? "#E11D48" : (pct > 30 ? "#EE7C53" : "#A3492F");
 
-    ctx.fillStyle = "#141416"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+    // Follow the active theme — a hard #141416 fill left a black box on the light enrollment card.
+    const waveLight = (document.documentElement.getAttribute("data-theme") || "dark") === "light";
+    ctx.fillStyle = waveLight ? "#FFFFFF" : "#141416";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.lineWidth = 2; ctx.strokeStyle = "#EE7C53"; ctx.beginPath();
     const sw = canvas.width / data.length;
     let x = 0;

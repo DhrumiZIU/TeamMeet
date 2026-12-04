@@ -1,7 +1,7 @@
 """
 Admin-managed ASR settings stored in the existing key/value `settings` table (never config.json):
 
-  meetings.asr_model     "tiny" | "base" | "small" | ""      ("" → config asr.whisper_model)
+  meetings.asr_model     one of whisper_service.ASR_MODEL_CHOICES, or "" → config asr.whisper_model
   meetings.vocab_extra   JSON list of admin-editable extra terms
   meetings.llm_enabled   "1" | "0" | ""                       ("" → config meetings.ollama_enabled, default off)
 
@@ -96,10 +96,36 @@ def llm_enabled_effective(admin: dict) -> bool:
     return bool(meetings_cfg().get("ollama_enabled", False))
 
 
+def expand_name_variants(full_name: str) -> List[str]:
+    """Name forms worth giving Whisper as hotwords.
+
+    People are addressed by first name in a stand-up ("assign it to Dhrumi"), and the stored name is
+    often ALL CAPS, which is a weak hotword — "DHRUMI KHATRI" still came back as "Drumi". So each
+    name contributes its title-cased full form plus each title-cased part, which is what Whisper
+    actually has to match against the spoken audio.
+    """
+    raw = (full_name or "").strip()
+    if not raw:
+        return []
+    titled = " ".join(w.capitalize() if w.isupper() or w.islower() else w for w in raw.split())
+    out = [titled]
+    for part in titled.split():
+        # "Daniel Speaker" and "Samantha Host" must not contribute "Speaker" / "Host" on their own:
+        # nobody is addressed by those, and boosting an ordinary English word as a proper noun
+        # distorts the decode of the sentences that genuinely use it.
+        if len(part) >= 3 and part not in out and part.lower() not in whisper_service._GENERIC_HOTWORDS:
+            out.append(part)
+    return out
+
+
 async def team_and_project_terms(db: AsyncSession) -> dict:
     users = (await db.execute(select(User.full_name).where(User.is_active == True,  # noqa: E712
                                                            User.role != RoleEnum.auditor))).scalars().all()
-    names = sorted({n.strip() for n in users if n and n.strip()})
+    names: List[str] = []
+    for n in sorted({n.strip() for n in users if n and n.strip()}):
+        for variant in expand_name_variants(n):
+            if variant not in names:
+                names.append(variant)
     projects = set()
     for p in (await db.execute(select(Task.project).distinct().limit(200))).scalars().all():
         if p and p.strip() and p.strip() not in ("General", "Voice Update", "Voice Command"):

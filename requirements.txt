@@ -47,8 +47,17 @@ soundfile>=0.12.1
 noisereduce>=3.0.2
 imageio-ffmpeg>=0.5.1
 silero-vad>=5.1
-faster-whisper>=1.0.3
-onnxruntime>=1.17.0
+faster-whisper>=1.2.1
+ctranslate2>=4.4.0       # faster-whisper's inference engine (large-v3-turbo needs 4.x)
+tokenizers>=0.13,<1
+onnxruntime>=1.17.0      # only used by faster-whisper's built-in VAD; this app passes vad_filter=False
+
+# --- Optional free local neural TTS (the AI meeting host's voice) ---
+# Nothing below is required: without it the browser's speechSynthesis is used instead.
+#   Kokoro-82M (Apache-2.0)  English, 82M params, best quality per CPU second
+#     pip install "kokoro>=0.9"            # plus the system package espeak-ng
+#   Piper (MIT)              Hindi / Gujarati / ~40 languages, fastest on CPU
+#     pip install piper-tts                # plus a voice from huggingface.co/rhasspy/piper-voices
 
 # --- Testing ---
 pytest>=8.2.0

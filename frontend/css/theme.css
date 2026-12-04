@@ -392,42 +392,123 @@ select.input:focus-visible { outline: 2px solid var(--coral); outline-offset: 2p
 }
 
 /* Voice Studio Console (#161419 + #221922 + #3A1F18 — high contrast in BOTH themes) */
+/* Voice record hub (Meetings & Operations).
+   The surface tokens below are what the hub and everything inside it paint with, so the whole
+   section follows the active theme instead of staying dark in Light Mode. */
 .voice-hub {
-  background: linear-gradient(132deg, #161419 0%, #201921 56%, #341D18 100%);
-  color: #FFFFFF;
+  --vh-surface: linear-gradient(132deg, #161419 0%, #201921 56%, #341D18 100%);
+  --vh-ink: #FFFFFF;
+  --vh-ink-muted: #DED3DA;
+  --vh-panel: rgba(255, 255, 255, 0.06);
+  --vh-panel-solid: #141416;
+  --vh-panel-border: #533F4D;
+  --vh-border: rgba(238, 124, 83, 0.30);
+
+  background: var(--vh-surface);
+  color: var(--vh-ink);
   border-radius: var(--radius-lg);
   padding: 1.5rem;
   margin-bottom: 1.35rem;
-  border: 1px solid rgba(238, 124, 83, 0.30);
+  border: 1px solid var(--vh-border);
   border-top: 3px solid #EE7C53;
   box-shadow: var(--shadow-md);
 }
 [data-theme="light"] .voice-hub {
-  background: linear-gradient(132deg, #19161D 0%, #251C24 58%, #3B201A 100%);
-  color: #FFFFFF;
-  border-color: rgba(163, 73, 47, 0.45);
+  --vh-surface: linear-gradient(132deg, #FFFFFF 0%, #FFF7F3 58%, #FDEDE6 100%);
+  --vh-ink: #141416;
+  --vh-ink-muted: #6C5865;
+  --vh-panel: #FBF2EE;
+  --vh-panel-solid: #FFFFFF;
+  --vh-panel-border: #E6DCE1;
+  --vh-border: #F0CFC1;
 }
-.voice-hub h2, .voice-hub h3, .voice-hub strong { color: #FFFFFF; }
-.voice-hub .muted, .voice-hub p { color: #DED3DA; font-size: 0.88rem; }
+.voice-hub h2, .voice-hub h3, .voice-hub strong { color: var(--vh-ink); }
+.voice-hub .muted, .voice-hub p { color: var(--vh-ink-muted); font-size: 0.88rem; }
+.voice-hub code { color: var(--vh-ink); }
+/* Panels inside the hub (speaker queue, live HUD, live feed, stack tags) */
+.voice-hub .vh-panel {
+  background: var(--vh-panel);
+  border: 1px solid var(--vh-panel-border);
+  color: var(--vh-ink);
+}
+.voice-hub .vh-panel-solid {
+  background: var(--vh-panel-solid);
+  border: 1px solid var(--vh-panel-border);
+  color: var(--vh-ink);
+}
+.voice-hub .vh-ink { color: var(--vh-ink); }
+.voice-hub .vh-ink-muted { color: var(--vh-ink-muted); }
 [data-theme="light"] .voice-hub .btn-dark {
-  background: #272027; color: #FFFFFF; border-color: rgba(255, 255, 255, 0.22);
+  background: #463541; color: #FFFFFF; border-color: #463541;
 }
 [data-theme="light"] .voice-hub .btn-dark:hover:not(:disabled) {
-  background: #352B34; border-color: #EE7C53;
+  background: #141416; border-color: #141416;
 }
+[data-theme="light"] .voice-hub .badge-amber,
+[data-theme="light"] .voice-hub .badge-emerald { color: inherit; }
 .waveform-canvas {
   width: 100%; height: 54px;
-  background: #141416; border-radius: 10px;
-  border: 1px solid #533F4D; display: block;
+  background: var(--vh-panel-solid, #141416); border-radius: 10px;
+  border: 1px solid var(--vh-panel-border, #533F4D); display: block;
 }
 .meter-track {
   flex: 1; height: 9px; background: #262025;
   border-radius: 999px; overflow: hidden;
 }
+[data-theme="light"] .voice-hub .meter-track { background: #EFE3DD; }
+/* The enrollment waveform sits outside .voice-hub, so give it the light surface directly. */
+[data-theme="light"] .waveform-canvas { background: #FFFFFF; border-color: #E6DCE1; }
 .meter-fill {
   height: 100%; width: 0%; background: linear-gradient(90deg, #A3492F, #EE7C53);
   transition: width 0.06s;
 }
+
+/* ── Voice processing spinner ──────────────────────────────────────────────
+   Shown while speech is being transcribed and turned into assigned tasks, which is the one
+   long wait in the app (a large Whisper pass on CPU is seconds, not milliseconds). */
+@keyframes tm-spin { to { transform: rotate(360deg); } }
+.tm-spinner {
+  display: inline-block; width: 15px; height: 15px; flex: none;
+  border: 2px solid currentColor; border-top-color: transparent; border-radius: 50%;
+  animation: tm-spin 0.7s linear infinite;
+  vertical-align: -3px;
+}
+.tm-spinner.sm { width: 12px; height: 12px; border-width: 2px; }
+.tm-spinner.lg { width: 22px; height: 22px; border-width: 3px; }
+
+/* Status line that carries the spinner + the step being worked on */
+.voice-busy {
+  display: flex; align-items: center; gap: 0.55rem;
+  margin: 0.65rem 0 0; font-size: 0.86rem; font-weight: 600;
+  color: var(--vh-ink, #FFFFFF);
+}
+.voice-busy .tm-spinner { color: var(--coral); }
+.voice-busy-steps {
+  margin: 0.4rem 0 0; font-size: 0.78rem; opacity: 0.85;
+  color: var(--vh-ink-muted, #DED3DA);
+}
+
+/* Any button mid-request: dim it, block clicks, and grow a spinner before the label */
+.btn.is-busy { position: relative; pointer-events: none; opacity: 0.72; }
+.btn.is-busy::before {
+  content: ""; display: inline-block; width: 13px; height: 13px; margin-right: 0.45rem;
+  border: 2px solid currentColor; border-top-color: transparent; border-radius: 50%;
+  animation: tm-spin 0.7s linear infinite; vertical-align: -2px;
+}
+
+/* Full-section veil for the record hub while a meeting is being processed */
+.voice-hub { position: relative; }
+.voice-hub .vh-veil {
+  position: absolute; inset: 0; z-index: 4; border-radius: var(--radius-lg);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 0.6rem; text-align: center; padding: 1rem;
+  background: var(--vh-veil, rgba(18, 17, 20, 0.72));
+  backdrop-filter: blur(2px);
+  color: var(--vh-ink, #FFFFFF);
+}
+[data-theme="light"] .voice-hub { --vh-veil: rgba(255, 252, 250, 0.80); }
+.vh-veil-title { font-weight: 800; font-size: 0.95rem; }
+.vh-veil-sub { font-size: 0.8rem; color: var(--vh-ink-muted, #DED3DA); max-width: 34rem; }
 
 .clarify-banner {
   background: var(--bg-elevated);

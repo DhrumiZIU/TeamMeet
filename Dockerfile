@@ -19,10 +19,12 @@ ENV PYTHONUNBUFFERED=1 \
 
 # libsndfile1 -> soundfile/librosa decoding; ffmpeg -> audio transcoding.
 # curl is used by the container healthcheck.
+# espeak-ng -> the phonemizer Kokoro-82M needs for its neural TTS voice.
 RUN apt-get update && apt-get install -y --no-install-recommends \
         libsndfile1 \
         ffmpeg \
         curl \
+        espeak-ng \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
@@ -40,6 +42,13 @@ RUN pip install --no-cache-dir \
 # pip leaves the CPU builds in place.
 RUN grep -viE '^(torch|torchaudio|pytest|pytest-asyncio)([><=~[]|$)' requirements.txt > /tmp/req-prod.txt \
     && pip install --no-cache-dir -r /tmp/req-prod.txt
+
+# Free local neural TTS for the AI meeting host: Kokoro-82M (Apache-2.0) for English and Piper
+# (MIT) for Hindi / Gujarati. Both are CPU-only and optional — tts_service falls back to the
+# browser's speechSynthesis if either fails to install, so the build never breaks over a voice.
+# Piper voices themselves are downloaded at runtime; see config/config.json → tts.piper_voices.
+RUN pip install --no-cache-dir "kokoro>=0.9.4" piper-tts || \
+    echo "Optional neural TTS unavailable — the browser voice will be used instead."
 
 COPY . .
 

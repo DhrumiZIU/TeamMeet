@@ -47,7 +47,8 @@
   /* ── ASR settings ──────────────────────────────────────────────────────── */
   function renderAsr(d) {
     const st = d.status || {};
-    $("vl-asr-effective").textContent = `Active: ${st.effective_model || "base"} · ${st.device || "cpu"} / ${st.compute_type || "int8"}`;
+    $("vl-asr-effective").textContent = `Active: ${st.effective_model || "base"} · ${st.device || "cpu"} / ${st.compute_type || "int8"}` +
+      (st.live_model ? ` · live stream: ${st.live_model}` : "");
     $("vl-asr-models").innerHTML = `<div class="vl-table-wrap" tabindex="0" role="region" aria-label="Installed speech models"><table class="vl-table">
       <caption>Speech models</caption>
       <thead><tr><th scope="col">Model</th><th scope="col">Installed</th><th scope="col">Loaded</th><th scope="col">Notes</th></tr></thead>
@@ -55,7 +56,7 @@
         <th scope="row">${esc(m.size)}${m.is_config_default ? " (config default)" : ""}</th>
         <td>${pill(m.installed, "Installed", "Not installed")}</td>
         <td>${m.loaded ? tmStatusPill("Loaded", "done") : tmStatusPill("Lazy", "todo")}</td>
-        <td>${m.last_error ? esc("Falls back to default: " + m.last_error) : (m.installed ? (m.load_ms ? esc(`Loaded in ${Math.round(m.load_ms)} ms`) : "Loads on first use") : "Copy the model into data/models/whisper to enable (offline)")}</td>
+        <td>${m.last_error ? esc("Stepped down to the next best model: " + m.last_error) : (m.installed ? (m.load_ms ? esc(`Loaded in ${Math.round(m.load_ms)} ms`) : "Loads on first use") : (st.allow_model_download ? "Downloads automatically on first use" : "Copy the model into data/models/whisper to enable (offline)"))}</td>
       </tr>`).join("")}</tbody></table></div>`;
     const sel = $("vl-asr-model");
     sel.innerHTML = `<option value="">Config default (${esc(st.config_default || "base")})</option>` +
