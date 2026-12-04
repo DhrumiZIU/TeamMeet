@@ -700,6 +700,10 @@
     }
     loadPeople();
     search(1);
+    // Opening the 7:00 PM meeting page alerts every active member (once per day per host).
+    if (OPTIONS.can_host && typeof tmNotifyStandupOnMeetingTab === "function") {
+      tmNotifyStandupOnMeetingTab();
+    }
     // Meetings finished on the Voice Host page land here — refresh the list when this tab is shown again
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "visible") search(PAGE);

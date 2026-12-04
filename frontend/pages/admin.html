@@ -127,6 +127,7 @@ table.data-table tr:hover td { background: var(--bg-subtle); }
         </div>
         <button class="btn btn-ghost btn-sm" onclick="replayAdminTour()">? Guide</button>
         <button class="btn btn-primary btn-sm" onclick="openAddUserModal()">+ Add Manager</button>
+        <button class="btn btn-orange btn-sm" id="btn-send-to-all" onclick="sendTasksToAll()" title="Send each member their pending tasks on Teams — members with no tasks are skipped">Send to All</button>
         <button class="btn btn-ghost btn-sm" onclick="refreshAll()">Refresh</button>
       </div>
     </header>
@@ -595,6 +596,43 @@ function switchAdminView(view, updateHash = true) {
   if (typeof closeMobileSidebar === "function") closeMobileSidebar();
   window.scrollTo({ top: 0, behavior: "auto" });
   if (sbNav) sbNav.scrollTop = prevNavScroll;
+}
+
+/**
+ * "Send to All": the server works out who actually has pending work and messages
+ * only those members. Members with nothing assigned are skipped.
+ */
+async function sendTasksToAll() {
+  const btn = document.getElementById("btn-send-to-all");
+  const rp = await apiFetch("/tasks/send-to-all", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ preview_only: true }),
+  });
+  const p = await rp.json();
+  if (!rp.ok) return showToast(p.detail || "Could not prepare Send to All", true);
+  if (!p.recipients_count) return showToast("No member has pending tasks — nothing to send.", true);
+  const names = p.recipients.map(r => `${r.assignee_name} (${r.tasks.length})`).join(", ");
+  const skippedMsg = p.skipped_count
+    ? `\n\nSkipped (no tasks): ${p.skipped.map(x => x.assignee_name).join(", ")}`
+    : "\n\nEvery member has tasks — all will be messaged.";
+  if (!confirm(`Send ${p.task_count} task(s) to ${p.recipients_count} of ${p.total_members} member(s)?\n\n${names}${skippedMsg}`)) return;
+
+  if (btn) { btn.disabled = true; btn.textContent = "Sending…"; }
+  try {
+    const r = await apiFetch("/tasks/send-to-all", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ notify_teams: true }),
+    });
+    const d = await r.json();
+    if (!r.ok) return showToast(d.detail || "Could not send tasks", true);
+    let msg = `Sent ${d.sent_count} task(s) to ${d.recipients_count} member(s)`;
+    if (d.skipped_count) msg += ` · skipped ${d.skipped_count} with no tasks`;
+    if (d.teams_sent) msg += " · Teams notified";
+    showToast(msg);
+    await refreshAll();
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = "Send to All"; }
+  }
 }
 
 async function refreshAll() {

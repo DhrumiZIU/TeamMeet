@@ -69,11 +69,9 @@ function tmApplyTheme(mode, persist = true) {
 
 function tmToggleTheme() {
   const cur = tmGetTheme();
-  const next = tmApplyTheme(cur === "dark" ? "light" : "dark", true);
-  if (typeof showToast === "function") {
-    showToast(next === "dark" ? "Dark Mode active (#141416 Obsidian)" : "Light Mode active (Crisp White)");
-  }
-  return next;
+  // Theme switches silently: the button label and icon already confirm the new mode,
+  // so a toast on every toggle is redundant noise.
+  return tmApplyTheme(cur === "dark" ? "light" : "dark", true);
 }
 
 tmApplyTheme(tmGetTheme(), false);
@@ -193,6 +191,36 @@ async function logout() {
   } catch (_) {}
   clearAuth();
   window.location.href = "/";
+}
+
+/**
+ * Fire the 7:00 PM stand-up notification to every active member when a supervisor
+ * opens the 7 PM meeting tab. Guarded to once per host per calendar day so that
+ * flipping between tabs does not spam the whole team; the manual
+ * "Notify 7 PM Stand-Up" button still re-sends on demand.
+ */
+async function tmNotifyStandupOnMeetingTab(opts = {}) {
+  const role = (localStorage.getItem("vm_role") || "").toLowerCase();
+  if (!["admin", "manager", "sub_manager"].includes(role)) return null;
+  const uname = localStorage.getItem("vm_username") || "default";
+  const key = `tm_standup_notified_${uname}_${new Date().toISOString().slice(0, 10)}`;
+  if (!opts.force) {
+    try { if (localStorage.getItem(key)) return null; } catch (_) {}
+  }
+  try {
+    const r = await apiFetch("/notifications/trigger-standup", { method: "POST" });
+    if (!r.ok) return null;
+    const d = await r.json();
+    try { localStorage.setItem(key, String(Date.now())); } catch (_) {}
+    const n = d.standup_reminders_sent || 0;
+    if (n > 0 && typeof showToast === "function") {
+      showToast(`7:00 PM stand-up notified to ${n} active member(s)`);
+    }
+    if (typeof refreshNotificationsWidget === "function") {
+      try { await refreshNotificationsWidget(); } catch (_) {}
+    }
+    return d;
+  } catch (_) { return null; }
 }
 
 function showToast(msg, isError = false) {

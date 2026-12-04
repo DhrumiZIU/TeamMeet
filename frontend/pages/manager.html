@@ -780,6 +780,10 @@ function switchView(view, updateHash = true) {
   window.scrollTo({ top: 0, behavior: "auto" });
   if (sbNav) sbNav.scrollTop = prevNavScroll;
   if (view === "analytics") renderAnalytics();
+  // Opening the 7:00 PM meeting tab alerts every active member (once per day per host).
+  if (view === "voice" && typeof tmNotifyStandupOnMeetingTab === "function") {
+    tmNotifyStandupOnMeetingTab();
+  }
 }
 window.addEventListener("hashchange", () => {
   const hv = (location.hash || "").replace(/^#/, "").trim();
@@ -1803,6 +1807,7 @@ function renderTasksAndBroadcast() {
         <input class="input" type="datetime-local" id="broadcast-sched" title="Optional scheduled send time" style="width:auto;padding:0.36rem"/>
         <button class="btn btn-orange btn-sm" onclick="broadcastOpenTasks()" style="font-weight:800">Broadcast to Team</button>
         <button class="btn btn-dark btn-sm" onclick="sendTaskBroadcastToTeams()">Send to Teams</button>
+        <button class="btn btn-primary btn-sm" id="btn-send-to-all" onclick="sendTasksToAll()" style="font-weight:800" title="Send each member their pending tasks on Teams — members with no tasks are skipped">Send to All</button>
       </div>
 
       <!-- Filter, Board/Swimlanes/List Switch & Avatar Bar -->
@@ -1928,6 +1933,53 @@ async function broadcastOpenTasks() {
     await refreshAll();
   } else {
     showToast(d.detail || "Could not broadcast updates", true);
+  }
+}
+
+/**
+ * "Send to All": the server works out who actually has pending work and messages
+ * only those members. A 5-person team where 3 have tasks gets 3 messages; when
+ * everyone has work, everyone is messaged.
+ */
+async function sendTasksToAll() {
+  const note = (document.getElementById("broadcast-note")?.value || "").trim();
+  const btn = document.getElementById("btn-send-to-all");
+
+  // Preview first so the manager sees exactly who will and will not be messaged.
+  const rp = await apiFetch("/tasks/send-to-all", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ manager_note: note, preview_only: true }),
+  });
+  const p = await rp.json();
+  if (!rp.ok) return showToast(p.detail || "Could not prepare Send to All", true);
+  if (!p.recipients_count) {
+    return showToast("No member has pending tasks — nothing to send.", true);
+  }
+  const names = p.recipients.map(r => `${r.assignee_name} (${r.tasks.length})`).join(", ");
+  const skippedMsg = p.skipped_count
+    ? `\n\nSkipped (no tasks): ${p.skipped.map(x => x.assignee_name).join(", ")}`
+    : "\n\nEvery member has tasks — all will be messaged.";
+  if (!confirm(`Send ${p.task_count} task(s) to ${p.recipients_count} of ${p.total_members} member(s)?\n\n${names}${skippedMsg}`)) return;
+
+  if (btn) { btn.disabled = true; btn.textContent = "Sending…"; }
+  try {
+    const r = await apiFetch("/tasks/send-to-all", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ manager_note: note, notify_teams: true }),
+    });
+    const d = await r.json();
+    if (!r.ok) return showToast(d.detail || "Could not send tasks", true);
+    let msg = `Sent ${d.sent_count} task(s) to ${d.recipients_count} member(s)`;
+    if (d.skipped_count) msg += ` · skipped ${d.skipped_count} with no tasks`;
+    if (d.teams_sent) msg += " · Teams notified";
+    showToast(msg);
+    // Offer the free Teams deep links for any member the webhook could not reach.
+    if (!d.teams_sent && (d.teams_chat_links || []).length) {
+      d.teams_chat_links.slice(0, 5).forEach(l => window.open(l.chat_url, "_blank", "noopener"));
+    }
+    await refreshAll();
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = "Send to All"; }
   }
 }
 

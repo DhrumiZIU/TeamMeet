@@ -570,7 +570,7 @@ async function renderSettingsView(containerId, user, sysSettings, callbacks = {}
             <b>UI Color Theme Mode</b>
             <div style="font-size:0.79rem;color:var(--ink-muted)">Choose a dark or light look for the app.</div>
           </div>
-          <select class="input" id="set-theme-mode" style="width:auto;min-width:190px" onchange="if(typeof tmApplyTheme==='function'){tmApplyTheme(this.value,true);showToast(this.value==='dark'?'Dark Mode active':'Light Mode active');}">
+          <select class="input" id="set-theme-mode" style="width:auto;min-width:190px" onchange="if(typeof tmApplyTheme==='function'){tmApplyTheme(this.value,true);}">
             <option value="dark" ${(typeof tmGetTheme==="function"?tmGetTheme():"dark")==="dark"?"selected":""}>Dark</option>
             <option value="light" ${(typeof tmGetTheme==="function"?tmGetTheme():"dark")==="light"?"selected":""}>Light</option>
           </select>

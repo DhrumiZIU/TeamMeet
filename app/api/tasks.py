@@ -102,6 +102,14 @@ class BroadcastRequest(BaseModel):
     notify_teams: bool = False
 
 
+class SendToAllRequest(BaseModel):
+    """`Send to All` — no explicit task_ids: the server works out who actually has work."""
+    manager_note: Optional[str] = None
+    preview_only: bool = False
+    notify_teams: bool = True
+    include_already_sent: bool = False
+
+
 class SummaryUpdateBody(BaseModel):
     english_summary: Optional[str] = None
     completed_work: Optional[List[str]] = None
@@ -1063,6 +1071,160 @@ async def broadcast_tasks(
         "per_employee": list(per_emp.values()),
         "teams_sent": teams_sent,
         "teams_chat_links": teams_chat_links,
+    }
+
+
+@router.post("/send-to-all")
+async def send_tasks_to_all(
+    body: SendToAllRequest,
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    actor: User = Depends(require_supervisor),
+):
+    """
+    `Send to All` for Admin / Manager / Sub-Manager.
+
+    Unlike /tasks/broadcast, the caller sends no task_ids: the server collects every
+    open task in the actor's scope, groups them by assignee, and messages only the
+    members who actually have work. A member with nothing assigned is skipped and
+    reported in `skipped`, so a 5-person team where 3 have tasks gets 3 messages.
+    When every member has work, everyone is messaged.
+    """
+    all_users = (await db.execute(select(User))).scalars().all()
+    in_scope = visible_users_for_actor(actor, list(all_users))
+    # Team members are the people who can be assigned work.
+    members = [
+        u for u in in_scope
+        if getattr(u, "is_active", True) and u.role in (RoleEnum.employee, RoleEnum.sub_manager) and u.id != actor.id
+    ]
+    members_by_id = {u.id: u for u in members}
+    all_by_id = {u.id: u for u in all_users}
+    if not members:
+        raise HTTPException(400, "No active team members to send tasks to.")
+
+    rows = list((await db.execute(select(Task))).scalars().all())
+    pending = [
+        t for t in rows
+        if t.assignee_id in members_by_id
+        and t.status != "Completed"
+        and (body.include_already_sent or not getattr(t, "broadcast_at", None))
+        and not (getattr(t, "requires_manager_approval", False) and not getattr(t, "manager_approved", True))
+    ]
+
+    # Group by assignee: this is what decides who gets a message.
+    per_emp: dict[str, dict] = {}
+    for t in pending:
+        u = members_by_id.get(t.assignee_id)
+        per_emp.setdefault(t.assignee_id, {
+            "user_id": t.assignee_id,
+            "assignee_name": u.full_name if u else "Unassigned",
+            "teams_id": (getattr(u, "teams_id", None) or (u.email if u else None)) if u else None,
+            "tasks": [],
+        })
+        per_emp[t.assignee_id]["tasks"].append({"id": t.id, "title": t.title, "priority": t.priority})
+
+    recipients = list(per_emp.values())
+    skipped = [
+        {"user_id": u.id, "assignee_name": u.full_name, "reason": "No pending tasks assigned"}
+        for u in members if u.id not in per_emp
+    ]
+
+    summary = {
+        "total_members": len(members),
+        "recipients_count": len(recipients),
+        "skipped_count": len(skipped),
+        "task_count": len(pending),
+        "all_members_have_tasks": len(skipped) == 0,
+        "recipients": recipients,
+        "skipped": skipped,
+    }
+
+    if body.preview_only:
+        return {"preview": True, **summary}
+
+    if not recipients:
+        return {"preview": False, "sent_count": 0, "teams_sent": False, "teams_chat_links": [],
+                "detail": "No member has pending tasks — nothing was sent.", **summary}
+
+    now = utcnow()
+    for t in pending:
+        t.checked = True
+        t.checked_by = actor.id
+        t.checked_at = now
+        t.workflow_state = "Sent"
+        t.broadcast_at = now
+        if body.manager_note:
+            t.notes = f"{t.notes} | Note: {body.manager_note}".strip(" |")
+
+    # In-app notification: only the members who have work.
+    for info in recipients:
+        n = len(info["tasks"])
+        await push_notification(
+            db,
+            info["user_id"],
+            f"{n} Task{'s' if n != 1 else ''} Assigned to You",
+            f"From {actor.full_name}: " + ", ".join(ti["title"][:40] for ti in info["tasks"][:4])
+            + (f" (+{n - 4} more)" if n > 4 else "") + ". Open Tasks to Accept or Raise Issue.",
+            category="task_sent",
+            link_section="tasks",
+        )
+
+    await write_audit(
+        db, "tasks_send_to_all", actor_id=actor.id,
+        details={
+            "task_count": len(pending),
+            "recipients": len(recipients),
+            "skipped": len(skipped),
+            "note": body.manager_note,
+        },
+        ip_address=request.client.host if request.client else None,
+    )
+    await db.commit()
+
+    teams_sent = False
+    teams_chat_links = []
+    teams_errors = []
+    try:
+        from app.config.settings import get_config
+        from app.core.security.crypto import open_secret
+        from app.services.teams_webhook import build_teams_chat_link, send_teams_message
+        integ = get_config().get("integrations", {})
+        webhook_url = open_secret(integ.get("teams_webhook_url", "")) or ""
+        for info in recipients:
+            msg = (
+                f"Hi {info['assignee_name']}, you have {len(info['tasks'])} task(s) "
+                f"from {actor.full_name}:\n"
+                + "\n".join(f"- {ti['title']} ({ti['priority']})" for ti in info["tasks"])
+                + (f"\n\nNote: {body.manager_note}" if body.manager_note else "")
+            )
+            link = build_teams_chat_link(info["teams_id"], msg)
+            if link:
+                teams_chat_links.append({
+                    "assignee_name": info["assignee_name"],
+                    "teams_id": info["teams_id"],
+                    "chat_url": link,
+                })
+            if body.notify_teams and webhook_url:
+                ok_w, detail = send_teams_message(
+                    webhook_url,
+                    title=f"Tasks Assigned — {info['assignee_name']}",
+                    text=msg,
+                    recipient_teams_id=info["teams_id"],
+                )
+                teams_sent = teams_sent or ok_w
+                if not ok_w:
+                    teams_errors.append({"assignee_name": info["assignee_name"], "detail": detail})
+    except Exception as exc:  # Teams must never block the in-app send
+        teams_errors.append({"assignee_name": "*", "detail": str(exc)})
+
+    return {
+        "preview": False,
+        "sent_count": len(pending),
+        "sent_at": now.isoformat(),
+        "teams_sent": teams_sent,
+        "teams_chat_links": teams_chat_links,
+        "teams_errors": teams_errors,
+        **summary,
     }
 
 
