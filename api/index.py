@@ -126,14 +126,27 @@ logger = logging.getLogger("taskmeet.serverless")
 # ---------------------------------------------------------------------------
 # Routes that cannot work in a serverless function.
 # ---------------------------------------------------------------------------
+# Whole routers whose every endpoint runs a model or needs a socket.
 VOICE_ONLY_PREFIXES = (
-    "/enroll",
     "/identify",
     "/challenge",
     "/live",
     "/voice-admin",
-    "/voice",
+    "/voice/",
 )
+
+# Individual endpoints inside otherwise-usable routers that do need the model.
+#
+# The enrollment router is a mix: recording a sample runs Silero VAD and
+# ECAPA-TDNN, but recording consent, opting out of voice and wiping an existing
+# profile are ordinary database writes. Blocking the whole "/enroll" prefix
+# (as this file first did) also broke "Skip Voice for Now", which is exactly
+# the escape hatch a user needs when voice is unavailable.
+VOICE_ONLY_PATHS = frozenset({
+    "/enroll/sample",      # decode + VAD + embedding
+    "/enroll/complete",    # centroid over stored embeddings
+    "/me/add-samples",     # same as /enroll/sample
+})
 
 _VOICE_UNAVAILABLE = {
     "detail": (
@@ -148,10 +161,16 @@ _VOICE_UNAVAILABLE = {
 
 # Routers that import without the ML stack. 'live' is excluded entirely: it
 # needs sklearn and a persistent WebSocket.
+#
+# 'enroll' is included even though some of its endpoints need the model: it
+# imports cleanly (torch is behind app/core/lazy.py), so its database-only
+# endpoints serve normally while VOICE_ONLY_PATHS answers 503 for the rest.
+# Without it, "Skip Voice for Now" had no route to call at all.
 _ROUTER_MODULES = (
     "health", "auth", "attendance", "analytics", "tasks", "users",
     "privacy", "audit", "settings", "integrations", "notifications",
     "security_admin", "workspace", "meetings", "mywork", "admin_ops",
+    "enroll",
 )
 
 app = FastAPI(
@@ -165,8 +184,11 @@ app = FastAPI(
 @app.middleware("http")
 async def serverless_guards(request: Request, call_next):
     """Short-circuit voice routes, then add security headers."""
-    path = request.url.path or ""
-    if any(path.startswith(p) for p in VOICE_ONLY_PREFIXES):
+    path = (request.url.path or "").rstrip("/") or "/"
+    if path in VOICE_ONLY_PATHS or any(
+        path == p.rstrip("/") or path.startswith(p)
+        for p in VOICE_ONLY_PREFIXES
+    ):
         return JSONResponse(status_code=503, content=_VOICE_UNAVAILABLE)
 
     await _ensure_db_ready()
@@ -346,6 +368,7 @@ async def diagnostics():
         "routers_skipped": [{"module": m, "reason": r} for m, r in _skipped],
         "voice_available": False,
         "voice_prefixes_disabled": list(VOICE_ONLY_PREFIXES),
+        "voice_paths_disabled": sorted(VOICE_ONLY_PATHS),
         "database": "postgres (shared)" if is_pg else "sqlite in /tmp (per-instance)",
         "sessions_survive_across_instances": True,
         "session_validation": "shared-db" if is_pg else "stateless (signed token only)",

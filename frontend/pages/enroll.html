@@ -82,6 +82,15 @@ body {
 
   <!-- Consent Phase -->
   <div id="phase-consent">
+    <!-- Shown only when the backend reports that voice is unavailable, so the
+         user is told before recording rather than after a failed upload. -->
+    <div id="voice-unavailable" style="display:none;border:1px solid #E0A33E;background:rgba(224,163,62,0.1);border-radius:10px;padding:0.85rem 1rem;margin-bottom:1rem;font-size:0.84rem;line-height:1.5">
+      <strong>Voice enrollment is turned off on this deployment.</strong><br/>
+      Speaker recognition needs a server that can run the audio model, which this
+      serverless deployment cannot. Everything else — tasks, attendance,
+      meetings, analytics — works normally.<br/>
+      <span style="color:var(--ink-muted)">Use <b>Skip Voice for Now</b> below to continue to your dashboard.</span>
+    </div>
     <div class="consent-box">
       <strong>Voice Data Processing Notice (v1.0 — DPDP Act 2023)</strong><br/><br/>
       By agreeing, you consent to recording and processing your voice solely for
@@ -411,6 +420,21 @@ async function skipVoiceForNow() {
     window.location.replace(_destByRole(currentUser.role));
     return;
   }
+  // Ask the backend whether voice actually works here. Only the serverless
+  // deployment answers this; a container backend has no /api/_diag, so any
+  // failure means "assume voice is available" and the flow is untouched.
+  try {
+    const diag = await fetch(((window.TM_API_BASE) || "") + "/api/_diag");
+    if (diag.ok && (await diag.json()).voice_available === false) {
+      document.getElementById("voice-unavailable").style.display = "block";
+      // Make skipping the obvious action rather than a dead end.
+      document.getElementById("consent-btn").style.display = "none";
+      const skip = document.getElementById("btn-skip-voice");
+      skip.classList.replace("btn-ghost", "btn-primary");
+      skip.textContent = "Continue to Dashboard →";
+    }
+  } catch (_) { /* no diag endpoint: voice backend present, carry on */ }
+
   currentSample = Math.min(currentUser.enrollment_step || 0, TOTAL - 1);
   if ((currentUser.enrollment_step || 0) > 0) {
     document.getElementById("phase-consent").style.display = "none";
