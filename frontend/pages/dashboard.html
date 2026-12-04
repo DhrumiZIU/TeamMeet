@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
 <title>TaskMeet — Employee Sprint Workspace</title>
 <script>try{document.documentElement.setAttribute("data-theme",localStorage.getItem("tm_theme")||"dark")}catch(_){}</script>
-<link rel="stylesheet" href="/css/theme.css?v=20261203v17"/>
+<link rel="stylesheet" href="/css/theme.css?v=20261204v18"/>
 <style>
 .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-md); }
 table.data-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
@@ -55,6 +55,10 @@ table.data-table tr:hover td { background: var(--bg-subtle); }
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
         <span class="sb-text">My Profile &amp; Review</span>
       </button>
+      <button class="sb-link" id="nav-settings" onclick="switchSection('settings')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+        <span class="sb-text">Settings</span>
+      </button>
     </nav>
 
     <div class="sb-footer">
@@ -81,13 +85,13 @@ table.data-table tr:hover td { background: var(--bg-subtle); }
         </button>
         <div>
           <h1 class="shell-page-title" id="hdr-page-title">TaskMeet Overview</h1>
-          <p class="shell-page-sub" id="hdr-meta">Loading profile &amp; stand-up status…</p>
+          <p class="shell-page-sub" id="hdr-meta"></p>
         </div>
       </div>
       <div class="nav-actions">
         <div class="notif-wrap">
-          <button class="notif-btn" id="notif-btn" onclick="tmToggleNotifDrawer(this)">
-            Inbox
+          <button class="notif-btn" id="notif-btn" onclick="tmToggleNotifDrawer(this)" title="Notifications" aria-label="Notifications">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg>
             <span class="notif-count" id="notif-unread-count" style="display:none">0</span>
           </button>
           <div class="notif-drawer" id="notif-drawer">
@@ -98,7 +102,7 @@ table.data-table tr:hover td { background: var(--bg-subtle); }
             <div id="notif-list"></div>
           </div>
         </div>
-        <button class="btn btn-ghost btn-sm" onclick="replayEmpTour()">? Guide</button>
+        <button class="btn btn-ghost btn-sm" data-tm-guide-btn="1" style="display:none" onclick="replayEmpTour()">? Guide</button>
         <button class="btn btn-ghost btn-sm" onclick="refreshAll()">Refresh</button>
       </div>
     </header>
@@ -221,8 +225,9 @@ table.data-table tr:hover td { background: var(--bg-subtle); }
 
       <!-- SECTION 5: ASK-AI (hidden panel kept for JS compatibility) -->
 
-      <!-- SECTION 6: PROFILE & PRIVACY -->
+      <!-- SECTION 6: PROFILE -->
       <div id="section-profile" class="section-panel"></div>
+      <div id="section-settings" class="section-panel"></div>
     </div>
   </div>
 </div>
@@ -334,16 +339,17 @@ table.data-table tr:hover td { background: var(--bg-subtle); }
   </div>
 </div>
 
-<script src="/js/config.js?v=20261203v17"></script>
-<script src="/js/api.js?v=20261203v17"></script>
-<script src="/js/profile_settings.js?v=20261203v17"></script>
-<script src="/js/assistant.js?v=20261203v17"></script>
+<script src="/js/config.js?v=20261204v18"></script>
+<script src="/js/api.js?v=20261204v18"></script>
+<script src="/js/profile_settings.js?v=20261204v18"></script>
+<script src="/js/assistant.js?v=20261204v18"></script>
 <script>
 const SECTION_TITLES = {
   overview:   ["TaskMeet Employee Workspace", "Send tasks & updates to Manager, personal insights & live tasks"],
   tasks:      ["My Work Tasks", "Send completed tasks to Manager, manage priorities & Proof of Work"],
   summaries:  ["Daily Reports & Feedback", "Stand-up reports, sent updates & manager feedback"],
-  profile:    ["My Profile, Review & Privacy", "Account details, password, voice status, self-review & DPDP privacy"],
+  profile:    ["My Profile & Review", "Account details, password, voice status & self-review"],
+  settings:   ["Settings", "Privacy controls and TaskMeet guide"],
 };
 
 let user = null, driftHealth = null, sysSettings = null, insights = null, fairInfo = null;
@@ -381,8 +387,7 @@ function replayEmpTour() {
 }
 
 function switchSection(name, updateHash = true) {
-  const mapped = name === "settings" ? "profile" : name;
-  const safeName = Object.prototype.hasOwnProperty.call(SECTION_TITLES, mapped) ? mapped : "overview";
+  const safeName = Object.prototype.hasOwnProperty.call(SECTION_TITLES, name) ? name : "overview";
   const sbNav = document.querySelector(".sb-nav");
   const prevNavScroll = sbNav ? sbNav.scrollTop : 0;
   currentEmpSection = safeName;
@@ -452,6 +457,7 @@ async function refreshAll() {
     onOpenAddSample: () => openModal("add-sample-modal"),
     onOpenReRecord: () => openModal("rerecord-modal"),
   });
+  await renderSettingsView("section-settings", user, sysSettings);
 }
 
 function updateChromeIdentity() {
@@ -555,6 +561,7 @@ function renderEmpBoardCardHtml(t) {
       <p class="sprint-card-title-btn" style="cursor:default;text-decoration:none">${escapeHtml(t.title)}</p>
       ${timeStrip}
       ${t.proof_of_work ? `<div style="margin-top:0.35rem;font-size:0.74rem;color:var(--proof-ink);background:var(--proof-bg);padding:0.28rem 0.48rem;border-radius:6px"><b>Proof:</b> ${escapeHtml(t.proof_of_work)}</div>` : ""}
+      ${tmTaskAttachmentLinksHtml(t)}
       <div style="display:flex;gap:0.3rem;align-items:center;flex-wrap:wrap;margin-top:0.5rem;padding-top:0.45rem;border-top:1px solid var(--border)">
         <select class="input" style="flex:1 1 100%;padding:0.22rem 0.4rem;font-size:0.75rem" aria-label="Task status" onchange="changeStatus('${t.id}', this.value)">
           ${["Pending", "In Progress", "Completed"].map(s => `<option ${t.status === s ? "selected" : ""}>${s}</option>`).join("")}
@@ -588,6 +595,7 @@ function taskCardHtml(t) {
         <p style="margin:0;font-weight:800;font-size:0.96rem">${escapeHtml(t.title)}</p>
         <p style="margin:0.2rem 0 0;font-size:0.79rem;color:var(--ink-muted)">Project: ${escapeHtml(t.project)} · ${timeInfo}</p>
         ${t.proof_of_work ? `<p style="margin:0.35rem 0 0;font-size:0.79rem;color:var(--proof-ink);background:var(--proof-bg);padding:0.3rem 0.6rem;border-radius:6px"><b>Proof:</b> ${escapeHtml(t.proof_of_work)} (${escapeHtml(t.proof_verified_note)})</p>` : ""}
+        ${tmTaskAttachmentLinksHtml(t)}
       </div>
       <div style="display:flex;gap:0.4rem;align-items:center;flex-wrap:wrap">
         <select class="input" style="width:auto;padding:0.35rem 0.6rem;font-size:0.82rem" onchange="changeStatus('${t.id}', this.value)">

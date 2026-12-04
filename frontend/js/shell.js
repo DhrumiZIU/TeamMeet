@@ -193,7 +193,7 @@
         <p class="shell-page-sub">${escapeHtml(b.dataset.tmSub || "")}</p></div>
       </div>
       <div class="nav-actions" data-tm-theme-host>
-        <button type="button" class="tm-theme-btn" id="tm-theme-btn" data-tm-theme-toggle="1" onclick="tmToggleTheme()">Light</button>
+        <button type="button" class="tm-theme-btn" id="tm-theme-btn" data-tm-theme-toggle="1" onclick="tmToggleTheme()" aria-label="Toggle color theme"></button>
       </div>`;
   }
 

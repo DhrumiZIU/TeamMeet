@@ -161,15 +161,36 @@ function tmOpenGuideModal() {
   m.classList.add("open");
 }
 
+function _tmGuideSeenKey() {
+  return `tm_guide_seen_${localStorage.getItem("vm_username") || "default"}`;
+}
+
+/* The header "? Guide" button is onboarding only: it is shown until the user
+   has been through the guide or a page tour once, then it disappears for good.
+   Settings keeps an "Open TaskMeet Guide" button so it can always be revisited. */
+function tmGuideSeen() {
+  try { return localStorage.getItem(_tmGuideSeenKey()) === "1"; } catch (_) { return false; }
+}
+
+function tmMarkGuideSeen() {
+  try { localStorage.setItem(_tmGuideSeenKey(), "1"); } catch (_) { /* storage blocked */ }
+  tmSyncGuideButton();
+}
+
+function tmSyncGuideButton() {
+  const seen = tmGuideSeen();
+  document.querySelectorAll("[data-tm-guide-btn]").forEach(btn => {
+    btn.style.display = seen ? "none" : "";
+  });
+}
+
 function tmDismissGuide(remember = true) {
   document.getElementById("tm-guide-modal")?.classList.remove("open");
-  if (remember) {
-    const uname = localStorage.getItem("vm_username") || "default";
-    localStorage.setItem(`tm_guide_seen_${uname}`, "1");
-  }
+  if (remember) tmMarkGuideSeen();
 }
 
 function tmMaybeShowFirstTimeGuide(pageKey) {
+  tmSyncGuideButton();
   let fallbackKey = "emp_overview";
   if (location.pathname.includes("admin.html")) fallbackKey = "admin_health";
   else if (location.pathname.includes("manager.html")) fallbackKey = "mgr_overview";
@@ -243,7 +264,6 @@ function renderProfileView(containerId, user, driftHealth, callbacks = {}) {
   const el = document.getElementById(containerId);
   if (!el || !user) return;
   const dh = driftHealth || {};
-  const priv = (callbacks.sysSettings && callbacks.sysSettings.privacy) || {};
   const isEmp = user.role === "employee";
   const roAttr = isEmp ? "disabled readonly" : "";
   const versionsHtml = (dh.versions || []).length
@@ -425,7 +445,6 @@ function renderProfileView(containerId, user, driftHealth, callbacks = {}) {
           <button class="btn btn-orange btn-sm" onclick="vmSaveWeeklyReview()">Save Weekly Self-Review</button>
         </div>
       </section>
-      ${isEmp ? _privacyCardHtml(priv, { isEmp: true, fullWidth: true }) : ""}
     </div>
   `;
 
@@ -526,13 +545,22 @@ async function renderSettingsView(containerId, user, sysSettings, callbacks = {}
   }
 
   if (user.role === "employee") {
-    el.innerHTML = _privacyCardHtml(priv, { isEmp: true, fullWidth: false });
+    el.innerHTML = `
+      <section class="card">
+        <div class="card-header"><h3 class="card-title">Help &amp; Guide</h3></div>
+        <button class="btn btn-primary btn-sm" onclick="tmOpenGuideModal()">Open TaskMeet Guide</button>
+      </section>
+      ${_privacyCardHtml(priv, { isEmp: true, fullWidth: false })}`;
     return;
   }
   // Employees returned above. Manager/Sub-Manager hide personal audio prefs
   // and the admin live-voice toggles; admin keeps both.
   const isMgrSettings = ["manager", "sub_manager"].includes(user.role);
   el.innerHTML = `
+    <section class="card">
+      <div class="card-header"><h3 class="card-title">Help &amp; Guide</h3></div>
+      <button class="btn btn-primary btn-sm" onclick="tmOpenGuideModal()">Open TaskMeet Guide</button>
+    </section>
     <div class="${isMgrSettings ? "" : "grid-2"}" style="margin-bottom:1.25rem">
       <!-- Personal Audio & Workspace Preferences -->
       <section class="card" style="margin-bottom:0;${isMgrSettings ? "display:none" : ""}">
@@ -1036,7 +1064,7 @@ async function renderSettingsView(containerId, user, sysSettings, callbacks = {}
 const TM_PAGE_TOURS = {
   emp_overview: [
     { selector: ".sidebar-toggle-btn", title: "Sidebar Toggle", body: "Click here anytime to collapse or expand the left navigation sidebar." },
-    { selector: "#notif-btn", title: "Inbox & Notifications", body: "View task assignments, manager feedback, and 7:00 PM stand-up alerts here." },
+    { selector: "#notif-btn", title: "Notifications", body: "View task assignments, manager feedback, and 7:00 PM stand-up alerts here." },
     { selector: ".kpi-grid", title: "Task KPI Summary", body: "Track Today's Due, Pending Tasks, In Progress, and Completed counts at a glance." },
     { selector: ".voice-hub", title: "7:00 PM Team Stand-Up", body: "Your Manager starts and hosts the 7:00 PM meeting. Once processed, your AI Daily Report appears below for review & approval." },
     { selector: "#overview-tasks-preview", title: "Today's Priority Focus", body: "Quickly accept tasks, change status, attach Proof of Work, or raise an issue." },
@@ -1121,6 +1149,7 @@ function tmCloseTour(saveSeen = true) {
   if (_tmTourState && saveSeen) {
     const uname = localStorage.getItem("vm_username") || "default";
     localStorage.setItem(`tm_tour_${uname}_${_tmTourState.pageKey}`, "1");
+    if (typeof tmMarkGuideSeen === "function") tmMarkGuideSeen();
   }
   _tmTourState = null;
   document.getElementById("tm-tour-backdrop")?.remove();

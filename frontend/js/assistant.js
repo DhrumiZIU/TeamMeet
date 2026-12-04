@@ -219,9 +219,27 @@
     if (typeof getToken === "function" && !getToken()) return;
     mount({});
   }
+  function syncToastCollision() {
+    const active = Boolean(document.querySelector(".toast.show"));
+    document.body.classList.toggle("tm-asst-toast-active", active);
+  }
+  const toastObserver = new MutationObserver(syncToastCollision);
+  const observeToasts = () => {
+    toastObserver.observe(document.body, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["class"],
+    });
+    syncToastCollision();
+  };
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", () => setTimeout(autoMount, 0));
+    document.addEventListener("DOMContentLoaded", () => {
+      observeToasts();
+      setTimeout(autoMount, 0);
+    });
   } else {
+    observeToasts();
     setTimeout(autoMount, 0);
   }
 })();

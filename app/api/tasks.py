@@ -11,7 +11,7 @@ import re
 from datetime import datetime, timedelta, timezone
 from typing import List, Optional, Union
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, File, HTTPException, Query, Request, UploadFile
 from fastapi.responses import StreamingResponse
 from openpyxl import Workbook
 from openpyxl.styles import Alignment, Font, PatternFill
@@ -29,7 +29,9 @@ from app.core.security.auth import (
     utcnow,
     visible_users_for_actor,
 )
+from app.core.security.uploads import attachment_response, resolve_stored, save_upload
 from app.db.models import Attendance, DecisionEnum, MeetingSummary, RoleEnum, Task, User
+from app.db.models_workspace import WsAttachment
 from app.db.session import get_db
 from app.services.meetings import settings_store
 from app.services.notifications import push_notification
@@ -204,6 +206,7 @@ def _task_to_dict(t: Task, users_by_id: dict) -> dict:
         "assignee_department": assignee.department if assignee else "",
         "assignee_teams_id": getattr(assignee, "teams_id", None) or (assignee.email if assignee else None),
         "task_code": getattr(t, "task_code", None) or f"TM-{str(t.id)[:4].upper()}",
+        "attachments": [],
         "priority": t.priority,
         "status": t.status,
         "workflow_state": wf,
@@ -235,6 +238,26 @@ def _task_to_dict(t: Task, users_by_id: dict) -> dict:
         "broadcast_at": t.broadcast_at.isoformat() if t.broadcast_at else None,
         "created_at": t.created_at.isoformat() if t.created_at else None,
     }
+
+
+def _attachment_to_dict(att: WsAttachment) -> dict:
+    return {"id": att.id, "name": att.original_name, "size": att.size, "kind": att.kind}
+
+
+async def _add_task_attachments(db: AsyncSession, tasks: list[Task], task_dicts: list[dict]) -> None:
+    if not tasks:
+        return
+    rows = (await db.execute(
+        select(WsAttachment).where(
+            WsAttachment.task_id.in_([task.id for task in tasks]),
+            WsAttachment.comment_id.is_(None),
+        )
+    )).scalars().all()
+    by_task: dict[str, list[dict]] = {}
+    for row in rows:
+        by_task.setdefault(row.task_id, []).append(_attachment_to_dict(row))
+    for task, row in zip(tasks, task_dicts):
+        row["attachments"] = by_task.get(task.id, [])
 
 
 def _summary_to_dict(s: MeetingSummary, users_by_id: dict, user_tasks: Optional[list] = None) -> dict:
@@ -292,7 +315,9 @@ async def get_my_tasks(
         t for t in rows
         if (getattr(t, "workflow_state", "Sent") or "Sent") not in ("Draft", "Edited", "Checked")
     ]
-    return [_task_to_dict(t, users) for t in visible]
+    result = [_task_to_dict(t, users) for t in visible]
+    await _add_task_attachments(db, visible, result)
+    return result
 
 
 @router.get("/my-summaries")
@@ -621,7 +646,9 @@ async def get_all_tasks(
     rows = (await db.execute(select(Task).order_by(Task.created_at.desc()))).scalars().all()
     if actor.role == RoleEnum.sub_manager:
         rows = [t for t in rows if t.assignee_id in allowed_ids]
-    return [_task_to_dict(t, users) for t in rows]
+    result = [_task_to_dict(t, users) for t in rows]
+    await _add_task_attachments(db, rows, result)
+    return result
 
 
 @router.get("/summaries")
@@ -699,6 +726,65 @@ async def create_task(
     await db.commit()
     users = {u.id: u for u in (await db.execute(select(User))).scalars().all()}
     return _task_to_dict(t, users)
+
+
+@router.post("/{task_id}/attachments", status_code=201)
+async def upload_task_attachment(
+    task_id: str,
+    file: UploadFile = File(...),
+    db: AsyncSession = Depends(get_db),
+    actor: User = Depends(require_supervisor),
+):
+    task = (await db.execute(select(Task).where(Task.id == task_id))).scalar_one_or_none()
+    if not task:
+        raise HTTPException(404, "Task not found")
+    users = {u.id: u for u in (await db.execute(select(User))).scalars().all()}
+    _ensure_same_dept_if_sub(actor, users.get(task.assignee_id))
+    stored = await save_upload(file, "attachments")
+    attachment = WsAttachment(
+        task_id=task.id,
+        uploader_id=actor.id,
+        stored_name=stored.stored_name,
+        original_name=stored.original_name,
+        size=stored.size,
+        sha256=stored.sha256,
+        kind=stored.kind,
+    )
+    db.add(attachment)
+    try:
+        await db.commit()
+    except Exception:
+        stored.path.unlink(missing_ok=True)
+        raise
+    return _attachment_to_dict(attachment)
+
+
+@router.get("/attachments/{attachment_id}")
+async def download_task_attachment(
+    attachment_id: str,
+    db: AsyncSession = Depends(get_db),
+    actor: User = Depends(require_enrolled),
+):
+    attachment = (await db.execute(
+        select(WsAttachment).where(
+            WsAttachment.id == attachment_id,
+            WsAttachment.comment_id.is_(None),
+        )
+    )).scalar_one_or_none()
+    if not attachment:
+        raise HTTPException(404, "Attachment not found")
+    task = (await db.execute(select(Task).where(Task.id == attachment.task_id))).scalar_one_or_none()
+    if not task:
+        raise HTTPException(404, "Task not found")
+    if actor.role == RoleEnum.employee:
+        if task.assignee_id != actor.id:
+            raise HTTPException(403, "You can only access attachments for your own tasks.")
+    elif actor.role == RoleEnum.sub_manager:
+        users = {u.id: u for u in (await db.execute(select(User))).scalars().all()}
+        _ensure_same_dept_if_sub(actor, users.get(task.assignee_id))
+    elif actor.role not in (RoleEnum.manager, RoleEnum.admin, RoleEnum.auditor):
+        raise HTTPException(403, "You cannot access this task attachment.")
+    return attachment_response(resolve_stored("attachments", attachment.stored_name), attachment.original_name)
 
 
 @router.patch("/{task_id}")

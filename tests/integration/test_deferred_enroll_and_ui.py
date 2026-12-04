@@ -158,9 +158,15 @@ def test_ui_dev_requirements_eye_pin_enroll_and_profile_privacy():
     assert "ov-enroll-voice-btn" in dash
     assert "prof-enroll-voice-btn" in prof and "voice-card-enroll-btn" in prof
 
-    # Employee sidebar has no Settings & Privacy nav; Privacy & Your Data merged into Profile
-    assert 'id="nav-settings"' not in dash
-    assert "/pages/dashboard.html#settings" not in shell
+    # Employees now get a Settings section: it holds the privacy controls (moved
+    # off the dashboard profile view) and the permanent way back into the guide.
+    assert 'id="nav-settings"' in dash
+    assert 'id="section-settings"' in dash
+    assert 'renderSettingsView("section-settings"' in dash
     assert "_privacyCardHtml" in prof
     assert "Privacy &amp; Your Data" in prof
-    assert 'if (user.role === "employee") {\n    el.innerHTML = _privacyCardHtml' in prof
+    # The privacy copy is no longer rendered inside the dashboard profile view;
+    # the Download My Data control still ships with it, in Settings.
+    profile_view = prof.split("function renderProfileView")[1].split("function ")[0]
+    assert "_privacyCardHtml" not in profile_view
+    assert "vmExportPrivacyJson" in prof

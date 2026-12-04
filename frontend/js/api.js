@@ -43,9 +43,7 @@ function tmGetTheme() {
 function tmSyncThemeControls(mode) {
   const isDark = mode === "dark";
   document.querySelectorAll("[data-tm-theme-toggle]").forEach(btn => {
-    btn.innerHTML = isDark
-      ? `${TM_SUN_ICON}<span>Light</span>`
-      : `${TM_MOON_ICON}<span>Dark</span>`;
+    btn.innerHTML = isDark ? TM_SUN_ICON : TM_MOON_ICON;
     btn.title = isDark ? "Switch to Light Mode (#FFFFFF + Terracotta)" : "Switch to Dark Mode (#141416 Obsidian)";
     btn.setAttribute("aria-label", btn.title);
   });
@@ -239,6 +237,40 @@ function showToast(msg, isError = false) {
   clearTimeout(window.__vmToastTimer);
   window.__vmToastTimer = setTimeout(() => { el.className = "toast"; }, 4200);
 }
+
+async function tmDownloadTaskAttachment(attachmentId, fileName) {
+  try {
+    const response = await apiFetch(`/tasks/attachments/${encodeURIComponent(attachmentId)}`);
+    if (!response.ok) {
+      const data = await response.json().catch(() => ({}));
+      showToast(tmFormatApiError(data.detail, "Could not download attachment"), true);
+      return;
+    }
+    const url = URL.createObjectURL(await response.blob());
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = fileName || "task-attachment";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  } catch (error) {
+    showToast(error.message || "Could not download attachment", true);
+  }
+}
+
+function tmTaskAttachmentLinksHtml(task) {
+  const attachments = Array.isArray(task?.attachments) ? task.attachments : [];
+  if (!attachments.length) return "";
+  return `<div class="tm-task-attachments" aria-label="Task documents">
+    ${attachments.map(file => `<button type="button" class="btn btn-ghost btn-sm" data-tm-task-attachment="${escapeHtml(file.id)}" data-tm-task-file="${escapeHtml(file.name)}" title="Download ${escapeHtml(file.name)}">📎 ${escapeHtml(file.name)}</button>`).join("")}
+  </div>`;
+}
+
+document.addEventListener("click", event => {
+  const button = event.target.closest("[data-tm-task-attachment]");
+  if (button) tmDownloadTaskAttachment(button.dataset.tmTaskAttachment, button.dataset.tmTaskFile);
+});
 
 let __tmCachedFemaleVoice = null;
 function _pickSoftFemaleVoice() {

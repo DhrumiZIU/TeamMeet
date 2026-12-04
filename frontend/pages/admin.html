@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
 <title>TaskMeet — Admin Control Center</title>
 <script>try{document.documentElement.setAttribute("data-theme",localStorage.getItem("tm_theme")||"dark")}catch(_){}</script>
-<link rel="stylesheet" href="/css/theme.css?v=20261203v17"/>
+<link rel="stylesheet" href="/css/theme.css?v=20261204v18"/>
 <style>
 .section-panel { display: none; }
 .section-panel.active { display: block; }
@@ -108,13 +108,13 @@ table.data-table tr:hover td { background: var(--bg-subtle); }
         </button>
         <div>
           <h1 class="shell-page-title" id="hdr-name">Admin Control Center</h1>
-          <p class="shell-page-sub" id="hdr-meta">Loading system diagnostics…</p>
+          <p class="shell-page-sub" id="hdr-meta"></p>
         </div>
       </div>
       <div class="nav-actions">
         <div class="notif-wrap">
-          <button class="notif-btn" id="notif-btn" onclick="tmToggleNotifDrawer(this)">
-            Inbox
+          <button class="notif-btn" id="notif-btn" onclick="tmToggleNotifDrawer(this)" title="Notifications" aria-label="Notifications">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg>
             <span class="notif-count" id="notif-unread-count" style="display:none">0</span>
           </button>
           <div class="notif-drawer" id="notif-drawer">
@@ -125,7 +125,7 @@ table.data-table tr:hover td { background: var(--bg-subtle); }
             <div id="notif-list"></div>
           </div>
         </div>
-        <button class="btn btn-ghost btn-sm" onclick="replayAdminTour()">? Guide</button>
+        <button class="btn btn-ghost btn-sm" data-tm-guide-btn="1" style="display:none" onclick="replayAdminTour()">? Guide</button>
         <button class="btn btn-primary btn-sm" onclick="openAddUserModal()">+ Add Manager</button>
         <button class="btn btn-orange btn-sm" id="btn-send-to-all" onclick="sendTasksToAll()" title="Send each member their pending tasks on Teams — members with no tasks are skipped">Send to All</button>
         <button class="btn btn-ghost btn-sm" onclick="refreshAll()">Refresh</button>
@@ -440,10 +440,10 @@ table.data-table tr:hover td { background: var(--bg-subtle); }
   </div>
 </div>
 
-<script src="/js/config.js?v=20261203v17"></script>
-<script src="/js/api.js?v=20261203v17"></script>
-<script src="/js/profile_settings.js?v=20261203v17"></script>
-<script src="/js/assistant.js?v=20261203v17"></script>
+<script src="/js/config.js?v=20261204v18"></script>
+<script src="/js/api.js?v=20261204v18"></script>
+<script src="/js/profile_settings.js?v=20261204v18"></script>
+<script src="/js/assistant.js?v=20261204v18"></script>
 <script>
 const ADMIN_TITLES = {
   health:    ["Admin Dashboard", "Team analytics & recent activity history"],

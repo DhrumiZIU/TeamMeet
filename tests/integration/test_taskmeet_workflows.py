@@ -77,6 +77,66 @@ def test_voice_command_followup_and_proof_unit():
 
 
 @pytest.mark.asyncio
+async def test_task_attachment_upload_and_download(client: AsyncClient):
+    from app.core.security.uploads import resolve_stored
+    from app.db.models_workspace import WsAttachment
+    from app.db.session import AsyncSessionLocal
+
+    login = await client.post("/auth/login", data={"username": "admin", "password": "Admin@1234!"})
+    assert login.status_code == 200
+    admin_hdr = {"Authorization": f"Bearer {login.json()['access_token']}"}
+
+    member = await client.post("/auth/register", headers=admin_hdr, json={
+        "username": "attachment_member",
+        "email": "attachment.member@co.com",
+        "full_name": "Attachment Member",
+        "password": "User@1234!",
+        "role": "employee",
+        "department": "Engineering",
+    })
+    assert member.status_code == 201, member.text
+    task = await client.post("/tasks", headers=admin_hdr, json={
+        "title": "Review uploaded document",
+        "assignee_id": member.json()["id"],
+        "project": "Dtaxo",
+    })
+    assert task.status_code == 201, task.text
+
+    pdf = b"%PDF-1.4\nTaskMeet attachment test\n%%EOF"
+    attachment_id = None
+    try:
+        upload = await client.post(
+            f"/tasks/{task.json()['id']}/attachments",
+            headers=admin_hdr,
+            files={"file": ("task-notes.pdf", pdf, "application/pdf")},
+        )
+        assert upload.status_code == 201, upload.text
+        attachment_id = upload.json()["id"]
+        assert upload.json()["name"] == "task-notes.pdf"
+
+        listed = await client.get("/tasks/all", headers=admin_hdr)
+        attached_task = next(row for row in listed.json() if row["id"] == task.json()["id"])
+        assert attached_task["attachments"] == [upload.json()]
+
+        download = await client.get(f"/tasks/attachments/{attachment_id}", headers=admin_hdr)
+        assert download.status_code == 200
+        assert download.content == pdf
+
+        rejected = await client.post(
+            f"/tasks/{task.json()['id']}/attachments",
+            headers=admin_hdr,
+            files={"file": ("not-allowed.exe", b"no", "application/octet-stream")},
+        )
+        assert rejected.status_code == 415
+    finally:
+        if attachment_id:
+            async with AsyncSessionLocal() as db:
+                attachment = await db.get(WsAttachment, attachment_id)
+                if attachment:
+                    resolve_stored("attachments", attachment.stored_name).unlink(missing_ok=True)
+
+
+@pytest.mark.asyncio
 async def test_taskmeet_end_to_end_spec_workflows(client: AsyncClient):
     # Login admin
     r = await client.post("/auth/login", data={"username": "admin", "password": "Admin@1234!"})
@@ -381,7 +441,7 @@ def test_ui_layout_no_attendance_and_guide_present():
     assert "btn-create-user" not in mgr
     assert "+ Add Employee" in prof_js
     assert "+ Add Manager" in adm
-    assert "nav-team" in mgr
+    assert "nav-tasks" in mgr
     assert "renderTeamDirectory" in mgr
     assert "openEditUserModal" in mgr and "openEditUserModal" in adm
     assert "latest-summary-edit" not in dash
@@ -761,3 +821,51 @@ async def test_user_edit_feedback_delete_and_admin_ops(client: AsyncClient):
     r_csv = await client.get("/admin/ops/audit-export?format=csv", headers=adm_hdr)
     assert r_csv.status_code == 200 and "Timestamp" in r_csv.text
 
+
+
+def test_onboarding_guide_button_is_first_run_only_and_reopenable():
+    """Item 3: the header "? Guide" button is onboarding-only — hidden once the
+    user has seen the guide — while Settings keeps a permanent way back in."""
+    from pathlib import Path
+    root = Path(".")
+    prof_js = (root / "frontend/js/profile_settings.js").read_text()
+
+    # Shared first-run gate, and dismissing the guide or finishing a tour retires it.
+    for fn in ("tmGuideSeen", "tmMarkGuideSeen", "tmSyncGuideButton"):
+        assert f"function {fn}(" in prof_js, fn
+    assert "if (remember) tmMarkGuideSeen();" in prof_js
+    assert "tmMarkGuideSeen();" in prof_js.split("function tmCloseTour")[1][:400]
+
+    # Settings keeps the guide reachable for every role.
+    assert prof_js.count('onclick="tmOpenGuideModal()">Open TaskMeet Guide') == 2
+
+    for name in ("dashboard", "manager", "admin"):
+        page = (root / f"frontend/pages/{name}.html").read_text()
+        assert page.count('data-tm-guide-btn="1"') == 1, name
+        # Starts hidden so it cannot flash before the first-run check runs.
+        guide_btn = page.split('data-tm-guide-btn="1"')[1].split(">")[0]
+        assert 'style="display:none"' in guide_btn, name
+        assert "tmMaybeShowFirstTimeGuide" in page, name
+
+
+def test_dropdowns_share_one_consistent_style():
+    """Item 1: every dropdown uses .input, and the arrow is em-based with an
+    enforced padding-right so compact selects never sit text under the arrow."""
+    import re
+    from pathlib import Path
+    root = Path(".")
+
+    theme = (root / "frontend/css/theme.css").read_text()
+    select_rule = theme.split("select.input {")[1].split("}")[0]
+    assert "padding-right: 1.95em !important;" in select_rule
+    assert "0.42em 0.42em" in select_rule
+    assert "appearance: none;" in select_rule
+    # Readable menus and correct native widget colours in both themes.
+    assert "select.input option, select.input optgroup" in theme
+    assert '[data-theme="light"] select.input { color-scheme: light; }' in theme
+    assert "select.input:focus-visible" in theme
+
+    for path in sorted(root.glob("frontend/**/*.html")) + sorted(root.glob("frontend/js/*.js")):
+        for tag in re.findall(r"<select[^>]*>", path.read_text()):
+            assert 'class="input' in tag or 'class=\\"input' in tag, f"{path}: {tag}"
+            assert not re.search(r"style=\"[^\"]*background", tag), f"{path}: {tag}"

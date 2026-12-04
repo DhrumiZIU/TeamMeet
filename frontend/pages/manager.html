@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
 <title>TaskMeet — Manager Sprint &amp; Operations Hub</title>
 <script>try{document.documentElement.setAttribute("data-theme",localStorage.getItem("tm_theme")||"dark")}catch(_){}</script>
-<link rel="stylesheet" href="/css/theme.css?v=20261203v17"/>
+<link rel="stylesheet" href="/css/theme.css?v=20261204v18"/>
 <script src="/vendor/chart.umd.min.js"></script>
 <style>
 .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-md); }
@@ -93,13 +93,13 @@ table.data-table tr:hover td { background: var(--bg-subtle); }
         </button>
         <div>
           <h1 class="shell-page-title" id="hdr-name">TaskMeet Control Hub</h1>
-          <p class="shell-page-sub" id="hdr-meta">7 PM Voice Stand-Up · Analytics · Approvals · Exports</p>
+          <p class="shell-page-sub" id="hdr-meta"></p>
         </div>
       </div>
       <div class="nav-actions">
         <div class="notif-wrap">
-          <button class="notif-btn" id="notif-btn" onclick="tmToggleNotifDrawer(this)">
-            Inbox
+          <button class="notif-btn" id="notif-btn" onclick="tmToggleNotifDrawer(this)" title="Notifications" aria-label="Notifications">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg>
             <span class="notif-count" id="notif-unread-count" style="display:none">0</span>
           </button>
           <div class="notif-drawer" id="notif-drawer">
@@ -110,7 +110,7 @@ table.data-table tr:hover td { background: var(--bg-subtle); }
             <div id="notif-list"></div>
           </div>
         </div>
-        <button class="btn btn-ghost btn-sm" onclick="replayMgrTour()">? Guide</button>
+        <button class="btn btn-ghost btn-sm" data-tm-guide-btn="1" style="display:none" onclick="replayMgrTour()">? Guide</button>
         <button class="btn btn-orange btn-sm" onclick="triggerStandupAlert()">Notify 7 PM Stand-Up</button>
       </div>
     </header>
@@ -210,7 +210,7 @@ table.data-table tr:hover td { background: var(--bg-subtle); }
             </div>
             <div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap">
               <span class="host-timer-pill" id="host-timer-pill">AI Host Timer: 05:00</span>
-              <select class="input" id="asr-lang" style="width:auto;min-width:185px;background:#141416;color:#FFFFFF;border-color:#533F4D">
+              <select class="input" id="asr-lang" style="width:auto;min-width:185px">
                 <option value="auto">Auto Detect Voice (EN / HI / GU)</option>
                 <option value="en">English Speech</option>
                 <option value="hi">Hindi Speech → English</option>
@@ -372,6 +372,27 @@ table.data-table tr:hover td { background: var(--bg-subtle); }
 
       <!-- VIEW 6: REPORTS, EXPORTS, ANALYTICS & FAIR SCORES -->
       <section id="view-analytics" class="section-panel">
+        <section class="card" id="manager-analytics">
+          <div class="card-header">
+            <h3 class="card-title">Sprint &amp; Team Decisions</h3>
+            <div class="analytics-filters">
+              <label><span>Project</span><select class="input" id="mgr-analytics-project" aria-label="Filter analytics by project" onchange="renderAnalytics()"></select></label>
+              <label><span>Team member</span><select class="input" id="mgr-analytics-member" aria-label="Filter analytics by team member" onchange="renderAnalytics()"></select></label>
+              <label><span>Trend window</span><select class="input" id="mgr-analytics-window" aria-label="Analytics trend window" onchange="renderAnalytics()"><option value="14">14 days</option><option value="30" selected>30 days</option><option value="90">90 days</option></select></label>
+            </div>
+          </div>
+          <div class="kpi-grid" id="mgr-analytics-kpis"></div>
+          <div class="grid-2">
+            <div class="card"><div class="card-header"><h3 class="card-title">Completed Tasks &amp; Overdue by Due Date</h3></div><div class="chart-box"><canvas id="chart-task-trends"></canvas></div></div>
+            <div class="card"><div class="card-header"><h3 class="card-title">Open Workload by Team Member</h3></div><div class="chart-box"><canvas id="chart-workload"></canvas></div><div id="mgr-workload-details"></div></div>
+            <div class="card"><div class="card-header"><h3 class="card-title">Project Progress</h3></div><div id="mgr-project-progress"></div></div>
+            <div class="card"><div class="card-header"><h3 class="card-title">Blockers &amp; Items Needing Attention</h3></div><div id="mgr-attention-items"></div></div>
+          </div>
+          <div class="grid-2">
+            <div class="card"><div class="card-header"><h3 class="card-title">Fair Score by Team Member</h3></div><div class="chart-box"><canvas id="chart-fair-scores"></canvas></div></div>
+            <div class="card"><div class="card-header"><h3 class="card-title">Meeting Updates &amp; Reported Blockers</h3></div><div class="chart-box"><canvas id="chart-meeting-trends"></canvas></div></div>
+          </div>
+        </section>
         <section class="card" id="analytics-reports-center">
           <div class="card-header">
             <div>
@@ -480,13 +501,18 @@ table.data-table tr:hover td { background: var(--bg-subtle); }
       <div><label class="field-label">Complexity</label><select class="input" id="add-complexity"><option>Medium</option><option>High</option><option>Low</option></select></div>
     </div>
     <div class="grid-2" style="margin-bottom:0.7rem">
-      <div><label class="field-label">Project</label><input class="input" id="add-project" value="General"/></div>
+      <div><label class="field-label">Project</label><input class="input" id="add-project" value="Dtaxo"/></div>
       <div><label class="field-label">Deadline</label><input class="input" type="date" id="add-deadline"/></div>
     </div>
-    <div style="margin-bottom:1rem"><label class="field-label">Notes / Attachment Link</label><textarea class="input" rows="2" id="add-notes"></textarea></div>
+    <div style="margin-bottom:0.7rem"><label class="field-label" for="add-notes">Notes</label><textarea class="input" rows="2" id="add-notes"></textarea></div>
+    <div style="margin-bottom:1rem">
+      <label class="field-label" for="add-document">Document Upload</label>
+      <input class="input" id="add-document" type="file" accept=".pdf,.png,.jpg,.jpeg,.gif,.webp,.docx,.xlsx,.pptx,.txt,.csv,.md,.log,.json,.zip" onchange="showTaskDocumentSelection(this)"/>
+      <div id="add-document-selection" class="tm-file-selection" aria-live="polite">No document selected</div>
+    </div>
     <div style="display:flex;gap:0.6rem;justify-content:flex-end">
       <button class="btn btn-ghost" onclick="closeModal('add-task-modal')">Cancel</button>
-      <button class="btn btn-primary" onclick="createNewTask()">Assign Task</button>
+      <button class="btn btn-primary" id="add-task-submit" onclick="createNewTask()">Assign Task</button>
     </div>
   </div>
 </div>
@@ -678,10 +704,10 @@ table.data-table tr:hover td { background: var(--bg-subtle); }
   </div>
 </div>
 
-<script src="/js/config.js?v=20261203v17"></script>
-<script src="/js/api.js?v=20261203v17"></script>
-<script src="/js/profile_settings.js?v=20261203v17"></script>
-<script src="/js/assistant.js?v=20261203v17"></script>
+<script src="/js/config.js?v=20261204v18"></script>
+<script src="/js/api.js?v=20261204v18"></script>
+<script src="/js/profile_settings.js?v=20261204v18"></script>
+<script src="/js/assistant.js?v=20261204v18"></script>
 <script>
 const VIEW_TITLES = {
   overview:   ["Team Dashboard", "KPIs, team workload & items that need attention"],
@@ -1456,6 +1482,7 @@ function _buildSprintCardHtml(t, opts = {}) {
       ${timeStrip}
       ${t.issue_note ? `<div style="margin-top:0.35rem;font-size:0.74rem;color:var(--crimson-ink);background:var(--crimson-soft);padding:0.28rem 0.48rem;border-radius:6px"><b>Issue:</b> ${escapeHtml(t.issue_note)}</div>` : ""}
       ${t.proof_of_work ? `<div style="margin-top:0.35rem;font-size:0.74rem;color:var(--proof-ink);background:var(--proof-bg);padding:0.28rem 0.48rem;border-radius:6px"><b>Proof:</b> ${escapeHtml(t.proof_of_work)}</div>` : ""}
+      ${tmTaskAttachmentLinksHtml(t)}
       ${actionRow}
     </div>`;
 }
@@ -1570,7 +1597,7 @@ function openTaskDetailDrawer(tid) {
       <div>Actual Logged: <b>${escapeHtml(t.actual_label || "In progress")}</b></div>
       <div>Completed At: <b>${escapeHtml(t.completed_label || "—")}</b></div>
       <div>Variance: <b>${escapeHtml(t.time_variance_label || (t.is_overdue ? "Overdue" : "Active"))}</b></div>
-    </div>`;
+    </div>${tmTaskAttachmentLinksHtml(t)}`;
 
   document.getElementById("td-workflow-badges").innerHTML = `
     <span class="badge badge-violet">${escapeHtml(t.workflow_state || "Sent")}</span>
@@ -1989,8 +2016,180 @@ async function runCarryForward() {
   if (r.ok) { showToast(`Carried forward ${d.carried_forward_count} overdue task(s)`); await refreshAll(); }
 }
 
+function renderManagerDecisionAnalytics() {
+  const projectEl = document.getElementById("mgr-analytics-project");
+  const memberEl = document.getElementById("mgr-analytics-member");
+  const windowEl = document.getElementById("mgr-analytics-window");
+  if (!projectEl || !memberEl || !windowEl) return;
+
+  const project = projectEl.value || "all";
+  const memberId = memberEl.value || "all";
+  const days = Number(windowEl.value) || 30;
+  const projects = [...new Set(allTasks.map(t => t.project || "General"))].sort((a, b) => a.localeCompare(b));
+  const members = team.filter(u => ["employee", "sub_manager"].includes(u.role));
+  projectEl.innerHTML = `<option value="all">All projects</option>${projects.map(p => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`).join("")}`;
+  memberEl.innerHTML = `<option value="all">All team members</option>${members.map(u => `<option value="${escapeHtml(u.id)}">${escapeHtml(u.full_name)}</option>`).join("")}`;
+  projectEl.value = projects.includes(project) ? project : "all";
+  memberEl.value = members.some(u => u.id === memberId) ? memberId : "all";
+
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const start = new Date(today);
+  start.setDate(start.getDate() - days + 1);
+  const dateKey = date => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+  const startKey = dateKey(start);
+  const todayKey = dateKey(today);
+  const filtered = allTasks.filter(t =>
+    (projectEl.value === "all" || (t.project || "General") === projectEl.value) &&
+    (memberEl.value === "all" || t.assignee_id === memberEl.value)
+  );
+  const active = filtered.filter(t => t.status !== "Completed");
+  const overdue = active.filter(t => t.is_overdue);
+  const attention = active.filter(t => t.is_overdue || t.workflow_state === "Issue Raised" || t.issue_note);
+  const completed = filtered.filter(t => t.status === "Completed");
+  const completionPct = filtered.length ? Math.round((completed.length / filtered.length) * 100) : 0;
+  const openHours = active.reduce((sum, t) => sum + (Number(t.estimated_hours) || 0), 0);
+  const kpis = document.getElementById("mgr-analytics-kpis");
+  if (kpis) {
+    kpis.innerHTML = `
+      <div class="kpi-card emerald"><div class="kpi-label">Completion</div><div class="kpi-val">${completionPct}%</div><div class="kpi-sub">${completed.length} of ${filtered.length} tasks</div></div>
+      <div class="kpi-card crimson"><div class="kpi-label">Overdue</div><div class="kpi-val">${overdue.length}</div><div class="kpi-sub">Open tasks past due</div></div>
+      <div class="kpi-card amber"><div class="kpi-label">Open Workload</div><div class="kpi-val">${openHours.toFixed(1)}h</div><div class="kpi-sub">${active.length} active tasks · estimated time</div></div>
+      <div class="kpi-card terra"><div class="kpi-label">Needs Attention</div><div class="kpi-val">${attention.length}</div><div class="kpi-sub">Issues, blockers, or overdue</div></div>`;
+  }
+
+  const palette = ["#EE7C53", "#A3492F", "#22C55E", "#E11D48", "#533F4D", "#D97706", "#7D6875"];
+  const isDark = document.documentElement.getAttribute("data-theme") !== "light";
+  const tickInk = isDark ? "#CDC2C9" : "#533F4D";
+  const gridInk = isDark ? "rgba(83,63,77,0.35)" : "rgba(83,63,77,0.14)";
+  const removeChart = key => { if (chartInstances[key]) chartInstances[key].destroy(); };
+  const daysInWindow = [];
+  for (let i = 0; i < days; i++) {
+    const date = new Date(start);
+    date.setDate(start.getDate() + i);
+    daysInWindow.push(dateKey(date));
+  }
+  const countsForDay = (items, getter) => daysInWindow.map(day => items.filter(item => getter(item) === day).length);
+  const overdueInWindow = overdue.filter(t => t.deadline >= startKey && t.deadline <= todayKey);
+  const doneInWindow = completed.filter(t => String(t.completed_at || "").slice(0, 10) >= startKey && String(t.completed_at || "").slice(0, 10) <= todayKey);
+  removeChart("task-trends");
+  chartInstances["task-trends"] = new Chart(document.getElementById("chart-task-trends"), {
+    type: "bar",
+    data: {
+      labels: daysInWindow,
+      datasets: [
+        { label: "Completed", data: countsForDay(doneInWindow, t => String(t.completed_at || "").slice(0, 10)), backgroundColor: "#22C55E" },
+        { label: "Overdue by due date", data: countsForDay(overdueInWindow, t => String(t.deadline || "").slice(0, 10)), backgroundColor: "#E11D48" },
+      ],
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { labels: { color: tickInk } } },
+      scales: { x: { ticks: { color: tickInk, maxTicksLimit: 10 }, grid: { color: gridInk } }, y: { beginAtZero: true, ticks: { color: tickInk, precision: 0 }, grid: { color: gridInk } } },
+    },
+  });
+
+  const workload = new Map();
+  for (const task of active) {
+    const name = task.assignee_name || "Unassigned";
+    const row = workload.get(name) || { hours: 0, tasks: 0 };
+    row.hours += Number(task.estimated_hours) || 0;
+    row.tasks++;
+    workload.set(name, row);
+  }
+  const workloadRows = [...workload.entries()].sort((a, b) => b[1].hours - a[1].hours);
+  removeChart("workload");
+  chartInstances.workload = new Chart(document.getElementById("chart-workload"), {
+    type: "bar",
+    data: {
+      labels: workloadRows.map(([name]) => name),
+      datasets: [{ label: "Estimated open hours", data: workloadRows.map(([, row]) => Number(row.hours.toFixed(1))), backgroundColor: palette[0], borderRadius: 5 }],
+    },
+    options: {
+      indexAxis: "y", responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { labels: { color: tickInk } }, tooltip: { callbacks: { afterLabel: context => `${workloadRows[context.dataIndex]?.[1].tasks || 0} open task(s)` } } },
+      scales: { x: { beginAtZero: true, ticks: { color: tickInk }, grid: { color: gridInk } }, y: { ticks: { color: tickInk }, grid: { display: false } } },
+    },
+  });
+  const workloadDetails = document.getElementById("mgr-workload-details");
+  if (workloadDetails) {
+    workloadDetails.innerHTML = workloadRows.length
+      ? `<div class="analytics-detail-list">${workloadRows.map(([name, row]) => `<div><span>${escapeHtml(name)}</span><b>${row.tasks} task(s) · ${row.hours.toFixed(1)}h</b></div>`).join("")}</div>`
+      : `<div class="empty-state">No open tasks match these filters.</div>`;
+  }
+
+  const projectsForView = new Map();
+  for (const task of filtered) {
+    const name = task.project || "General";
+    const row = projectsForView.get(name) || { total: 0, done: 0, overdue: 0 };
+    row.total++;
+    if (task.status === "Completed") row.done++;
+    if (task.is_overdue) row.overdue++;
+    projectsForView.set(name, row);
+  }
+  const projectProgress = document.getElementById("mgr-project-progress");
+  if (projectProgress) {
+    projectProgress.innerHTML = projectsForView.size
+      ? [...projectsForView.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([name, row]) => {
+          const pct = row.total ? Math.round(row.done / row.total * 100) : 0;
+          return `<div class="analytics-progress-row"><div><b>${escapeHtml(name)}</b><span>${row.done}/${row.total} complete · ${row.overdue} overdue</span></div><div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div></div>`;
+        }).join("")
+      : `<div class="empty-state">No project tasks match these filters.</div>`;
+  }
+
+  const attentionBox = document.getElementById("mgr-attention-items");
+  if (attentionBox) {
+    attentionBox.innerHTML = attention.length
+      ? attention.slice(0, 8).map(task => `<div class="analytics-attention-row">
+          <div><b>${escapeHtml(task.title)}</b><span>${escapeHtml(task.project || "General")} · ${escapeHtml(task.assignee_name || "Unassigned")} · Due ${escapeHtml(task.deadline || "—")}</span>
+          ${task.issue_note ? `<small>${escapeHtml(task.issue_note)}</small>` : ""}</div>
+          <button type="button" class="btn btn-ghost btn-sm" onclick="openTaskDetailDrawer('${escapeHtml(task.id)}')">Inspect</button>
+        </div>`).join("")
+      : `<div class="empty-state">No blockers, raised issues, or overdue tasks in this view.</div>`;
+  }
+
+  const selectedMember = memberEl.value;
+  const scoreRows = (fairData?.scores || []).filter(score => selectedMember === "all" || score.user_id === selectedMember);
+  removeChart("fair-scores");
+  chartInstances["fair-scores"] = new Chart(document.getElementById("chart-fair-scores"), {
+    type: "bar",
+    data: {
+      labels: scoreRows.map(score => score.full_name),
+      datasets: [{ label: "Fair score", data: scoreRows.map(score => score.overall_score), backgroundColor: palette[1], borderRadius: 5 }],
+    },
+    options: {
+      indexAxis: "y", responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { labels: { color: tickInk } } },
+      scales: { x: { min: 0, max: 100, ticks: { color: tickInk }, grid: { color: gridInk } }, y: { ticks: { color: tickInk }, grid: { display: false } } },
+    },
+  });
+
+  const summaryRows = (allSummaries || []).filter(summary => {
+    const date = String(summary.meeting_date || "").slice(0, 10);
+    return date >= startKey && date <= todayKey && (selectedMember === "all" || summary.user_id === selectedMember);
+  });
+  removeChart("meeting-trends");
+  chartInstances["meeting-trends"] = new Chart(document.getElementById("chart-meeting-trends"), {
+    type: "line",
+    data: {
+      labels: daysInWindow,
+      datasets: [
+        { label: "Stand-up updates", data: countsForDay(summaryRows, summary => String(summary.meeting_date || "").slice(0, 10)), borderColor: palette[0], backgroundColor: "rgba(238,124,83,0.15)", fill: true, tension: 0.3 },
+        { label: "Blockers reported", data: countsForDay(summaryRows, summary => String(summary.meeting_date || "").slice(0, 10)).map((_, index) => summaryRows.filter(summary => String(summary.meeting_date || "").slice(0, 10) === daysInWindow[index]).reduce((total, summary) => total + (summary.blockers || []).length, 0)), borderColor: "#E11D48", backgroundColor: "rgba(225,29,72,0.08)", tension: 0.3 },
+      ],
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { labels: { color: tickInk } } },
+      scales: { x: { ticks: { color: tickInk, maxTicksLimit: 10 }, grid: { color: gridInk } }, y: { beginAtZero: true, ticks: { color: tickInk, precision: 0 }, grid: { color: gridInk } } },
+    },
+  });
+}
+
 function renderAnalytics() {
-  if (!analytics || typeof Chart === "undefined") return;
+  if (typeof Chart === "undefined") return;
+  renderManagerDecisionAnalytics();
+  if (!analytics) return;
   const destroyChart = (key) => { if (chartInstances[key]) { chartInstances[key].destroy(); } };
   const isDark = document.documentElement.getAttribute("data-theme") !== "light";
   const tickInk = isDark ? "#CDC2C9" : "#533F4D";
@@ -2425,26 +2624,63 @@ async function saveTaskEdit() {
 }
 
 async function createNewTask() {
-  const r = await apiFetch("/tasks", {
-    method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      title: document.getElementById("add-title").value,
-      assignee_id: document.getElementById("add-assignee").value,
-      priority: document.getElementById("add-prio").value,
-      complexity: document.getElementById("add-complexity").value,
-      deadline: document.getElementById("add-deadline").value || null,
-      project: document.getElementById("add-project").value,
-      notes: document.getElementById("add-notes").value,
-      as_draft: false,
-    }),
-  });
-  const d = await r.json();
-  if (r.ok) {
+  const btn = document.getElementById("add-task-submit");
+  const file = document.getElementById("add-document").files?.[0];
+  if (btn) btn.disabled = true;
+  try {
+    const r = await apiFetch("/tasks", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        title: document.getElementById("add-title").value,
+        assignee_id: document.getElementById("add-assignee").value,
+        priority: document.getElementById("add-prio").value,
+        complexity: document.getElementById("add-complexity").value,
+        deadline: document.getElementById("add-deadline").value || null,
+        project: document.getElementById("add-project").value,
+        notes: document.getElementById("add-notes").value,
+        as_draft: false,
+      }),
+    });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) {
+      showToast(d.detail || "Could not assign task", true);
+      return;
+    }
+
+    if (file) {
+      const form = new FormData();
+      form.append("file", file, file.name);
+      const upload = await apiFetch(`/tasks/${encodeURIComponent(d.id)}/attachments`, { method: "POST", body: form });
+      if (!upload.ok) {
+        const error = await upload.json().catch(() => ({}));
+        closeModal("add-task-modal");
+        showToast(`Task assigned, but the document was not attached: ${error.detail || "Upload failed"}`, true);
+        document.getElementById("add-document").value = "";
+        showTaskDocumentSelection(document.getElementById("add-document"));
+        await refreshAll();
+        return;
+      }
+    }
+
     closeModal("add-task-modal");
-    showToast("Task assigned to employee");
-    refreshAll();
-  } else {
-    showToast(d.detail || "Failed", true);
+    showToast(file ? "Task assigned with document attached" : "Task assigned to employee");
+    document.getElementById("add-document").value = "";
+    showTaskDocumentSelection(document.getElementById("add-document"));
+    await refreshAll();
+  } catch (error) {
+    showToast(error.message || "Could not assign task", true);
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+function showTaskDocumentSelection(input) {
+  const file = input?.files?.[0];
+  const selection = document.getElementById("add-document-selection");
+  if (selection) {
+    selection.textContent = file
+      ? `Selected: ${file.name} (${Math.max(1, Math.round(file.size / 1024))} KB) — this document will be attached to the task.`
+      : "No document selected";
   }
 }
 
