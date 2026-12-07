@@ -296,10 +296,18 @@ async function refreshNotificationsWidget(onNavigateSection) {
     return;
   }
   listEl.innerHTML = d.items.map(n => `
-    <div class="notif-item ${n.is_read ? "" : "unread"}" onclick="tmClickNotif('${n.id}', '${escapeHtml(n.link_section || "")}')">
-      <div style="display:flex;justify-content:space-between;gap:0.4rem">
-        <strong style="font-size:0.82rem">${escapeHtml(n.title)}</strong>
-        <span style="font-size:0.7rem;color:var(--ink-light)">${escapeHtml((n.created_at || "").slice(11, 16))}</span>
+    <div class="notif-item ${n.is_read ? "" : "unread"}" data-notif-id="${n.id}" onclick="if (!event.target.closest('.tm-notif-del')) tmClickNotif('${n.id}', '${escapeHtml(n.link_section || "")}')">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:0.4rem">
+        <strong style="font-size:0.82rem;flex:1;min-width:0">${escapeHtml(n.title)}</strong>
+        <div style="display:flex;align-items:center;gap:0.25rem;flex-shrink:0">
+          <span style="font-size:0.7rem;color:var(--ink-light)">${escapeHtml((n.created_at || "").slice(11, 16))}</span>
+          <button class="tm-notif-del" title="Delete notification" onclick="event.stopPropagation();tmDeleteNotif('${n.id}')"
+            style="background:none;border:none;cursor:pointer;padding:2px 3px;color:var(--ink-muted);border-radius:4px;line-height:1;opacity:0.55"
+            onmouseover="this.style.opacity='1';this.style.color='var(--red,#e53e3e)'"
+            onmouseout="this.style.opacity='0.55';this.style.color='var(--ink-muted)'">
+            <svg viewBox="0 0 16 16" fill="currentColor" width="13" height="13" aria-hidden="true"><path d="M5.5 1.5A.5.5 0 0 1 6 1h4a.5.5 0 0 1 .5.5V2h2.5a.5.5 0 0 1 0 1H13v9.5A1.5 1.5 0 0 1 11.5 14h-7A1.5 1.5 0 0 1 3 12.5V3H.5a.5.5 0 0 1 0-1H3v-.5zM4 3v9.5a.5.5 0 0 0 .5.5h7a.5.5 0 0 0 .5-.5V3H4zm2.5 2a.5.5 0 0 1 .5.5v5a.5.5 0 0 1-1 0v-5a.5.5 0 0 1 .5-.5zm3 0a.5.5 0 0 1 .5.5v5a.5.5 0 0 1-1 0v-5a.5.5 0 0 1 .5-.5z"/></svg>
+          </button>
+        </div>
       </div>
       <div style="font-size:0.78rem;color:var(--ink-muted);margin-top:0.2rem">${escapeHtml(n.message)}</div>
     </div>
@@ -308,6 +316,17 @@ async function refreshNotificationsWidget(onNavigateSection) {
     await apiFetch(`/notifications/${id}/read`, { method: "POST" });
     document.getElementById("notif-drawer")?.classList.remove("open");
     if (sec && onNavigateSection) onNavigateSection(sec);
+    await refreshNotificationsWidget(onNavigateSection);
+  };
+  window.tmDeleteNotif = async function (id) {
+    const itemEl = document.querySelector(`[data-notif-id="${id}"]`);
+    if (itemEl) {
+      itemEl.style.transition = "transform 0.18s ease, opacity 0.18s ease";
+      itemEl.style.transform = "translateX(20px)";
+      itemEl.style.opacity = "0";
+      await new Promise(res => setTimeout(res, 180));
+    }
+    await apiFetch(`/notifications/${id}`, { method: "DELETE" });
     await refreshNotificationsWidget(onNavigateSection);
   };
   window.tmMarkAllNotificationsRead = async function () {

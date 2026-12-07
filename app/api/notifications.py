@@ -3,7 +3,7 @@ app/api/notifications.py
 In-app Notification inbox, 7:00 PM stand-up trigger, and leave status controls.
 """
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.security.auth import get_current_user, require_supervisor
@@ -72,6 +72,20 @@ async def mark_all_read(
         r.is_read = True
     await db.commit()
     return {"marked_read": len(rows)}
+
+
+@router.delete("/{notif_id}")
+async def delete_notification(
+    notif_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    n = (await db.execute(select(Notification).where(Notification.id == notif_id))).scalar_one_or_none()
+    if not n or n.user_id != current_user.id:
+        raise HTTPException(404, "Notification not found")
+    await db.delete(n)
+    await db.commit()
+    return {"deleted": notif_id}
 
 
 @router.post("/trigger-standup")
